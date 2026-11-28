@@ -46,6 +46,9 @@ interface IBoardActions
     /// <summary>Unpins the print with a fall; a capture's or note's own file goes to the Recycle Bin.</summary>
     void Discard(string id);
 
+    /// <summary>Clears unkept prints with the same ripple as the tray action.</summary>
+    void Clear();
+
     /// <summary>Keeps the print at the front of the row, or lets it rejoin the history.</summary>
     void SetKept(string id, bool kept);
 

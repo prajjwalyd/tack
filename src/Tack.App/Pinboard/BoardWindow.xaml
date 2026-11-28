@@ -14,6 +14,9 @@
                 <Canvas x:Name="Rail" Canvas.Top="24" Width="360" Height="360">
                     <Canvas x:Name="Track" Canvas.Left="180" />
                 </Canvas>
+                <Button x:Name="ClearBoardButton" Content="Clear board" Width="96" Height="24"
+                        Canvas.Left="244" Canvas.Top="142" Click="ClearBoardClicked"
+                        AutomationProperties.Name="Clear board" />
                 <Border x:Name="Veil" Width="360" Height="174" CornerRadius="0,0,12,12"
                         Background="#99000804" IsHitTestVisible="False" />
             </automation:PeerCanvas>

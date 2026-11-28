@@ -61,6 +61,8 @@ sealed class BoardActions(
 
     public void Discard(string id) => unpinning.Remove(id, Removal.Fall);
 
+    public void Clear() => unpinning.Clear();
+
     public void SetKept(string id, bool kept) => prints.SetKept(id, kept);
 
     public void ShowMenu(string id, (int X, int Y)? at) => menu.Show(id, at);

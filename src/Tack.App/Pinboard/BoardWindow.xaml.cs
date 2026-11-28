@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Tack.App.Pinboard.Contract;
 using Tack.Windows.Edge;
 using Tack.Windows.Windowing;
@@ -19,6 +20,7 @@ public sealed partial class BoardWindow : Window
     static readonly TimeSpan ParkAfter = TimeSpan.FromSeconds(1);
 
     BoardController? _controller;
+    IBoardActions? _actions;
     bool _visible;
     DispatcherQueueTimer? _park;
 
@@ -37,14 +39,21 @@ public sealed partial class BoardWindow : Window
         Handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Overlay.MakeUnfocusable(Handle);
         SeeThrough.Apply(Handle);
+        Cork.RegisterPropertyChangedCallback(FrameworkElement.WidthProperty, (_, _) =>
+            Canvas.SetLeft(ClearBoardButton, Cork.Width - ClearBoardButton.Width - 20));
     }
 
     public nint Handle { get; }
 
     /// <summary>Starts the board: it asks the app through <paramref name="actions"/> and hears it through <paramref name="feed"/>.</summary>
-    internal void Start(IBoardActions actions, BoardFeed feed) =>
+    internal void Start(IBoardActions actions, BoardFeed feed)
+    {
+        _actions = actions;
         _controller = new BoardController(
             new BoardLayers(Root, Stage, Board, Cork, Rail, Track, Veil, OverlayLayer), Handle, actions, feed);
+    }
+
+    void ClearBoardClicked(object sender, RoutedEventArgs e) => _actions?.Clear();
 
     /// <summary>Shows the window at <paramref name="place"/>, click-through and not activated; a board not down is folded first.</summary>
     internal void ShowAt(Placement place)
