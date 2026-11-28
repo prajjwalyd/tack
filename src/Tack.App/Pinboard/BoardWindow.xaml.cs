@@ -40,7 +40,7 @@ public sealed partial class BoardWindow : Window
         Overlay.MakeUnfocusable(Handle);
         SeeThrough.Apply(Handle);
         Cork.RegisterPropertyChangedCallback(FrameworkElement.WidthProperty, (_, _) =>
-            Canvas.SetLeft(ClearBoardButton, Cork.Width - ClearBoardButton.Width - 20));
+            Canvas.SetLeft(ClearBoardButton, (Cork.Width - ClearBoardButton.Width) / 2));
     }
 
     public nint Handle { get; }
