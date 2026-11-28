@@ -6,18 +6,22 @@
     xmlns:automation="using:Tack.App.Pinboard.Automation"
     Title="Tack">
     <!-- The window covers the monitor's work area and is see-through; y 0 is the screen edge.
-         Sizes are BoardMetrics': the board is 174 tall at y -24 (150 show), the rail runs 360 down. -->
+         Sizes are BoardMetrics': the board is 216 tall at y -24 (192 show), the rail runs 402 down. -->
     <Grid x:Name="Root">
-        <Canvas x:Name="Stage" HorizontalAlignment="Center" VerticalAlignment="Top" Width="360" Height="384">
-            <automation:PeerCanvas x:Name="Board" Canvas.Top="-24" Width="360" Height="174">
-                <Border x:Name="Cork" Width="360" Height="174" />
-                <Canvas x:Name="Rail" Canvas.Top="24" Width="360" Height="360">
+        <Canvas x:Name="Stage" HorizontalAlignment="Center" VerticalAlignment="Top" Width="360" Height="426">
+            <automation:PeerCanvas x:Name="Board" Canvas.Top="-24" Width="360" Height="216">
+                <Border x:Name="Cork" Width="360" Height="216" />
+                <Canvas x:Name="Rail" Canvas.Top="24" Width="360" Height="402">
                     <Canvas x:Name="Track" Canvas.Left="180" />
                 </Canvas>
-                <Button x:Name="ClearBoardButton" Content="Clear board" Width="96" Height="24"
-                        Canvas.Left="132" Canvas.Top="142" Canvas.ZIndex="100" Click="ClearBoardClicked"
+                <Button x:Name="ClearBoardButton" Content="Clear board" Width="112" Height="32"
+                        MinWidth="0" MinHeight="0" Padding="12,0" CornerRadius="16"
+                        FontFamily="Segoe UI Variable Text" FontSize="12"
+                        Background="{ThemeResource ButtonBackgroundPointerOver}"
+                        BorderBrush="{ThemeResource ButtonBorderBrushPointerOver}"
+                        Canvas.Left="124" Canvas.Top="178" Canvas.ZIndex="100" Click="ClearBoardClicked"
                         AutomationProperties.Name="Clear board" />
-                <Border x:Name="Veil" Width="360" Height="174" CornerRadius="0,0,12,12"
+                <Border x:Name="Veil" Width="360" Height="216" CornerRadius="0,0,12,12"
                         Background="#99000804" IsHitTestVisible="False" />
             </automation:PeerCanvas>
         </Canvas>

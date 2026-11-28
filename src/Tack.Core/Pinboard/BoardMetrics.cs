@@ -12,8 +12,11 @@ public static class BoardMetrics
     /// <summary>The part of the board above the screen edge; the hinge is at the edge.</summary>
     public const double TopHidden = 24;
 
-    /// <summary>The visible board, from the screen edge down.</summary>
-    public const double BoardHeight = 150;
+    /// <summary>The space for prints and the empty-board card, above the action strip.</summary>
+    public const double BoardContentHeight = 150;
+
+    /// <summary>The visible board, including its 42 px action strip.</summary>
+    public const double BoardHeight = BoardContentHeight + 42;
 
     /// <summary>The board's element: the hidden part and the visible part, hanging at y = -<see cref="TopHidden"/>.</summary>
     public const double ElementHeight = TopHidden + BoardHeight;
