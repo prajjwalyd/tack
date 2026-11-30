@@ -30,10 +30,9 @@
     <Manifest Include="$(ApplicationManifest)" />
     <!-- Read from beside the exe: the icon, the print art, the felt and the frame's grain.
          The scripts under scripts/ make them. -->
-    <Content Include="Assets\Tack.ico;Assets\**\*.png" Exclude="Assets\Phone\**" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Played and served from memory: the board's tock and pop, and the phone board's page. -->
+    <Content Include="Assets\Tack.ico;Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Played from memory: the board's tock and pop. -->
     <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="Tack.Sounds.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Assets\Phone\*" LogicalName="Tack.Phone.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -45,6 +44,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
     <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
+    <ProjectReference Include="..\Tack.Services\Tack.Services.csproj" />
   </ItemGroup>
 
 </Project>

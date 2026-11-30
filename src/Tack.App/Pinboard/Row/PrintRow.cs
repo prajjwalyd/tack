@@ -1,10 +1,10 @@
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.App.Pinboard.Prints;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Layout;
 using Tack.Core.Prints;
 using Tack.Core.Reveal;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Row;
 

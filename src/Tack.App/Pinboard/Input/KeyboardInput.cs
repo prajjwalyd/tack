@@ -1,10 +1,11 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.Core.Pinboard.Input;
 using Tack.Core.Reveal;
+using Tack.Services;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Input;
 

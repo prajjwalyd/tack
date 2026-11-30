@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Tack.Core;
 using Tack.Core.Diagnostics;
 using Tack.Core.Storage;
+using Tack.Services;
 using Tack.Windows.Startup;
 
 namespace Tack.App;

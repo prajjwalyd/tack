@@ -2,9 +2,9 @@ using System.Numerics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
-using Tack.App.Pinboard.Contract;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Look;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Chrome;
 

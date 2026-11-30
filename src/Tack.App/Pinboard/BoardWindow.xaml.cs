@@ -1,7 +1,8 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Tack.App.Pinboard.Contract;
+using Tack.Services;
+using Tack.Services.Pinboard;
 using Tack.Windows.Edge;
 using Tack.Windows.Windowing;
 
