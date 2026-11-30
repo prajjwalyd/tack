@@ -52,6 +52,9 @@ sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed feed, Shor
     /// <summary>How soon the board appears at the top edge and how quickly it moves.</summary>
     public void SetReveal(RevealSpeed speed) => Change(s => s with { Reveal = speed });
 
+    /// <summary>Whether a Snipping Tool capture flies onto the board; the board follows at once.</summary>
+    public void SetFlight(bool on) => Change(s => s with { Flight = on });
+
     /// <summary>The board colour.</summary>
     public void SetFelt(Felt felt) => Change(s => s with { Appearance = s.Appearance with { Felt = felt } });
 

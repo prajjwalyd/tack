@@ -27,6 +27,7 @@
   "sound": true,
   "edgeReveal": true,
   "reveal": "normal",
+  "flight": true,
   "appearance": {
     "felt": "green",
     "frame": "aluminium",

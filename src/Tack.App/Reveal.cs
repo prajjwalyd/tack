@@ -3,6 +3,7 @@ using Tack.App.Pinboard;
 using Tack.App.Pinboard.Contract;
 using Tack.Core.Diagnostics;
 using Tack.Core.Reveal;
+using Tack.Core.Settings;
 using Tack.Windows.Display;
 using Tack.Windows.Edge;
 using Tack.Windows.Snips;
@@ -84,8 +85,20 @@ sealed class Reveal
         // Otherwise the print is pinned all the same, and shows at the next reveal.
     }
 
-    /// <summary>A new capture flies onto the board, which comes down at <paramref name="place"/>, where it was taken.</summary>
-    public void FlyIn(Placement place) => Show(RevealReason.New, place, Speed().FlightPeek());
+    /// <summary>
+    /// A new capture: the board comes down at <paramref name="place"/>, where
+    /// it was taken, and the capture flies in from there, or pins on and stays
+    /// in view as long as a screenshot does with the flight off.
+    /// </summary>
+    public void ForCapture(Placement place)
+    {
+        TackSettings settings;
+        lock (_state.Gate)
+        {
+            settings = _state.Settings;
+        }
+        Show(RevealReason.New, place, settings.Flight ? settings.Reveal.FlightPeek() : settings.Reveal.Peek());
+    }
 
     /// <summary>A notice is to be shown: the board comes down briefly under the pointer (the full-screen check is the caller's).</summary>
     public void ForNotice() => Show(RevealReason.New, Placement.UnderPointer(), Speed().NoticePeek());
