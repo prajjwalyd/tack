@@ -49,7 +49,7 @@ public static class TackBoardStats {
     }
     public static void PointerBack(Point p) { SetPhysicalCursorPos(p.X, p.Y); }
 
-    // Context switches of all the process's threads, and its CPU time in 100 ns.
+    // The process's CPU time in 100 ns, then each thread's id and context switches.
     public static long[] Activity(int pid) {
         int len = 4 << 20;
         while (true) {
@@ -65,9 +65,13 @@ public static class TackBoardStats {
                     int next = Marshal.ReadInt32(p, 0);
                     if (Marshal.ReadInt64(p, 0x50) == pid) {
                         int threads = Marshal.ReadInt32(p, 4);
-                        long switches = 0;
-                        for (int i = 0; i < threads; i++) switches += (uint)Marshal.ReadInt32(p, 0x100 + i * 0x50 + 0x40);
-                        return new long[] { switches, Marshal.ReadInt64(p, 0x28) + Marshal.ReadInt64(p, 0x30) };
+                        long[] result = new long[1 + 2 * threads];
+                        result[0] = Marshal.ReadInt64(p, 0x28) + Marshal.ReadInt64(p, 0x30);
+                        for (int i = 0; i < threads; i++) {
+                            result[1 + 2 * i] = Marshal.ReadInt64(p, 0x100 + i * 0x50 + 0x30);
+                            result[2 + 2 * i] = (uint)Marshal.ReadInt32(p, 0x100 + i * 0x50 + 0x40);
+                        }
+                        return result;
                     }
                     if (next == 0) return null;
                     off += next;
@@ -122,6 +126,14 @@ function CommitMs([string]$log, [string]$kind) {
     $line = Select-String -Path $log -Pattern "^\S+ commit kind=$kind ms=([\d.]+)" | Select-Object -Last 1
     [double]$line.Matches[0].Groups[1].Value
 }
+# Context switches between two readings: each thread's own, a thread born since counted whole.
+function Wakes([long[]]$before, [long[]]$after) {
+    $was = @{}
+    for ($i = 1; $i -lt $before.Length; $i += 2) { $was[$before[$i]] = $before[$i + 1] }
+    $sum = 0
+    for ($i = 1; $i -lt $after.Length; $i += 2) { $sum += $after[$i + 1] - $(if ($was.ContainsKey($after[$i])) { $was[$after[$i]] } else { 0 }) }
+    $sum
+}
 function Median([double[]]$xs) {
     $s = @($xs | Sort-Object)
     if ($s.Count % 2) { $s[[math]::Floor($s.Count / 2)] } else { ($s[$s.Count / 2 - 1] + $s[$s.Count / 2]) / 2 }
@@ -143,7 +155,7 @@ for ($run = 1; $run -le $Runs; $run++) {
             $shown = MB $process.Id
             # Nothing moves: every context switch here is a wake-up.
             $before = [TackBoardStats]::Activity($process.Id); Start-Sleep -Seconds $WakeSeconds
-            $wakes = ([TackBoardStats]::Activity($process.Id))[0] - $before[0]
+            $wakes = Wakes $before ([TackBoardStats]::Activity($process.Id))
             $inputWindow = [TackBoardStats]::FindWindowW("TackBoardInput", [NullString]::Value)
             $scrollCpu = $null
             if ($count -gt 12) {
@@ -154,7 +166,7 @@ for ($run = 1; $run -le $Runs; $run++) {
                     Start-Sleep -Milliseconds 150
                 }
                 Start-Sleep -Seconds 1
-                $cpu = (([TackBoardStats]::Activity($process.Id))[1] - $before[1]) / 1e4
+                $cpu = (([TackBoardStats]::Activity($process.Id))[0] - $before[0]) / 1e4
                 $scrollCpu = [math]::Round(100 * $cpu / $clock.Elapsed.TotalMilliseconds, 2)
             }
             $hovered = $null
