@@ -12,7 +12,7 @@ namespace Tack.Core.Prints;
 /// <see cref="History"/>). Every change returns what happened instead of acting
 /// on it, so the app decides what to save, show and clean up.
 /// </summary>
-public sealed class Board
+public sealed partial class Board
 {
     /// <summary>
     /// With auto-save on, Snipping Tool both saves the file and copies the image;

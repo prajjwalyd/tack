@@ -8,4 +8,7 @@ enum Removal
 
     /// <summary>A short fade: its file was deleted or moved, or it aged out unseen.</summary>
     Quiet,
+
+    /// <summary>A reversible clear, staggered visually after its immediate model removal.</summary>
+    Clear,
 }

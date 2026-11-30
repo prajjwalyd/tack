@@ -28,6 +28,8 @@ public partial class App : Application
     readonly AppIdentity _identity;
     readonly TackPaths _paths;
     Storage? _storage;
+    Unpinning? _unpinning;
+    bool _quitting;
     HostWindow? _host;
     Shortcuts? _shortcuts;
     Tray? _tray;
@@ -53,7 +55,11 @@ public partial class App : Application
         var state = AppState.Load(_storage);
         _host = new HostWindow();
         // Signing out or shutting down ends Tack without Quit: write board.json then, as 0.2 did on every exit.
-        SessionEnd.Follow(_host, _storage.Flush);
+        SessionEnd.Follow(_host, () =>
+        {
+            _unpinning?.CommitPendingAsync().GetAwaiter().GetResult();
+            _storage.Flush();
+        });
         var ui = DispatcherQueue.GetForCurrentThread();
         // The board hears every change from here on; it is made hidden now, so the first reveal draws at once.
         var feed = new BoardFeed(ui);
@@ -62,6 +68,8 @@ public partial class App : Application
         var files = new OwnedFiles(_storage, saves);
         var prints = new Prints(state, files, feed, ui);
         var unpinning = new Unpinning(state, _storage, saves, files, feed);
+        _unpinning = unpinning;
+        _board.Closed += (_, _) => Quit();
         FileDrops? linked = null;
         var reveal = new Reveal(state, ui, _board, feed, () =>
         {
@@ -157,8 +165,13 @@ public partial class App : Application
     /// save is still waiting (board.json is written a moment after each change),
     /// and ends Tack.
     /// </summary>
-    void Quit()
+    async void Quit()
     {
+        if (_quitting)
+        {
+            return;
+        }
+        _quitting = true;
         _settingsWindow?.Close();
         _updater?.Dispose();
         _phone?.Dispose();
@@ -166,6 +179,10 @@ public partial class App : Application
         _captures?.Dispose();
         _screenshots?.Dispose();
         _shortcuts?.Dispose();
+        if (_unpinning is not null)
+        {
+            await _unpinning.CommitPendingAsync();
+        }
         _storage?.Flush();
         _tray?.Dispose();
         _board?.Close();

@@ -22,7 +22,7 @@ namespace Tack.App.Pinboard.Row;
 sealed class HintCard
 {
     /// <summary>The card's centre, down from the board element's top: the hidden part, half the visible board and 2.</summary>
-    const double CentreY = BoardMetrics.TopHidden + BoardMetrics.BoardContentHeight / 2 + 2;
+    const double CentreY = BoardMetrics.TopHidden + BoardMetrics.BoardHeight / 2 + 2;
 
     const double HiddenScale = 0.97;
     const double FadeMs = 180;

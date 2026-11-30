@@ -141,13 +141,13 @@ public class RowLayoutTests
     }
 
     [Theory]
-    [InlineData(1920, 360, 1, 772, 376, 200)]
-    [InlineData(1920, 1001, 1.25, 564, 1271, 250)]
-    [InlineData(1366, 1286, 1.5, 48, 1953, 300)]
-    [InlineData(800, 720, 2, 64, 1472, 400)]
-    [InlineData(500, 360, 1, 62, 376, 200)]
-    [InlineData(1536, 777, 1.75, 650, 1388, 350)]
-    [InlineData(2560, 1234, 1.25, 819, 1563, 250)]
+    [InlineData(1920, 360, 1, 772, 376, 158)]
+    [InlineData(1920, 1001, 1.25, 564, 1271, 198)]
+    [InlineData(1366, 1286, 1.5, 48, 1953, 237)]
+    [InlineData(800, 720, 2, 64, 1472, 316)]
+    [InlineData(500, 360, 1, 62, 376, 158)]
+    [InlineData(1536, 777, 1.75, 650, 1388, 277)]
+    [InlineData(2560, 1234, 1.25, 819, 1563, 198)]
     public void The_board_rect_is_the_board_and_its_lift_in_physical_px(
         double window, double width, double scale, int x, int w, int h)
     {

@@ -12,7 +12,7 @@ namespace Tack.App.Pinboard;
 /// the hinge, and hands each change to every part in turn. The parts do the
 /// rest, so a feature is a part's job, never this class's. UI thread only.
 /// </summary>
-sealed class BoardController
+sealed partial class BoardController
 {
     readonly BoardContext _board;
     readonly DispatcherQueueTimer _cleanup;
@@ -40,6 +40,7 @@ sealed class BoardController
         feed.Revealed += Reveal;
         feed.Tucking += Tuck;
         feed.PointerLeft += () => Each(part => part.PointerLeft());
+        feed.Cleared += Clear;
         feed.Notice += text => Each(part => part.Notice(text));
         feed.LookChanged += ApplyLook;
         _board.Theme.Changed += ThemeChanged;
@@ -139,18 +140,39 @@ sealed class BoardController
 
     void Add(Print print, bool animate, Flight? flight, bool append)
     {
+        if (State.Find(print.Id) is { Leaving: true } leaving)
+        {
+            _board.Parts.PrintMotions.FinishLeaving(leaving);
+        }
         if (State.Find(print.Id) is not null)
         {
             Update(print);
             return;
         }
         var item = _board.Parts.Row.Create(print);
+        var restoring = _restoreLooks.Remove(print.Id, out var look);
+        if (restoring)
+        {
+            item.Tilt = look.Tilt;
+            item.PinColor = look.Color;
+            item.Settled = true;
+        }
         item.Flight = animate ? flight : null;
         // A new print goes at the end of the kept ones if kept, else first among the rest.
         var at = append ? State.Order.Count : State.KeptCount;
         State.Items[print.Id] = item;
         State.Order.Insert(at, print.Id);
         Each(part => part.Added(item, animate, flight));
+        if (restoring)
+        {
+            _board.Queue.TryEnqueue(() =>
+            {
+                if (State.Find(item.Id) == item && !item.Leaving)
+                {
+                    _board.Parts.PrintMotions.Restore(item);
+                }
+            });
+        }
     }
 
     void Remove(string id, Removal how)
