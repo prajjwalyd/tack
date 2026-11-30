@@ -26,7 +26,7 @@ sealed class SettingsProcess
     /// <summary>Starts Settings at <paramref name="page"/> (null for the top of the list), quietly or not.</summary>
     public void Start(string? page, bool quietly)
     {
-        if (Find() is not { } exe)
+        if (SettingsLaunch.Find(AppContext.BaseDirectory, SettingsLaunch.ExeName, "Tack.App", "Tack.Settings", File.Exists) is not { } exe)
         {
             DevTrace.Write($"settings: no {SettingsLaunch.ExeName} beside Tack");
             return;
@@ -57,23 +57,5 @@ sealed class SettingsProcess
     {
         _starting?.Dispose();
         _starting = null;
-    }
-
-    /// <summary>
-    /// Settings beside Tack.exe, as installed and published. A build run from
-    /// the repository keeps each program in its own project's bin folder, so
-    /// there it is the Settings project's build of the same configuration.
-    /// </summary>
-    static string? Find()
-    {
-        var beside = Path.Combine(AppContext.BaseDirectory, SettingsLaunch.ExeName);
-        if (File.Exists(beside))
-        {
-            return beside;
-        }
-        var separator = Path.DirectorySeparatorChar;
-        var ownBin = $"{separator}Tack.App{separator}bin{separator}";
-        var built = beside.Replace(ownBin, $"{separator}Tack.Settings{separator}bin{separator}", StringComparison.OrdinalIgnoreCase);
-        return built != beside && File.Exists(built) ? built : null;
     }
 }

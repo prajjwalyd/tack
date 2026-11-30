@@ -47,4 +47,12 @@
     <ProjectReference Include="..\Tack.Services\Tack.Services.csproj" />
   </ItemGroup>
 
+  <!-- Settings is a program of its own, Tack.Settings.exe, shipped beside Tack.exe: publishing
+       Tack publishes Settings into the same folder, with the same configuration and runtime.
+       The Windows App SDK files both carry come from the same packages, so they are the same. -->
+  <Target Name="PublishSettings" AfterTargets="Publish">
+    <MSBuild Projects="..\Tack.Settings\Tack.Settings.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(PublishDir)" />
+  </Target>
+
 </Project>

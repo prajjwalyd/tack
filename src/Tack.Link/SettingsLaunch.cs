@@ -33,6 +33,29 @@ public static class SettingsLaunch
         return arguments;
     }
 
+    /// <summary>
+    /// Where the other program is: <paramref name="exeName"/> in
+    /// <paramref name="baseDirectory"/>, as installed and published. A build run
+    /// from the repository keeps each program in its own project's bin folder
+    /// (src\Tack.App\bin\…, src\Tack.Settings\bin\…), so there it is the other
+    /// project's build of the same configuration. Null if neither exists.
+    /// </summary>
+    public static string? Find(
+        string baseDirectory, string exeName, string ownProject, string theirProject, Func<string, bool> exists)
+    {
+        var beside = Path.Combine(baseDirectory, exeName);
+        if (exists(beside))
+        {
+            return beside;
+        }
+        var separator = Path.DirectorySeparatorChar;
+        var built = beside.Replace(
+            $"{separator}{ownProject}{separator}bin{separator}",
+            $"{separator}{theirProject}{separator}bin{separator}",
+            StringComparison.OrdinalIgnoreCase);
+        return built != beside && exists(built) ? built : null;
+    }
+
     /// <summary>What <see cref="Arguments"/> said. Anything else on the command line is ignored.</summary>
     public static (string? Page, bool Quietly) Parse(IReadOnlyList<string> arguments)
     {

@@ -1,7 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Tack.App.Pinboard;
-using Tack.App.Settings;
 using Tack.Core;
 using Tack.Core.Captures;
 using Tack.Core.Diagnostics;
@@ -9,6 +8,7 @@ using Tack.Core.Settings;
 using Tack.Core.Storage;
 using Tack.Core.Threading;
 using Tack.Services;
+using Tack.Services.Link;
 using Tack.Services.Phone;
 using Tack.Services.Pinboard;
 using Tack.Services.Updates;
@@ -23,7 +23,8 @@ namespace Tack.App;
 /// <summary>
 /// Tack running in the tray. It opens no window until there is something to
 /// show, and keeps running with none open. Startup wires the few services
-/// together in the order Tack 0.2 started them.
+/// together in the order Tack 0.2 started them. Settings is a program of its
+/// own (Tack.Settings.exe), which Tack starts when it is opened.
 /// </summary>
 public partial class App : Application
 {
@@ -37,7 +38,7 @@ public partial class App : Application
     CaptureFlow? _captures;
     BoardWindow? _board;
     EdgePoller? _poller;
-    SettingsOpener? _settingsWindow;
+    SettingsHost? _settings;
     PhoneLink? _phone;
     Updater? _updater;
 
@@ -56,8 +57,7 @@ public partial class App : Application
         _host = new HostWindow();
         // Signing out or shutting down ends Tack without Quit: write board.json then, as 0.2 did on every exit.
         SessionEnd.Follow(_host, _storage.Flush);
-        var dispatcher = DispatcherQueue.GetForCurrentThread();
-        var ui = new DispatcherUiQueue(dispatcher);
+        var ui = new DispatcherUiQueue(DispatcherQueue.GetForCurrentThread());
         // The board hears every change from here on; it is made hidden now, so the first reveal draws at once.
         var feed = new BoardFeed(ui);
         _board = new BoardWindow();
@@ -94,10 +94,11 @@ public partial class App : Application
         // Quit is how a started installer ends Tack: the tray icon goes and board.json is written.
         // A build run against other folders never updates either: it would install over the real Tack.
         _updater = new Updater(changes, _storage, ui, Quit, BuildInfo.IsDevelopment || _paths.FromHome);
-        _settingsWindow = new SettingsOpener(state, changes, reveal, _phone, _updater);
+        _settings = new SettingsHost(_identity, state, changes, reveal, _phone, _updater, ui);
+        _settings.Start();
         // A device asking shows Settings at its question, without taking the keyboard.
-        _phone.DeviceAsks += () => _settingsWindow?.ShowQuietly(SettingsRoute.PhoneId);
-        _tray = new Tray(_host, _identity, reveal, unpinning, changes, _updater, _settingsWindow.Open, Quit);
+        _phone.DeviceAsks += () => _settings?.ShowQuietly(SettingsRoute.PhoneId);
+        _tray = new Tray(_host, _identity, reveal, unpinning, changes, _updater, _settings.Open, Quit);
         // As in 0.2, the updater starts once the tray exists: its one automatic check is 45 s away.
         _updater.Start();
         // Keeps the Run value pointing at this exe if it was moved, unless this
@@ -115,7 +116,6 @@ public partial class App : Application
         _phone.Start(new PhoneHost(state, saves, pinning, drops, _phone));
         _poller = StartPoller(state, reveal, feed);
         DevBoardShot.Start(state, reveal, restore.Done);
-        DevSettingsShot.Start(_settingsWindow, dispatcher);
     }
 
     /// <summary>What the board asks of the app, each command handed to the service that does it.</summary>
@@ -162,7 +162,7 @@ public partial class App : Application
     /// </summary>
     void Quit()
     {
-        _settingsWindow?.Close();
+        _settings?.Dispose();
         _updater?.Dispose();
         _phone?.Dispose();
         _poller?.Dispose();
