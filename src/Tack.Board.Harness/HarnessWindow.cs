@@ -11,8 +11,8 @@ namespace Tack.Board.Harness;
 /// <summary>
 /// The harness's hidden window and the thread's message loop. It hears two
 /// hotkeys (Ctrl+Alt+Shift+F9 reveals or tucks, Ctrl+Alt+Shift+F8 saves a
-/// picture) and the measuring scripts' messages, posted to the window found
-/// by its class, <see cref="ClassName"/>: posting never wakes anything else.
+/// picture) and the measuring scripts' messages, posted to the window whose
+/// handle it logs (or found by its class, <see cref="ClassName"/>).
 /// </summary>
 static unsafe class HarnessWindow
 {
@@ -57,6 +57,7 @@ static unsafe class HarnessWindow
             HarnessLog.Write("hotkeys: Ctrl+Alt+Shift+F9 or F8 is taken; the messages still work");
         }
         Handle = (nint)hwnd.Value;
+        HarnessLog.Write($"window: 0x{Handle:x}, Ctrl+Alt+Shift+F9 reveals or tucks, F8 saves a picture");
         MSG message;
         while (PInvoke.GetMessage(&message, HWND.Null, 0, 0) > 0)
         {
