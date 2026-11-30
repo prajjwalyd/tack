@@ -96,6 +96,23 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
         }
     }
 
+    /// <summary>The row was laid out again (a print kept, unpinned or added): the hover follows whatever is under the still pointer now.</summary>
+    public void Relaid()
+    {
+        if (Holding || Scrolling || Pointer is not { } at || !sight.Revealed)
+        {
+            return;
+        }
+        var hit = sight.Hit(at.X, at.Y);
+        if (sight.ItemOf(hit) is not { } item)
+        {
+            Clear();
+            return;
+        }
+        Set(item);
+        Lean(item, hit.X, hit.Y);
+    }
+
     /// <summary>A print left the board: its caption goes with it.</summary>
     public void Forget(PrintItem item)
     {
