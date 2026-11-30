@@ -156,7 +156,8 @@ shortcuts it held.
 Publishing `src/Tack.App` publishes Settings into the same folder (a target in
 `Tack.App.csproj`). The Windows App SDK files both carry come from the same
 packages and are the same bytes; each program has its own `.pri`. A debug
-build keeps each in its own project's `bin`, and each finds the other there.
+build keeps each in its own project's `bin`, and each finds the other there;
+building Tack builds Settings first.
 
 ## The social preview
 

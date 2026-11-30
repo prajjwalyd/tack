@@ -45,6 +45,9 @@
     <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
     <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
     <ProjectReference Include="..\Tack.Services\Tack.Services.csproj" />
+    <!-- Built first, not referenced: Settings is a program of its own, which Tack starts. This
+         way `dotnet run` of Tack has a Settings to start from the repository. -->
+    <ProjectReference Include="..\Tack.Settings\Tack.Settings.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <!-- Settings is a program of its own, Tack.Settings.exe, shipped beside Tack.exe: publishing
