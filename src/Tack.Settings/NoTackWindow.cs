@@ -38,10 +38,6 @@ sealed partial class NoTackWindow : Window
         SystemBackdrop = new MicaBackdrop();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Tack.ico"));
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
-        {
-            (presenter.IsResizable, presenter.IsMaximizable, presenter.IsMinimizable) = (false, false, false);
-        }
         var close = new Button { Content = "Close" };
         close.Click += (_, _) => Close();
         _start.Click += (_, _) => _ = StartTackAsync();
@@ -63,6 +59,12 @@ sealed partial class NoTackWindow : Window
         else
         {
             Say("Tack isn't running", "Settings changes how Tack works, so Tack has to be running. Start it, and Settings opens.");
+        }
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.IsResizable = false;
+            presenter.IsMaximizable = false;
+            presenter.IsMinimizable = false;
         }
         Size(460, 210);
     }

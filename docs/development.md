@@ -71,6 +71,10 @@ rest of the screen:
   toggle shortcut's message to Tack's own window, so the board comes down
   on screen while it runs.
 
+A debug Tack also opens Settings, as its tray does, when its own window is
+posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script
+cannot drive the tray menu.
+
 They set `TACK_DEBUG_NO_SWEEP=1` (debug builds: no Recycle Bin sweep on the
 copy) and `TACK_DEV_INSTANCE`, which gives a debug build a single-instance
 name of its own so several can run at once.

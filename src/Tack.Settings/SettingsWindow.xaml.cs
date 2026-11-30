@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Tack.Core.Diagnostics;
 using Tack.Core.Settings;
 using Tack.Link.FromSettings;
 using Tack.Link.FromTack;
@@ -112,6 +113,7 @@ public sealed partial class SettingsWindow : Window
     /// </summary>
     void ShowAgain(ShowPage show)
     {
+        DevTrace.Write($"settings: Tack shows {show.Page ?? "it"}{(show.Quietly ? " quietly" : "")}");
         if (show.Quietly)
         {
             Attention.Ask(Handle);

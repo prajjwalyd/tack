@@ -116,6 +116,7 @@ public partial class App : Application
         _phone.Start(new PhoneHost(state, saves, pinning, drops, _phone));
         _poller = StartPoller(state, reveal, feed);
         DevBoardShot.Start(state, reveal, restore.Done);
+        DevSettingsOpen.Start(_host, _settings);
     }
 
     /// <summary>What the board asks of the app, each command handed to the service that does it.</summary>
