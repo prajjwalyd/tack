@@ -85,10 +85,12 @@ Pillow, Node, or Chrome or Edge).
   (`scripts/check-file-length.ps1`); split it into smaller types instead. A
   folder is a namespace: `src/Tack.Windows/Shell/TrayIcon.cs` is
   `Tack.Windows.Shell.TrayIcon`.
-- **Three layers, dependencies pointing down:** `Tack.Core` (logic, no
+- **Four layers, dependencies pointing down:** `Tack.Core` (logic, no
   Windows APIs, unit tested), `Tack.Windows` (Win32 and WinRT, through
-  CsWin32), `Tack.App` (WinUI windows and wiring). No IPC, no MVVM framework,
-  no dependency injection container.
+  CsWin32), `Tack.Services` (what Tack does, with no UI framework: it
+  reaches the UI thread through `IUiQueue` and the board's window through
+  `IBoardHost`), `Tack.App` (WinUI windows and wiring). No IPC, no MVVM
+  framework, no dependency injection container.
 - **Use what Windows and .NET provide** before writing Win32 by hand, and
   never poll where Windows can notify.
 - Every type starts with a `<summary>` saying what it is for. Comments

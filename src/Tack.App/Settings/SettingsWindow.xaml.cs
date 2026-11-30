@@ -1,3 +1,4 @@
+using CoreVirtualKeyStates = Windows.UI.Core.CoreVirtualKeyStates;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -7,8 +8,8 @@ using Microsoft.UI.Xaml.Input;
 using Tack.Core.Phone;
 using Tack.Core.Settings;
 using Tack.Core.Updates;
+using Tack.Services;
 using Windows.System;
-using CoreVirtualKeyStates = Windows.UI.Core.CoreVirtualKeyStates;
 
 namespace Tack.App.Settings;
 

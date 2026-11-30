@@ -1,5 +1,5 @@
-using Tack.App.Pinboard.Contract;
 using Tack.Core.Diagnostics;
+using Tack.Services.Pinboard;
 using Tack.Windows.Sound;
 
 namespace Tack.App.Pinboard.Feedback;

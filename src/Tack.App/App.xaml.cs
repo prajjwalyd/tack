@@ -1,15 +1,17 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
-using Tack.App.Phone;
 using Tack.App.Pinboard;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Settings;
-using Tack.App.Updates;
 using Tack.Core;
 using Tack.Core.Captures;
 using Tack.Core.Diagnostics;
 using Tack.Core.Settings;
 using Tack.Core.Storage;
+using Tack.Core.Threading;
+using Tack.Services;
+using Tack.Services.Phone;
+using Tack.Services.Pinboard;
+using Tack.Services.Updates;
 using Tack.Windows.Edge;
 using Tack.Windows.Host;
 using Tack.Windows.Screenshots;
@@ -54,7 +56,8 @@ public partial class App : Application
         _host = new HostWindow();
         // Signing out or shutting down ends Tack without Quit: write board.json then, as 0.2 did on every exit.
         SessionEnd.Follow(_host, _storage.Flush);
-        var ui = DispatcherQueue.GetForCurrentThread();
+        var dispatcher = DispatcherQueue.GetForCurrentThread();
+        var ui = new DispatcherUiQueue(dispatcher);
         // The board hears every change from here on; it is made hidden now, so the first reveal draws at once.
         var feed = new BoardFeed(ui);
         _board = new BoardWindow();
@@ -112,12 +115,12 @@ public partial class App : Application
         _phone.Start(new PhoneHost(state, saves, pinning, drops, _phone));
         _poller = StartPoller(state, reveal, feed);
         DevBoardShot.Start(state, reveal, restore.Done);
-        DevSettingsShot.Start(_settingsWindow, ui);
+        DevSettingsShot.Start(_settingsWindow, dispatcher);
     }
 
     /// <summary>What the board asks of the app, each command handed to the service that does it.</summary>
     BoardActions BoardActionsFor(
-        AppState state, PendingSaves saves, BoardFeed feed, DispatcherQueue ui,
+        AppState state, PendingSaves saves, BoardFeed feed, IUiQueue ui,
         Prints prints, Unpinning unpinning, Reveal reveal, Pinning pinning, ImageDrops drops, FileDrops linked)
     {
         var commands = new PrintCommands(state, saves, prints, feed);

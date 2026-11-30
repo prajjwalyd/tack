@@ -1,10 +1,10 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.Core.Geometry;
 using Tack.Core.Pinboard.Motion;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Motion;
 

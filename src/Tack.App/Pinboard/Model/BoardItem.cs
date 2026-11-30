@@ -1,7 +1,7 @@
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Prints;
 using Tack.Core.Pinboard;
 using Tack.Core.Prints;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Model;
 
