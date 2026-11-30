@@ -11,13 +11,19 @@ public sealed class SingleInstance : IDisposable
     SingleInstance(Mutex mutex) => _mutex = mutex;
 
     /// <summary>Claims <paramref name="name"/>, or returns null when another Tack holds it.</summary>
-    public static SingleInstance? TryClaim(string name)
+    public static SingleInstance? TryClaim(string name) => TryClaim(name, TimeSpan.Zero);
+
+    /// <summary>
+    /// Claims <paramref name="name"/>, waiting up to <paramref name="wait"/>
+    /// for a holder that is on its way out to let go; null if it does not.
+    /// </summary>
+    public static SingleInstance? TryClaim(string name, TimeSpan wait)
     {
         Mutex mutex;
         try
         {
             mutex = new Mutex(initiallyOwned: true, name, out var createdNew);
-            if (createdNew)
+            if (createdNew || (wait > TimeSpan.Zero && Wait(mutex, wait)))
             {
                 return new SingleInstance(mutex);
             }
@@ -32,6 +38,19 @@ public sealed class SingleInstance : IDisposable
         }
         mutex.Dispose();
         return null;
+    }
+
+    static bool Wait(Mutex mutex, TimeSpan wait)
+    {
+        try
+        {
+            return mutex.WaitOne(wait);
+        }
+        catch (AbandonedMutexException)
+        {
+            // Its holder ended without letting go: the mutex is this one's now.
+            return true;
+        }
     }
 
     public void Dispose()

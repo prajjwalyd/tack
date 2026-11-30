@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
+    <ProjectReference Include="..\Tack.Link\Tack.Link.csproj" />
     <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
   </ItemGroup>
 
