@@ -37,6 +37,10 @@
 #if !FileExists(AddBackslash(PublishDir) + "Tack.exe")
   #error The publish folder has no Tack.exe
 #endif
+; Settings, a program of its own that Tack starts; publishing Tack publishes it beside Tack.exe.
+#if !FileExists(AddBackslash(PublishDir) + "Tack.Settings.exe")
+  #error The publish folder has no Tack.Settings.exe
+#endif
 
 ; Tack's AppId, the GUID that names its Apps entry ({AppGuid}_is1).
 #define AppGuid "61E19669-5E3C-4153-A9BF-1D36EFE9BEA9"
@@ -166,8 +170,8 @@ begin
   Result := not IsUpdate or FileExists(ExpandConstant('{userprograms}\Tack.lnk'));
 end;
 
-{ Before any file is replaced: no Tack may be running from here, nor (0.2
-  BRIDGE) from where 0.2 is, if that is somewhere else. An update waits for
+{ Before any file is replaced: no Tack, and no Settings, may be running from
+  here, nor (0.2 BRIDGE) Tack from where 0.2 is, if that is somewhere else. An update waits for
   the updater's Tack to quit by itself first. Run by hand, Setup asks before
   ending Tack, as 0.2's did; silent or passive, it does not ask. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -175,12 +179,14 @@ var
   Paths: TArrayOfString;
   WaitMs: Integer;
 begin
-  SetArrayLength(Paths, 1);
+  SetArrayLength(Paths, 2);
   Paths[0] := ExpandConstant('{app}\Tack.exe');
+  { Settings quits when Tack does; one opened by hand meanwhile is ended too. }
+  Paths[1] := ExpandConstant('{app}\Tack.Settings.exe');
   if OldTackInstalled and not SamePath(OldTackDir, ExpandConstant('{app}')) then
   begin
-    SetArrayLength(Paths, 2);
-    Paths[1] := OldTackExe;
+    SetArrayLength(Paths, 3);
+    Paths[2] := OldTackExe;
   end;
   if IsUpdate then
     WaitMs := 10000
