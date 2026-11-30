@@ -9,8 +9,8 @@ namespace Tack.Board.Row;
 /// colour (chosen once, when it arrives), its size, and its place from Core's
 /// <see cref="RowLayout"/>: one row, kept prints first, the board as wide as
 /// the row up to the window less its sides, prints placed from the board's
-/// centre. The row rests where it rests on a reveal; scrolling by the user
-/// comes later. No visuals: see <see cref="PrintViews"/>.
+/// centre. Where it is scrolled to is the scroller's to say. No visuals:
+/// see <see cref="PrintViews"/>.
 /// </summary>
 sealed class PrintRow(Random random)
 {
@@ -23,7 +23,7 @@ sealed class PrintRow(Random random)
     public RowLayout Current { get; private set; } = new([], 0);
 
     /// <summary>Where the row is scrolled to, logical px from its start.</summary>
-    public double Scroll { get; private set; }
+    public double Scroll { get; set; }
 
     /// <summary>
     /// The app's prints, in row order. Prints already on the board keep their
@@ -48,7 +48,7 @@ sealed class PrintRow(Random random)
         return [.. old.Values];
     }
 
-    /// <summary>Lays the row out in a window <paramref name="window"/> wide (logical px) and rests it where a reveal shows it.</summary>
+    /// <summary>Lays the row out in a window <paramref name="window"/> wide (logical px).</summary>
     public void Layout(double window)
     {
         Current = new RowLayout([.. _items.Select(item => new RowEntry(item.W, item.H, item.Print.Kept))], window);
@@ -57,15 +57,24 @@ sealed class PrintRow(Random random)
             (_items[i].X, _items[i].Y) = (Current.X[i], RowLayout.Y);
         }
         FixPinColors();
-        Scroll = Current.RestScroll();
+        Scroll = Current.Clamp(Scroll);
     }
 
-    /// <summary>The prints within <paramref name="share"/> of the board's width of the view.</summary>
-    public IEnumerable<PrintItem> Near(double share)
+    /// <summary>
+    /// The prints within <paramref name="share"/> of the board's width of the
+    /// view, and of the view at <paramref name="heading"/> and anywhere between
+    /// (a glide on its way there).
+    /// </summary>
+    public IEnumerable<PrintItem> Near(double share, double? heading = null)
     {
-        var margin = Current.BoardWidth * share;
-        return _items.Take(Current.Count).Where((_, index) => Current.InView(index, Scroll, margin));
+        var to = heading ?? Scroll;
+        var margin = Current.BoardWidth * share + Math.Abs(to - Scroll) / 2;
+        var middle = (Scroll + to) / 2;
+        return _items.Take(Current.Count).Where((_, index) => Current.InView(index, middle, margin));
     }
+
+    /// <summary>The place of <paramref name="item"/> in the row, or -1.</summary>
+    public int IndexOf(PrintItem item) => _items.IndexOf(item);
 
     /// <summary>Neighbouring unkept pins never share a colour; on a clash the newer print changes.</summary>
     void FixPinColors()

@@ -22,6 +22,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
     <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
+    <!-- Only for what the board and the app say to each other: IBoardActions and its types. -->
+    <ProjectReference Include="..\Tack.Services\Tack.Services.csproj" />
   </ItemGroup>
 
   <ItemGroup>

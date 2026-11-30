@@ -52,7 +52,23 @@ public sealed class ScrollModel(MotionClock clock)
     public bool Overflows => Max > 0;
 
     /// <summary>The sides with more prints out of sight.</summary>
-    public ScrollEdges Edges => Overflows ? new ScrollEdges(Position > EdgePx, Position < Max - EdgePx) : default;
+    public ScrollEdges Edges => EdgesAt(Position);
+
+    /// <summary>
+    /// How long the approach takes from where it shows to its target, ms: until
+    /// it is within <see cref="SettlePx"/> and snaps there. 0 when it is not moving.
+    /// </summary>
+    public double SettleMs
+    {
+        get
+        {
+            var gap = Math.Abs(Target - Position);
+            return Moving && gap >= SettlePx ? TauMs * Math.Log(gap / SettlePx) : 0;
+        }
+    }
+
+    /// <summary>The sides with more prints out of sight with the row at <paramref name="x"/>.</summary>
+    public ScrollEdges EdgesAt(double x) => Overflows ? new ScrollEdges(x > EdgePx, x < Max - EdgePx) : default;
 
     /// <summary>A position kept within 0 to <see cref="Max"/>.</summary>
     public double Clamp(double x) => Math.Max(0, Math.Min(Max, x));
@@ -122,6 +138,25 @@ public sealed class ScrollModel(MotionClock clock)
     {
         Moving = false;
         Target = Position;
+    }
+
+    /// <summary>
+    /// Moves on <paramref name="ms"/> at once, as the approach itself does with
+    /// no frames in between: for a glide the compositor plays, so the row's
+    /// place is known without a frame callback. A stall is not capped here.
+    /// </summary>
+    public void Advance(double ms)
+    {
+        if (!Moving || ms <= 0)
+        {
+            return;
+        }
+        Position = Target + (Position - Target) * Math.Exp(-ms / TauMs);
+        if (Math.Abs(Target - Position) < SettlePx)
+        {
+            Position = Target;
+        }
+        Moving = Position != Target;
     }
 
     /// <summary>One frame, <paramref name="dtMs"/> after the last (or after it started moving).</summary>

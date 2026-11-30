@@ -12,11 +12,13 @@ namespace Tack.Board.Prints;
 /// scale with the art's baked scale for it.
 /// </summary>
 sealed class Painting(
-    CompositionGraphicsDevice graphics, ArtLibrary art, GraphicsDevices devices, Dictionary<string, Decoded> photos, BoardTheme theme, double scale)
+    CompositionGraphicsDevice graphics, ArtLibrary art, SmallPictures pictures, GraphicsDevices devices, Dictionary<string, Decoded> photos, BoardTheme theme, double scale)
 {
     public CompositionGraphicsDevice Graphics { get; } = graphics;
 
     public ArtLibrary Art { get; } = art;
+
+    public SmallPictures Pictures { get; } = pictures;
 
     public GraphicsDevices Devices { get; } = devices;
 
@@ -33,4 +35,7 @@ sealed class Painting(
 
     /// <summary>A baked picture in this theme at this scale, e.g. "rest" is Board/rest-dark-200.png.</summary>
     public CompositionDrawingSurface? Themed(string name) => Art.Surface(ArtLibrary.Baked(Theme.Themed(name), ArtScale));
+
+    /// <summary>A baked picture the same in every theme at this scale, e.g. "button" is Board/button-200.png.</summary>
+    public CompositionDrawingSurface? Plain(string name) => Art.Surface(ArtLibrary.Baked(name, ArtScale));
 }
