@@ -44,7 +44,7 @@ sealed partial class NoticePill(BoardContext board) : BoardPart(board)
             return;
         }
         _held = null;
-        Show($"Cleared {count} {(count == 1 ? "print" : "prints")}", undo, dismiss);
+        Show($"Cleared {count} {(count == 1 ? "item" : "items")}", undo, dismiss);
     }
 
     void Dismiss()

@@ -7,8 +7,8 @@ namespace Tack.App.Pinboard.Automation;
 
 /// <summary>
 /// The board for screen readers: a horizontal list named "Tack board" whose
-/// items are the row's prints, in order, and nothing else (the felt, the hint
-/// card and the captions are only pictures). One print at most is selected,
+/// children are the row's prints in order, followed by the visible clear button.
+/// The felt, hint card and captions are only pictures. One print at most is selected,
 /// the one with the keyboard's focus. An empty board says how to fill it.
 /// </summary>
 sealed partial class BoardListPeer(FrameworkElement owner, BoardAutomation automation)
@@ -36,7 +36,7 @@ sealed partial class BoardListPeer(FrameworkElement owner, BoardAutomation autom
     protected override bool IsContentElementCore() => true;
 
     protected override IList<AutomationPeer>? GetChildrenCore() =>
-        PeerList.Fill(base.GetChildrenCore(), automation.Row.Select(automation.PeerOf).OfType<AutomationPeer>());
+        PeerList.Fill(base.GetChildrenCore(), automation.Children);
 
     protected override object GetPatternCore(PatternInterface patternInterface) =>
         patternInterface == PatternInterface.Selection ? this : base.GetPatternCore(patternInterface);

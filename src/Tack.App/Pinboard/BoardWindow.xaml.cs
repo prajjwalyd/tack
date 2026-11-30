@@ -46,7 +46,7 @@ public sealed partial class BoardWindow : Window
     internal void Start(IBoardActions actions, BoardFeed feed)
     {
         _controller = new BoardController(
-            new BoardLayers(Root, Stage, Board, Cork, Rail, Track, Veil, OverlayLayer, ClearBoardButton), Handle, actions, feed);
+            new BoardLayers(Root, Stage, Board, Cork, Rail, Track, Veil, OverlayLayer), Handle, actions, feed);
     }
 
     /// <summary>Shows the window at <paramref name="place"/>, click-through and not activated; a board not down is folded first.</summary>

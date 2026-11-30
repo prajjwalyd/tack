@@ -13,7 +13,6 @@ namespace Tack.App.Pinboard;
 /// <param name="Rail">The row's viewport, from the screen edge 360 down into the overhang.</param>
 /// <param name="Track">The row itself, at the board's centre: prints sit at x relative to it; scrolling moves it.</param>
 /// <param name="Veil">The unlit veil over everything on the board, shown while folded.</param>
-/// <param name="ClearButton">The counted action inside the felt, above the prints.</param>
 /// <param name="Overlay">Over the window, not hinged: flights, the notice, the tip.</param>
 sealed record BoardLayers(
-    Grid Root, Canvas Stage, Canvas Board, Border Cork, Canvas Rail, Canvas Track, Border Veil, Canvas Overlay, Button ClearButton);
+    Grid Root, Canvas Stage, Canvas Board, Border Cork, Canvas Rail, Canvas Track, Border Veil, Canvas Overlay);

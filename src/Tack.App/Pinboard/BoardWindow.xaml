@@ -14,46 +14,6 @@
                 <Canvas x:Name="Rail" Canvas.Top="24" Width="360" Height="360">
                     <Canvas x:Name="Track" Canvas.Left="180" />
                 </Canvas>
-                <Button x:Name="ClearBoardButton" Width="30" Height="30"
-                        MinWidth="0" MinHeight="0" Padding="6" CornerRadius="15"
-                        Background="{ThemeResource ButtonBackground}"
-                        Foreground="{ThemeResource ButtonForeground}"
-                        BorderBrush="{ThemeResource ButtonBorderBrush}" BorderThickness="1" Opacity="0.3" Visibility="Collapsed"
-                        Canvas.Left="316" Canvas.Top="130" Canvas.ZIndex="100"
-                        AutomationProperties.Name="Clear 0 unkept prints">
-                    <Button.Resources>
-                        <ResourceDictionary>
-                            <ResourceDictionary.ThemeDictionaries>
-                                <ResourceDictionary x:Key="Default">
-                                    <SolidColorBrush x:Key="ButtonBackground" Color="#FDE3E3" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFF1F1" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#F4ADAD" />
-                                    <SolidColorBrush x:Key="ButtonForeground" Color="#B4232D" />
-                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#921B24" />
-                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#921B24" />
-                                    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#DE9499" />
-                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#F8C7CA" />
-                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#CE737B" />
-                                </ResourceDictionary>
-                                <ResourceDictionary x:Key="HighContrast">
-                                    <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SystemColorButtonFaceColor}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SystemColorHighlightColor}" />
-                                    <SolidColorBrush x:Key="ButtonForeground" Color="{ThemeResource SystemColorButtonTextColor}" />
-                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                                    <SolidColorBrush x:Key="ButtonBorderBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
-                                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                                </ResourceDictionary>
-                            </ResourceDictionary.ThemeDictionaries>
-                        </ResourceDictionary>
-                    </Button.Resources>
-                    <Path Width="16" Height="16"
-                          Data="M 14,1 L 8.5,7.5 M 6.5,6.5 L 11,10.5 L 7.5,15 L 1.5,10 Z M 4.5,9 L 3,11 M 7,11 L 5.5,13"
-                          Stroke="{Binding Foreground, ElementName=ClearBoardButton}" StrokeThickness="1.4"
-                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                </Button>
                 <Border x:Name="Veil" Width="360" Height="174" CornerRadius="0,0,12,12"
                         Background="#99000804" IsHitTestVisible="False" />
             </automation:PeerCanvas>

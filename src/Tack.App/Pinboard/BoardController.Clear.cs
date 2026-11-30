@@ -40,7 +40,7 @@ sealed partial class BoardController
                 _board.Parts.Row.FlushOrder();
                 _board.Parts.Row.Layout(instant: true);
                 _board.Parts.Scroller.ScrollTo(scroll);
-                _board.Parts.Announcer.Say($"Restored {prints.Count} {(prints.Count == 1 ? "print" : "prints")}");
+                _board.Parts.Announcer.Say($"Restored {prints.Count} {(prints.Count == 1 ? "item" : "items")}");
             });
         }, () =>
         {
