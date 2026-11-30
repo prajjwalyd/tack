@@ -1,4 +1,3 @@
-using Tack.App.Pinboard;
 using Tack.App.Pinboard.Contract;
 using Tack.Core.Diagnostics;
 using Tack.Core.Reveal;
@@ -22,7 +21,7 @@ sealed class Reveal
 {
     readonly AppState _state;
     readonly IUiQueue _ui;
-    readonly BoardWindow _board;
+    readonly IBoardHost _board;
     readonly BoardFeed _feed;
     readonly Action _catchUp;
     readonly ClickThrough _clickThrough;
@@ -30,7 +29,7 @@ sealed class Reveal
     EdgePoller? _poller;
 
     /// <param name="catchUp">What may have changed while the board was away, looked at once it is down; on the thread pool.</param>
-    public Reveal(AppState state, IUiQueue ui, BoardWindow board, BoardFeed feed, Action catchUp)
+    public Reveal(AppState state, IUiQueue ui, IBoardHost board, BoardFeed feed, Action catchUp)
     {
         (_state, _ui, _board, _feed, _catchUp) = (state, ui, board, feed, catchUp);
         _clickThrough = new ClickThrough(board.Handle);

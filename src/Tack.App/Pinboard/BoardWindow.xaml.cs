@@ -13,7 +13,7 @@ namespace Tack.App.Pinboard;
 /// Created hidden at startup, so the first reveal draws at once; the
 /// <see cref="BoardController"/> runs the board in it. UI thread only.
 /// </summary>
-public sealed partial class BoardWindow : Window
+public sealed partial class BoardWindow : Window, IBoardHost
 {
     /// <summary>How long after hiding the window is parked, once its last frames have gone through.</summary>
     static readonly TimeSpan ParkAfter = TimeSpan.FromSeconds(1);
@@ -47,7 +47,7 @@ public sealed partial class BoardWindow : Window
             new BoardLayers(Root, Stage, Board, Cork, Rail, Track, Veil, OverlayLayer), Handle, actions, feed);
 
     /// <summary>Shows the window at <paramref name="place"/>, click-through and not activated; a board not down is folded first.</summary>
-    internal void ShowAt(Placement place)
+    public void ShowAt(Placement place)
     {
         if (!_visible)
         {
@@ -59,7 +59,7 @@ public sealed partial class BoardWindow : Window
     }
 
     /// <summary>Moves the shown window to <paramref name="place"/>, the board as it is.</summary>
-    internal void MoveTo(Placement place) => Overlay.ShowAt(Handle, place.Position, place.Size);
+    public void MoveTo(Placement place) => Overlay.ShowAt(Handle, place.Position, place.Size);
 
     /// <summary>
     /// Hides the window and parks it: a pixel wide and flat, so it holds next to

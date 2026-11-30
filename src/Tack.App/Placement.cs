@@ -11,7 +11,7 @@ namespace Tack.App;
 /// </summary>
 /// <param name="MonitorTop">The top of the monitor, not of its work area.</param>
 /// <param name="Scale">The monitor's DPI over 96.</param>
-sealed record Placement((int X, int Y) Position, (int W, int H) Size, int MonitorTop, double Scale)
+public sealed record Placement((int X, int Y) Position, (int W, int H) Size, int MonitorTop, double Scale)
 {
     /// <summary>On the monitor holding the point, or the nearest one.</summary>
     public static Placement At(int x, int y)
