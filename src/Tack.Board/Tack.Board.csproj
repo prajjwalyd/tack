@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The board without XAML: drawn with the OS's own compositor (Windows.UI.Composition) on a plain
+       Win32 window, its pictures and text with Direct2D, DirectWrite and Windows Imaging. It costs
+       nothing until it is revealed, and lets go of everything a while after a tuck. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Tack ships for 64-bit Windows only; x64 and ARM64 share these struct layouts. -->
+    <CsWin32PlatformTarget>x64</CsWin32PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
+    <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same art as the XAML board, read from beside the exe: the felt's wool, the frame's
+         grain, the paper's fibre, and the pins and shadows baked at each scale. -->
+    <Content Include="..\Tack.App\Assets\felt\*.png" Link="Assets\felt\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\Tack.App\Assets\Board\**\*.png" Link="Assets\Board\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
