@@ -1,7 +1,7 @@
-using Microsoft.UI.Dispatching;
 using Tack.Core.Diagnostics;
 using Tack.Core.Prints;
 using Tack.Core.Reveal;
+using Tack.Core.Threading;
 
 namespace Tack.App.Pinboard.Contract;
 
@@ -11,7 +11,7 @@ namespace Tack.App.Pinboard.Contract;
 /// order raised. A raise from the UI thread is queued too, so it never
 /// overtakes one raised earlier from elsewhere.
 /// </summary>
-sealed class BoardFeed(DispatcherQueue ui)
+sealed class BoardFeed(IUiQueue ui)
 {
     /// <summary>A print was pinned. Animate: a live arrival, pinned on with a sound; else it just appears. A flight: a new capture flies in.</summary>
     public event Action<Print, bool, Flight?>? PrintAdded;
@@ -71,9 +71,9 @@ sealed class BoardFeed(DispatcherQueue ui)
 
     public void RaiseLookChanged(BoardLook look) => Post(() => LookChanged?.Invoke(look));
 
-    void Post(DispatcherQueueHandler raise)
+    void Post(Action raise)
     {
-        if (!ui.TryEnqueue(raise))
+        if (!ui.Post(raise))
         {
             DevTrace.Write("board feed: the UI thread is gone; an event is dropped");
         }

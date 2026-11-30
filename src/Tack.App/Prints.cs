@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using Microsoft.UI.Dispatching;
 using Tack.App.Pinboard.Contract;
 using Tack.Core.Notes;
 using Tack.Core.Prints;
+using Tack.Core.Threading;
 using Tack.Core.Thumbnails;
 
 namespace Tack.App;
@@ -15,7 +15,7 @@ namespace Tack.App;
 /// under the lock so its events keep the model's order. A save only hands a
 /// snapshot to the saver, so none of this waits for the disk.
 /// </summary>
-sealed class Prints(AppState state, OwnedFiles files, BoardFeed feed, DispatcherQueue ui)
+sealed class Prints(AppState state, OwnedFiles files, BoardFeed feed, IUiQueue ui)
 {
     /// <summary>A fresh screenshot, arriving now.</summary>
     public static Arrival Live() => new Arrival.Live(Now);
@@ -93,7 +93,7 @@ sealed class Prints(AppState state, OwnedFiles files, BoardFeed feed, Dispatcher
         if (aged.Count > 0)
         {
             // Queued behind the reveal's own step on the UI thread, which tells the board first.
-            ui.TryEnqueue(() => Announce(aged));
+            ui.Post(() => Announce(aged));
         }
     }
 

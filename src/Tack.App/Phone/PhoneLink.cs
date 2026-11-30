@@ -1,9 +1,9 @@
-using Microsoft.UI.Dispatching;
 using Tack.Core.Diagnostics;
 using Tack.Core.NetBird;
 using Tack.Core.Phone;
 using Tack.Core.Phone.Serving;
 using Tack.Core.Prints;
+using Tack.Core.Threading;
 
 namespace Tack.App.Phone;
 
@@ -22,7 +22,7 @@ namespace Tack.App.Phone;
 sealed class PhoneLink : IPhoneLink, IDisposable
 {
     readonly SettingsChanges _settings;
-    readonly DispatcherQueue _ui;
+    readonly IUiQueue _ui;
     readonly PhoneServing _serving;
     readonly Lock _lock = new();
     readonly PhoneGate _gate = new();
@@ -33,7 +33,7 @@ sealed class PhoneLink : IPhoneLink, IDisposable
     /// <summary>The QR code for an address, made once per address. UI thread only.</summary>
     (string Address, QrMatrix? Qr)? _qr;
 
-    public PhoneLink(SettingsChanges settings, DispatcherQueue ui)
+    public PhoneLink(SettingsChanges settings, IUiQueue ui)
     {
         (_settings, _ui) = (settings, ui);
         _serving = new PhoneServing(settings, RaiseChanged, ClearGate);
@@ -176,7 +176,7 @@ sealed class PhoneLink : IPhoneLink, IDisposable
         }
         else
         {
-            _ui.TryEnqueue(() => raise());
+            _ui.Post(() => raise());
         }
     }
 }

@@ -1,9 +1,9 @@
-using Microsoft.UI.Dispatching;
 using Tack.App.Pinboard.Contract;
 using Tack.Core.Appearance;
 using Tack.Core.Reveal;
 using Tack.Core.Settings;
 using Tack.Core.Shortcuts;
+using Tack.Core.Threading;
 using Tack.Windows.Startup;
 
 namespace Tack.App;
@@ -17,7 +17,7 @@ namespace Tack.App;
 /// is not valid changes nothing. Called on the UI thread, which owns the
 /// shortcuts.
 /// </summary>
-sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed feed, Shortcuts shortcuts, Autostart autostart, DispatcherQueue ui)
+sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed feed, Shortcuts shortcuts, Autostart autostart, IUiQueue ui)
 {
     /// <summary>Something Settings shows changed: a setting, Start with Windows or how the shortcuts registered. Raised on the UI thread.</summary>
     public event Action? Changed;
@@ -152,7 +152,7 @@ sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed feed, Shor
         }
         else
         {
-            ui.TryEnqueue(() => Changed?.Invoke());
+            ui.Post(() => Changed?.Invoke());
         }
     }
 }

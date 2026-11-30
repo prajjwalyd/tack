@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using Microsoft.UI.Dispatching;
 using Tack.Core.Diagnostics;
 using Tack.Core.Prints;
+using Tack.Core.Threading;
 using Tack.Core.Updates;
 using Tack.Core.Updates.Feed;
 using Tack.Windows.Updates;
@@ -29,18 +29,18 @@ sealed class Updater : IUpdater, IDisposable
 
     readonly SettingsChanges _settings;
     readonly Storage _storage;
-    readonly DispatcherQueue _ui;
+    readonly IUiQueue _ui;
     readonly Action _quit;
     readonly bool _disabled;
     readonly UpdateServer _server = new("Tack", BuildInfo.Version);
     readonly CancellationTokenSource _stop = new();
     readonly Lock _lock = new();
     readonly UpdaterState _state = new();
-    DispatcherQueueTimer? _timer;
+    IUiTimer? _timer;
 
     /// <param name="quit">The app's own Quit, which ends Tack once the installer has started.</param>
     /// <param name="disabled">A development build, or one run against other folders: never check or install.</param>
-    public Updater(SettingsChanges settings, Storage storage, DispatcherQueue ui, Action quit, bool disabled) =>
+    public Updater(SettingsChanges settings, Storage storage, IUiQueue ui, Action quit, bool disabled) =>
         (_settings, _storage, _ui, _quit, _disabled) = (settings, storage, ui, quit, disabled);
 
     public UpdateStatus Status
@@ -67,11 +67,8 @@ sealed class Updater : IUpdater, IDisposable
             // A started installer cannot be deleted while it runs, so an update's download stays behind.
             Background.Run("clearing old update downloads", InstallerFolder.ClearOld);
         }
-        _timer = _ui.CreateTimer();
-        _timer.Interval = s_startDelay;
-        _timer.IsRepeating = false;
         // The setting is read when the check is due, so switching it off meanwhile counts.
-        _timer.Tick += (_, _) => _ = Check(automatic: true);
+        _timer = _ui.CreateTimer(s_startDelay, () => _ = Check(automatic: true));
         _timer.Start();
     }
 
@@ -119,7 +116,7 @@ sealed class Updater : IUpdater, IDisposable
             return Status;
         }
         DevTrace.Write($"updates: the installer for {offer.Version} started; Tack quits");
-        _ui.TryEnqueue(() => _quit());
+        _ui.Post(() => _quit());
         return Status;
     }
 
@@ -210,7 +207,7 @@ sealed class Updater : IUpdater, IDisposable
         }
         else
         {
-            _ui.TryEnqueue(() => StatusChanged?.Invoke());
+            _ui.Post(() => StatusChanged?.Invoke());
         }
     }
 
@@ -218,7 +215,7 @@ sealed class Updater : IUpdater, IDisposable
     Task OnUi(Action work)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var queued = _ui.TryEnqueue(() =>
+        var queued = _ui.Post(() =>
         {
             try
             {

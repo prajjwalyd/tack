@@ -1,6 +1,6 @@
-using Microsoft.UI.Dispatching;
 using Tack.App.Pinboard.Contract;
 using Tack.Core.Pinboard.Input;
+using Tack.Core.Threading;
 using Tack.Windows.Shell;
 
 namespace Tack.App;
@@ -15,14 +15,14 @@ namespace Tack.App;
 /// that one is never activated, and a menu whose owner cannot come to the
 /// front does not close on a click elsewhere.
 /// </param>
-sealed class PrintMenu(AppState state, PrintCommands commands, Prints prints, Unpinning unpinning, DispatcherQueue ui, nint owner)
+sealed class PrintMenu(AppState state, PrintCommands commands, Prints prints, Unpinning unpinning, IUiQueue ui, nint owner)
 {
     /// <summary>
     /// Opens the menu for <paramref name="id"/> at <paramref name="at"/> (physical
     /// px relative to the window) or at the pointer. On the UI thread; the menu
     /// opens once the board's own handler has returned, since it is modal.
     /// </summary>
-    public void Show(string id, (int X, int Y)? at) => ui.TryEnqueue(() => Open(id, at));
+    public void Show(string id, (int X, int Y)? at) => ui.Post(() => Open(id, at));
 
     void Open(string id, (int X, int Y)? at)
     {

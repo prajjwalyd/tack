@@ -1,9 +1,9 @@
-using Microsoft.UI.Dispatching;
 using Tack.App.Pinboard;
 using Tack.App.Pinboard.Contract;
 using Tack.Core.Diagnostics;
 using Tack.Core.Reveal;
 using Tack.Core.Settings;
+using Tack.Core.Threading;
 using Tack.Windows.Display;
 using Tack.Windows.Edge;
 using Tack.Windows.Snips;
@@ -21,7 +21,7 @@ namespace Tack.App;
 sealed class Reveal
 {
     readonly AppState _state;
-    readonly DispatcherQueue _ui;
+    readonly IUiQueue _ui;
     readonly BoardWindow _board;
     readonly BoardFeed _feed;
     readonly Action _catchUp;
@@ -30,7 +30,7 @@ sealed class Reveal
     EdgePoller? _poller;
 
     /// <param name="catchUp">What may have changed while the board was away, looked at once it is down; on the thread pool.</param>
-    public Reveal(AppState state, DispatcherQueue ui, BoardWindow board, BoardFeed feed, Action catchUp)
+    public Reveal(AppState state, IUiQueue ui, BoardWindow board, BoardFeed feed, Action catchUp)
     {
         (_state, _ui, _board, _feed, _catchUp) = (state, ui, board, feed, catchUp);
         _clickThrough = new ClickThrough(board.Handle);
@@ -151,7 +151,7 @@ sealed class Reveal
         DevTrace.Write($"reveal: {reason}, generation {generation}");
         _clickThrough.Set(true);
         _poller?.Wake();
-        _ui.TryEnqueue(() =>
+        _ui.Post(() =>
         {
             if (!Current(generation))
             {
@@ -183,7 +183,7 @@ sealed class Reveal
             generation = tucked;
         }
         DevTrace.Write($"reveal: tuck, generation {generation}");
-        _ui.TryEnqueue(() =>
+        _ui.Post(() =>
         {
             Focus.GiveBack();
             _feed.RaiseTucking();
@@ -191,7 +191,7 @@ sealed class Reveal
         Background.Run("hiding the board", async () =>
         {
             await Task.Delay(hideAfter).ConfigureAwait(false);
-            _ui.TryEnqueue(() =>
+            _ui.Post(() =>
             {
                 lock (_state.Gate)
                 {
@@ -237,7 +237,7 @@ sealed class Reveal
     {
         Place(view, place);
         var generation = view.Generation;
-        _ui.TryEnqueue(() =>
+        _ui.Post(() =>
         {
             if (Current(generation))
             {
