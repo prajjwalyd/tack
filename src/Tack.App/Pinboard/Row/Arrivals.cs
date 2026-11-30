@@ -6,8 +6,9 @@ namespace Tack.App.Pinboard.Row;
 
 /// <summary>
 /// When new prints pin on. One that arrives while the board is down pins on
-/// at once, or flies in if it was just taken; if the board had to grow or the
-/// row to scroll for it, it waits hidden until there is cork under it. One
+/// at once, or flies in if it was just taken and the flight is on; if the
+/// board had to grow or the row to scroll for it, it waits hidden until there
+/// is cork under it. One
 /// that arrives while tucked waits hidden (<see cref="BoardState.Awaiting"/>);
 /// at the next reveal only the newest of those pins on, once the board is at
 /// rest (or flies in alongside the swing), and the others simply appear.
@@ -56,7 +57,7 @@ sealed class Arrivals(BoardContext board, PrintRow row)
             return;
         }
         var moved = row.ShowPrint(item);
-        if (item.Flight is not null)
+        if (Flies(item))
         {
             FlyIn(item);
             return;
@@ -87,7 +88,7 @@ sealed class Arrivals(BoardContext board, PrintRow row)
             Unhide(item);
         }
         row.ShowPrint(newest);
-        if (newest.Flight is not null)
+        if (Flies(newest))
         {
             FlyIn(newest);
             return;
@@ -114,12 +115,19 @@ sealed class Arrivals(BoardContext board, PrintRow row)
         }
     }
 
-    /// <summary>The pin-on itself is the print motions' part; the print shows as it starts.</summary>
+    /// <summary>
+    /// The pin-on itself is the print motions' part; the print shows as it
+    /// starts. A capture that would have flown brings its tip along.
+    /// </summary>
     void PinOn(BoardItem item)
     {
         Unhide(item);
         board.Parts.PrintMotions.PinOn(item);
+        board.Parts.Flights.Grounded(item);
     }
+
+    /// <summary>Whether the print was just taken and flies in; with the flight off it waits for room and pins on like any other.</summary>
+    bool Flies(BoardItem item) => item.Flight is not null && board.Look.Flight;
 
     /// <summary>
     /// The flight is the flights' part: it keeps the print hidden until it

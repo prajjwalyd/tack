@@ -13,8 +13,10 @@ namespace Tack.App.Pinboard.Motion;
 /// into its slot shrinking and turning to its tilt, and is pressed onto the
 /// felt as the pin drives in; then the one-time tip, if asked for. A stand-in
 /// on the overlay layer carries the picture until the print takes over. Under
-/// reduced motion, or without a picture to fly, the print pins on plainly.
-/// A tuck or the print leaving ends a flight at once.
+/// reduced motion, or without a picture to fly, the print pins on plainly;
+/// with the flight off in Settings it is not asked to fly, and only its tip
+/// is left to show (<see cref="Grounded"/>). A tuck or the print leaving ends
+/// a flight at once.
 /// </summary>
 sealed class Flights(BoardContext board) : BoardPart(board)
 {
@@ -27,18 +29,15 @@ sealed class Flights(BoardContext board) : BoardPart(board)
     public void FlyIn(BoardItem item)
     {
         var flight = item.Flight;
-        item.Flight = null;
         var row = Board.Parts.Row;
         if (flight is null || State.Reduced || !(flight.From.W > 0 && flight.From.H > 0) || flight.Jpeg.Length == 0)
         {
             row.Unhide(item);
             Board.Parts.PrintMotions.PinOn(item);
-            if (flight?.Tip == true)
-            {
-                Board.Timers.Later(Board.Clock.Scaled(TipMotions.ReducedDelayMs), _tip.Show);
-            }
+            Grounded(item);
             return;
         }
+        item.Flight = null;
         row.Hide(item);
         var flying = new Flying(item, flight);
         _flying[item] = flying;
@@ -46,6 +45,20 @@ sealed class Flights(BoardContext board) : BoardPart(board)
         flying.Timers.Add(Board.Timers.Later(wait, () => Launch(flying)));
         var width = (int)Math.Ceiling(Math.Max(flight.From.W, item.W * 1.1) * State.Scale);
         _ = Decode(flying, FlightPicture.LoadAsync(flight.Jpeg, width));
+    }
+
+    /// <summary>
+    /// <paramref name="item"/> pinned on plainly instead of flying: its flight
+    /// is spent, and the one-time tip it carried follows the pin-on.
+    /// </summary>
+    public void Grounded(BoardItem item)
+    {
+        var flight = item.Flight;
+        item.Flight = null;
+        if (flight?.Tip == true)
+        {
+            Board.Timers.Later(Board.Clock.Scaled(TipMotions.ReducedDelayMs), _tip.Show);
+        }
     }
 
     public override void Removed(BoardItem item, Removal how) => Abort(item);

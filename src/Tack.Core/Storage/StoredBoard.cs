@@ -28,6 +28,8 @@ internal sealed class StoredBoard
     [JsonConverter(typeof(RevealSpeedJsonConverter))]
     public RevealSpeed Reveal { get; set; } = RevealSpeed.Normal;
 
+    public bool Flight { get; set; } = true;
+
     public StoredAppearance Appearance { get; set; } = new();
 
     public StoredUpdates Updates { get; set; } = new();
@@ -45,6 +47,7 @@ internal sealed class StoredBoard
         Sound = Sound,
         EdgeReveal = EdgeReveal,
         Reveal = Reveal,
+        Flight = Flight,
         Appearance = Appearance.ToSettings(),
         Updates = Updates.ToSettings(),
         SnipTipShown = SnipTipShown,
@@ -60,6 +63,7 @@ internal sealed class StoredBoard
         Sound = settings.Sound,
         EdgeReveal = settings.EdgeReveal,
         Reveal = settings.Reveal,
+        Flight = settings.Flight,
         Appearance = StoredAppearance.Of(settings.Appearance),
         Updates = StoredUpdates.Of(settings.Updates),
         SnipTipShown = settings.SnipTipShown,

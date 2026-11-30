@@ -119,8 +119,8 @@ sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files, Captur
 
     /// <summary>
     /// Pins a capture (saved, or still being saved) and, if it is new, brings
-    /// the board down: on the monitor where it was taken, flying in from there,
-    /// when it came with a place, unless something is full screen; otherwise as
+    /// the board down: on the monitor where it was taken, flying in from there
+    /// if the flight is on, when it came with a place, unless something is full screen; otherwise as
     /// for any new screenshot.
     /// </summary>
     async Task<string> PinSavedAsync(string path, FlightPicture pictures, Lookup? lookup)
@@ -143,7 +143,7 @@ sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files, Captur
             case PinOutcome.New added:
                 if (place is not null)
                 {
-                    reveal.FlyIn(place);
+                    reveal.ForCapture(place);
                 }
                 else if (!quietly)
                 {

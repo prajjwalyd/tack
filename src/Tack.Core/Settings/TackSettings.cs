@@ -16,6 +16,9 @@ public sealed record TackSettings
     /// <summary>How soon resting at the top edge reveals the board, and how fast it moves.</summary>
     public RevealSpeed Reveal { get; init; } = RevealSpeed.Normal;
 
+    /// <summary>A Snipping Tool capture flies from where it was snipped onto the board; off, it pins on like any screenshot.</summary>
+    public bool Flight { get; init; } = true;
+
     public AppearanceSettings Appearance { get; init; } = new();
 
     public UpdateSettings Updates { get; init; } = new();

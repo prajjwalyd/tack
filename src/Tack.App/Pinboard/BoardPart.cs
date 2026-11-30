@@ -90,7 +90,7 @@ abstract class BoardPart(BoardContext board)
     {
     }
 
-    /// <summary>Sound, felt, frame, paper or speed changed (<see cref="BoardContext.Look"/> is the new look).</summary>
+    /// <summary>Sound, felt, frame, paper, speed or the flight changed (<see cref="BoardContext.Look"/> is the new look).</summary>
     public virtual void LookChanged(BoardLook look)
     {
     }

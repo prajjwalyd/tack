@@ -72,6 +72,7 @@ public class BoardFileSaveTests
             Sound = false,
             EdgeReveal = false,
             Reveal = RevealSpeed.Normal,
+            Flight = false,
             Appearance = new AppearanceSettings { Felt = Felt.Parse("#a1b2c3"), Frame = Frame.Parse("graphite"), Paper = NotePaper.Parse("sky") },
             Updates = new UpdateSettings { Check = false },
             SnipTipShown = true,
