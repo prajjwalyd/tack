@@ -4,11 +4,13 @@
       <Platform Project="x64" />
     </Project>
     <Project Path="src/Tack.Core/Tack.Core.csproj" />
+    <Project Path="src/Tack.Link/Tack.Link.csproj" />
     <Project Path="src/Tack.Services/Tack.Services.csproj" />
     <Project Path="src/Tack.Windows/Tack.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tack.Core.Tests/Tack.Core.Tests.csproj" />
+    <Project Path="tests/Tack.Link.Tests/Tack.Link.Tests.csproj" />
     <Project Path="tests/Tack.Windows.Tests/Tack.Windows.Tests.csproj" />
   </Folder>
 </Solution>
