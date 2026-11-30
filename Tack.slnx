@@ -3,6 +3,8 @@
     <Project Path="src/Tack.App/Tack.App.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="src/Tack.Board/Tack.Board.csproj" />
+    <Project Path="src/Tack.Board.Harness/Tack.Board.Harness.csproj" />
     <Project Path="src/Tack.Core/Tack.Core.csproj" />
     <Project Path="src/Tack.Services/Tack.Services.csproj" />
     <Project Path="src/Tack.Windows/Tack.Windows.csproj" />

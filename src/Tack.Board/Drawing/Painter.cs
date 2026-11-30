@@ -1,0 +1,194 @@
+using System.Numerics;
+using Tack.Board.Interop;
+using Tack.Core.Pinboard.Look;
+using Windows.UI.Composition;
+using Windows.Win32.Graphics.Direct2D;
+using Windows.Win32.Graphics.Direct2D.Common;
+using Windows.Win32.Graphics.DirectWrite;
+
+namespace Tack.Board.Drawing;
+
+/// <summary>
+/// Draws into one composition drawing surface with Direct2D, in logical px:
+/// the surface is the screen's pixels, and everything drawn is scaled to them.
+/// Made by <see cref="Begin"/>, finished by <see cref="Dispose"/>. UI thread only.
+/// </summary>
+sealed unsafe class Painter : IDisposable
+{
+    readonly nint _interop;
+    readonly Vector2 _offset;
+    ID2D1DeviceContext* _dc;
+
+    Painter(ID2D1DeviceContext* dc, nint interop, Vector2 offset)
+    {
+        _dc = dc;
+        (_interop, _offset) = (interop, offset);
+    }
+
+    public ID2D1DeviceContext* Context => _dc;
+
+    /// <summary>Starts drawing the whole of <paramref name="surface"/>, cleared, at <paramref name="scale"/> pixels per logical px.</summary>
+    public static Painter Begin(CompositionDrawingSurface surface, double scale)
+    {
+        var (context, interop, x, y) = CompositionInterop.BeginDraw(surface);
+        var dc = (ID2D1DeviceContext*)context;
+        var transform = Matrix(Matrix3x2.CreateScale((float)scale) * Matrix3x2.CreateTranslation(x, y));
+        dc->SetTransform(&transform);
+        dc->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE.D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        var clear = default(D2D1_COLOR_F);
+        dc->Clear(&clear);
+        return new Painter(dc, interop, new Vector2(x, y));
+    }
+
+    /// <summary>A Direct2D bitmap of a decoded picture, for this painting; the caller releases it.</summary>
+    public ID2D1Bitmap* Bitmap(Devices.Decoded picture)
+    {
+        ID2D1Bitmap* bitmap;
+        _dc->CreateBitmapFromWicBitmap(picture.Source, (D2D1_BITMAP_PROPERTIES*)null, &bitmap);
+        return bitmap;
+    }
+
+    /// <summary>A rounded rect filled with a colour.</summary>
+    public void Fill(RectF rect, float radius, Rgba colour)
+    {
+        var brush = Solid(colour);
+        var shape = Rounded(rect, radius);
+        _dc->FillRoundedRectangle(&shape, (ID2D1Brush*)brush);
+        Native.Release(brush);
+    }
+
+    /// <summary>A rounded rect's outline, <paramref name="width"/> wide, drawn inside it.</summary>
+    public void Outline(RectF rect, float radius, float width, Rgba colour)
+    {
+        var brush = Solid(colour);
+        var half = width / 2;
+        var shape = Rounded(new RectF(rect.X + half, rect.Y + half, rect.W - width, rect.H - width), Math.Max(0, radius - half));
+        _dc->DrawRoundedRectangle(&shape, (ID2D1Brush*)brush, width, null);
+        Native.Release(brush);
+    }
+
+    public void Line(float x1, float y1, float x2, float y2, float width, Rgba colour)
+    {
+        var brush = Solid(colour);
+        _dc->DrawLine(new D2D_POINT_2F { x = x1, y = y1 }, new D2D_POINT_2F { x = x2, y = y2 }, (ID2D1Brush*)brush, width, null);
+        Native.Release(brush);
+    }
+
+    /// <summary>A rounded rect filled with a straight gradient from <paramref name="from"/> to <paramref name="to"/>.</summary>
+    public void Linear(RectF rect, float radius, Vector2 from, Vector2 to, params (float At, Rgba Colour)[] stops)
+    {
+        var collection = Stops(stops);
+        var properties = new D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint = Point(from), endPoint = Point(to) };
+        ID2D1LinearGradientBrush* brush;
+        _dc->CreateLinearGradientBrush(&properties, null, collection, &brush);
+        var shape = Rounded(rect, radius);
+        _dc->FillRoundedRectangle(&shape, (ID2D1Brush*)brush);
+        Native.Release(brush);
+        Native.Release(collection);
+    }
+
+    /// <summary>A rect filled with an elliptical gradient about <paramref name="centre"/>.</summary>
+    public void Radial(RectF rect, Vector2 centre, Vector2 radius, params (float At, Rgba Colour)[] stops)
+    {
+        var collection = Stops(stops);
+        var properties = new D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES { center = Point(centre), radiusX = radius.X, radiusY = radius.Y };
+        ID2D1RadialGradientBrush* brush;
+        _dc->CreateRadialGradientBrush(&properties, null, collection, &brush);
+        var area = Rect(rect);
+        _dc->FillRectangle(&area, (ID2D1Brush*)brush);
+        Native.Release(brush);
+        Native.Release(collection);
+    }
+
+    /// <summary>
+    /// A rounded rect filled with <paramref name="bitmap"/>, its pixels placed
+    /// by <paramref name="place"/> (from the bitmap's pixels to logical px).
+    /// </summary>
+    public void Picture(ID2D1Bitmap* bitmap, RectF rect, float radius, Matrix3x2 place)
+    {
+        var properties = new D2D1_BITMAP_BRUSH_PROPERTIES
+        {
+            extendModeX = D2D1_EXTEND_MODE.D2D1_EXTEND_MODE_CLAMP,
+            extendModeY = D2D1_EXTEND_MODE.D2D1_EXTEND_MODE_CLAMP,
+            interpolationMode = D2D1_BITMAP_INTERPOLATION_MODE.D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+        };
+        ID2D1BitmapBrush* brush;
+        _dc->CreateBitmapBrush(bitmap, &properties, null, &brush);
+        var matrix = Matrix(place);
+        brush->SetTransform(&matrix);
+        var shape = Rounded(rect, radius);
+        _dc->FillRoundedRectangle(&shape, (ID2D1Brush*)brush);
+        Native.Release(brush);
+    }
+
+    /// <summary>A bitmap at its own pixels, from the surface's top left: the board's baked art.</summary>
+    public void Pixels(ID2D1Bitmap* bitmap)
+    {
+        var pixels = Matrix(Matrix3x2.CreateTranslation(_offset));
+        _dc->SetTransform(&pixels);
+        _dc->DrawBitmap(bitmap, null, 1, D2D1_BITMAP_INTERPOLATION_MODE.D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, null);
+    }
+
+    /// <summary>Laid-out text with its top left at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    public void Text(IDWriteTextLayout* layout, float x, float y, Rgba colour)
+    {
+        var brush = Solid(colour);
+        _dc->DrawTextLayout(new D2D_POINT_2F { x = x, y = y }, layout, (ID2D1Brush*)brush, D2D1_DRAW_TEXT_OPTIONS.D2D1_DRAW_TEXT_OPTIONS_NONE);
+        Native.Release(brush);
+    }
+
+    /// <summary>A geometry's outline with round ends and joins.</summary>
+    public void Stroke(ID2D1Geometry* geometry, ID2D1StrokeStyle* style, float width, Rgba colour)
+    {
+        var brush = Solid(colour);
+        _dc->DrawGeometry(geometry, (ID2D1Brush*)brush, width, style);
+        Native.Release(brush);
+    }
+
+    public void Dispose()
+    {
+        if (_dc == null)
+        {
+            return;
+        }
+        Native.Clear(ref _dc);
+        CompositionInterop.EndDraw(_interop);
+    }
+
+    ID2D1SolidColorBrush* Solid(Rgba colour)
+    {
+        var c = Colour(colour);
+        ID2D1SolidColorBrush* brush;
+        _dc->CreateSolidColorBrush(&c, null, &brush);
+        return brush;
+    }
+
+    ID2D1GradientStopCollection* Stops((float At, Rgba Colour)[] stops)
+    {
+        var native = stackalloc D2D1_GRADIENT_STOP[stops.Length];
+        for (var i = 0; i < stops.Length; i++)
+        {
+            native[i] = new D2D1_GRADIENT_STOP { position = stops[i].At, color = Colour(stops[i].Colour) };
+        }
+        ID2D1GradientStopCollection* collection;
+        _dc->CreateGradientStopCollection(native, (uint)stops.Length, D2D1_GAMMA.D2D1_GAMMA_2_2, D2D1_EXTEND_MODE.D2D1_EXTEND_MODE_CLAMP, &collection);
+        return collection;
+    }
+
+    /// <summary>A colour as Direct2D takes it: straight (not premultiplied) channels, 0 to 1.</summary>
+    static D2D1_COLOR_F Colour(Rgba c) =>
+        new() { r = (float)(c.Rgb.R / 255), g = (float)(c.Rgb.G / 255), b = (float)(c.Rgb.B / 255), a = (float)c.A };
+
+    static D2D_POINT_2F Point(Vector2 v) => new() { x = v.X, y = v.Y };
+
+    static D2D_RECT_F Rect(RectF r) => new() { left = r.X, top = r.Y, right = r.X + r.W, bottom = r.Y + r.H };
+
+    static D2D1_ROUNDED_RECT Rounded(RectF r, float radius) => new() { rect = Rect(r), radiusX = radius, radiusY = radius };
+
+    static D2D_MATRIX_3X2_F Matrix(Matrix3x2 m)
+    {
+        var result = default(D2D_MATRIX_3X2_F);
+        (result.m11, result.m12, result.m21, result.m22, result.dx, result.dy) = (m.M11, m.M12, m.M21, m.M22, m.M31, m.M32);
+        return result;
+    }
+}
