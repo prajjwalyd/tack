@@ -61,6 +61,17 @@ sealed class BoardTheme
 
     public Rgba LinkText { get; private set; }
 
+    public Rgba Highlight { get; private set; }
+
+    public Rgba HighlightText { get; private set; }
+
+    public Rgba ButtonFace { get; private set; }
+
+    public Rgba ButtonText { get; private set; }
+
+    /// <summary>The small print under a hovered print, embossed on the felt.</summary>
+    public Rgba CaptionInk => IsDark ? new Rgba(226, 240, 231, 0.80) : new Rgba(236, 246, 239, 0.86);
+
     /// <summary>
     /// Takes the user's felt and note paper; raises <see cref="Changed"/> if
     /// that changes any colour, and says whether it did.
@@ -87,8 +98,8 @@ sealed class BoardTheme
         return true;
     }
 
-    (bool, bool, Rgba, Rgba, Rgba, FeltTones, PaperTones) Snapshot() =>
-        (IsDark, IsHighContrast, Canvas, CanvasText, LinkText, FeltTones, Note);
+    (bool, bool, Rgba, Rgba, Rgba, (Rgba, Rgba, Rgba, Rgba), FeltTones, PaperTones) Snapshot() =>
+        (IsDark, IsHighContrast, Canvas, CanvasText, LinkText, (Highlight, HighlightText, ButtonFace, ButtonText), FeltTones, Note);
 
     void Read()
     {
@@ -104,6 +115,10 @@ sealed class BoardTheme
         Canvas = _settings.UIElementColor(UIElementType.Window).ToRgba();
         CanvasText = _settings.UIElementColor(UIElementType.WindowText).ToRgba();
         LinkText = _settings.UIElementColor(UIElementType.Hotlight).ToRgba();
+        Highlight = _settings.UIElementColor(UIElementType.Highlight).ToRgba();
+        HighlightText = _settings.UIElementColor(UIElementType.HighlightText).ToRgba();
+        ButtonFace = _settings.UIElementColor(UIElementType.ButtonFace).ToRgba();
+        ButtonText = _settings.UIElementColor(UIElementType.ButtonText).ToRgba();
         var accent = _settings.GetColorValue(UIColorType.Accent).ToRgb();
         FeltTones = FeltTones.For(_felt, accent, IsDark);
         Note = PaperTones.For(_paper, IsDark);

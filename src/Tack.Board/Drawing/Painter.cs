@@ -155,6 +155,14 @@ sealed unsafe class Painter : IDisposable
         Native.Release(brush);
     }
 
+    /// <summary>A geometry filled with a colour.</summary>
+    public void FillGeometry(ID2D1Geometry* geometry, Rgba colour)
+    {
+        var brush = Solid(colour);
+        _dc->FillGeometry(geometry, (ID2D1Brush*)brush, null);
+        Native.Release(brush);
+    }
+
     public void Dispose()
     {
         if (_dc == null)

@@ -1,0 +1,115 @@
+using System.Numerics;
+using Tack.Board.Drawing;
+using Tack.Core.Pinboard.Look;
+using Windows.UI.Composition;
+using Windows.Win32.Graphics.DirectWrite;
+
+namespace Tack.Board.Prints;
+
+/// <summary>
+/// The small print under a hovered print, as the XAML board's caption: its
+/// age in light, embossed type on the felt, and for a link note its whole
+/// address above (two lines at most, narrow enough to stay on the felt),
+/// centred in a box wider than any print, 5 px under it. High contrast sets
+/// it in system colours on a plain background. Drawn into a picture of its
+/// own when its words change; let go of once another print's caption shows.
+/// </summary>
+sealed unsafe class CaptionSprite : IDisposable
+{
+    const double BoxWidth = 240;
+    const double LinkWidth = 184;
+    const double Gap = 5;
+    const string Small = "Segoe UI Variable Small";
+
+    static readonly Rgba Emboss = new(0, 10, 4, 0.45);
+
+    readonly CompositionSurfaceBrush _brush;
+    CompositionDrawingSurface? _surface;
+    string? _drawn;
+
+    public CaptionSprite(Compositor compositor)
+    {
+        _brush = compositor.CreateSurfaceBrush();
+        _brush.Stretch = CompositionStretch.Fill;
+        Visual = compositor.CreateSpriteVisual();
+        Visual.Brush = _brush;
+        Visual.Opacity = 0;
+        Motion.Keyframer.EnableTranslation(Visual);
+    }
+
+    public SpriteVisual Visual { get; }
+
+    /// <summary>Places it under a print <paramref name="w"/> by <paramref name="h"/>, in the slot.</summary>
+    public void Place(double w, double h) => Visual.Offset = new Vector3((float)((w - BoxWidth) / 2), (float)(h + Gap), 0);
+
+    /// <summary>Draws <paramref name="age"/> under <paramref name="line"/> (a link's address, already broken where it may wrap), unless it already shows them.</summary>
+    public void Show(string age, string? line, Painting painting)
+    {
+        var key = $"{age}\n{line}\n{painting.Theme.IsDark} {painting.Theme.IsHighContrast} {painting.Scale}";
+        if (key == _drawn)
+        {
+            return;
+        }
+        Release();
+        var theme = painting.Theme;
+        var pictures = painting.Pictures;
+        var write = pictures.Write;
+        var ageStyle = new TextStyle(Small, 11, 600, line is null ? 14 : 13, 0.15f);
+        using var url = line is null ? null : Words.Lay(write, line, new TextStyle(Small, 11, 500, 13, 0.15f), (float)LinkWidth, 2, wrap: true, centred: true);
+        using var ageWords = Words.Lay(write, age, ageStyle, (float)BoxWidth, 1, wrap: false, centred: true);
+        var (lines, urlWidth) = Measure(url);
+        var urlLines = Math.Min(2, lines);
+        var urlHeight = urlLines * 13f;
+        var height = urlHeight + ageStyle.LineHeight + 1;
+        var contrast = theme.IsHighContrast;
+        var (_, ageWidth) = Measure(ageWords);
+        _surface = pictures.Draw(BoxWidth, height, painting.Scale, painter =>
+        {
+            if (contrast)
+            {
+                var widest = Math.Max(urlWidth, ageWidth) + 6;
+                painter.Fill(new RectF((BoxWidth - widest) / 2, 0, widest, height - 1), 0, theme.Canvas);
+            }
+            var ink = contrast ? theme.CanvasText : theme.CaptionInk;
+            var urlX = (float)((BoxWidth - LinkWidth) / 2);
+            if (url is not null)
+            {
+                if (!contrast)
+                {
+                    painter.Text(url.Layout, urlX, 1, Emboss);
+                }
+                painter.Text(url.Layout, urlX, 0, ink);
+            }
+            if (!contrast)
+            {
+                painter.Text(ageWords.Layout, 0, urlHeight + 1, Emboss);
+            }
+            painter.Text(ageWords.Layout, 0, urlHeight, ink);
+        });
+        _brush.Surface = _surface;
+        Visual.Size = new Vector2((float)BoxWidth, height);
+        _drawn = key;
+    }
+
+    /// <summary>Lets go of its picture (another print's caption shows, or the print leaves).</summary>
+    public void Release()
+    {
+        _brush.Surface = null;
+        _surface?.Dispose();
+        _surface = null;
+        _drawn = null;
+    }
+
+    public void Dispose() => Release();
+
+    static (int Lines, float Width) Measure(Words? words)
+    {
+        if (words is null)
+        {
+            return (0, 0);
+        }
+        DWRITE_TEXT_METRICS metrics;
+        words.Layout->GetMetrics(&metrics);
+        return ((int)Math.Max(1, metrics.lineCount), metrics.width);
+    }
+}

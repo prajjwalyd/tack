@@ -34,7 +34,14 @@ sealed class Playing
         (Cancelled, Over) = (true, true);
         foreach (var property in Properties)
         {
-            Visual.StopAnimation(property);
+            try
+            {
+                Visual.StopAnimation(property);
+            }
+            catch (ObjectDisposedException)
+            {
+                // Its print left and took its visuals with it: nothing is left to stop.
+            }
         }
         _owner.Forget(this);
     }

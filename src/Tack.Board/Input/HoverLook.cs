@@ -1,0 +1,136 @@
+using Tack.Board.Prints;
+using Tack.Core.Geometry;
+using Tack.Core.Pinboard.Input;
+using Tack.Core.Pinboard.Words;
+using Tack.Core.Threading;
+
+namespace Tack.Board.Input;
+
+/// <summary>
+/// The hover look, on one print at a time, as the XAML board's pointer hover
+/// and captions: never on the print being dragged out or while the row
+/// scrolls. The hovered print rises over its neighbours, leans toward the
+/// pointer, and shows its age under it, kept fresh while it shows (just after
+/// each minute of its age under an hour, else every five minutes: one
+/// one-shot timer, for the hovered print only). It remembers where the
+/// pointer last was, so a print that comes under a still pointer (a scroll
+/// settling) can be hovered without the pointer moving. UI thread only.
+/// </summary>
+sealed class HoverLook(BoardSight sight, IUiQueue ui)
+{
+    IUiTimer? _refresh;
+    PrintItem? _captioned;
+
+    /// <summary>Where the pointer last was over the board, logical px; null once it left.</summary>
+    public (double X, double Y)? Pointer { get; set; }
+
+    /// <summary>The row is scrolling under the pointer: nothing is hovered until it settles.</summary>
+    public bool Scrolling { get; set; }
+
+    /// <summary>A press or a button is held: the hover stays where it is.</summary>
+    public bool Holding { get; set; }
+
+    public PrintItem? Hovered => sight.Hovered;
+
+    /// <summary>Gives <paramref name="item"/> the hover look, taking it from any other print.</summary>
+    public void Set(PrintItem item)
+    {
+        if (sight.DraggingId == item.Id || Scrolling || sight.Hovered == item)
+        {
+            return;
+        }
+        Clear();
+        sight.Hovered = item;
+        if (item.View is { } view && sight.Frame is { } frame)
+        {
+            // Over its neighbours, as the XAML board's hovered slot.
+            var track = frame.Scene.Track;
+            track.Children.Remove(view.Slot);
+            track.Children.InsertAtTop(view.Slot);
+            view.SetHover(true);
+        }
+        Caption(item);
+    }
+
+    /// <summary><paramref name="item"/> loses the hover look, if it has it.</summary>
+    public void Leave(PrintItem item)
+    {
+        if (sight.Hovered == item)
+        {
+            Clear();
+        }
+    }
+
+    /// <summary>Nothing is hovered any more.</summary>
+    public void Clear()
+    {
+        _refresh?.Stop();
+        _refresh = null;
+        if (sight.Hovered is not { } item)
+        {
+            return;
+        }
+        sight.Hovered = null;
+        item.View?.SetHover(false);
+    }
+
+    /// <summary>The pointer is at (<paramref name="x"/>, <paramref name="y"/>) in <paramref name="item"/>'s slot: the hovered print leans toward it.</summary>
+    public void Lean(PrintItem item, double x, double y)
+    {
+        if (sight.Hovered != item || Holding || sight.Reduced)
+        {
+            return;
+        }
+        // Relative to the slot, which the lean never moves: a steady frame for the whole hover.
+        var lean = HoverLean.At(new LogicalRect(0, 0, item.W, item.H), x, y);
+        item.View?.Lean(lean.Nx, lean.Ny);
+    }
+
+    /// <summary>Hovers whatever print is under the still pointer now, unless a press is held.</summary>
+    public void Rehover()
+    {
+        if (Pointer is { } at && !Holding && sight.Revealed && sight.ItemOf(sight.Hit(at.X, at.Y)) is { } item)
+        {
+            Set(item);
+            Lean(item, at.X, at.Y);
+        }
+    }
+
+    /// <summary>A print left the board: its caption goes with it.</summary>
+    public void Forget(PrintItem item)
+    {
+        Leave(item);
+        if (_captioned == item)
+        {
+            _captioned = null;
+        }
+    }
+
+    /// <summary>Shows the hovered print's age, and refreshes it when its words next change.</summary>
+    void Caption(PrintItem item)
+    {
+        if (item.View is not { } view || sight.Painting() is not { } painting || !sight.Revealed)
+        {
+            return;
+        }
+        if (_captioned != item)
+        {
+            // One caption's picture kept at a time: the last one has faded by now, or fades blank.
+            _captioned?.View?.Caption.Release();
+            _captioned = item;
+        }
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var line = item.Print.Note?.Link is { } link ? Drawing.Address.WithBreaks(link) : null;
+        view.Caption.Show(Age.Caption(item.Print.PinnedAt, now), line, painting);
+        _refresh?.Stop();
+        _refresh = ui.CreateTimer(TimeSpan.FromMilliseconds(Age.RefreshMs(item.Print.PinnedAt, now)), () =>
+        {
+            _refresh = null;
+            if (sight.Hovered == item)
+            {
+                Caption(item);
+            }
+        });
+        _refresh.Start();
+    }
+}
