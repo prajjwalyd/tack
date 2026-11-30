@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Tack.Core.Diagnostics;
 using Tack.Link;
+using Tack.Windows.Foreground;
 
 namespace Tack.Services.Link;
 
@@ -45,6 +46,12 @@ sealed class SettingsProcess
             Connected();
             _starting = Process.Start(start);
             _startedAt = Stopwatch.GetTimestamp();
+            if (!quietly && _starting is not null)
+            {
+                // Tack has just handed the front back to the app in use (the tray menu
+                // does); Settings may take it only because Tack, last used, lets it.
+                Focus.LetTakeForeground((uint)_starting.Id);
+            }
         }
         catch (Win32Exception e)
         {

@@ -1,4 +1,5 @@
 using Tack.Core;
+using Tack.Core.Diagnostics;
 using Tack.Core.Phone;
 using Tack.Core.Threading;
 using Tack.Core.Updates;
@@ -79,6 +80,7 @@ public sealed class SettingsHost : IDisposable
                 // Tack may bring a window forward (the person just used its tray menu); Settings may only if Tack lets it.
                 Focus.LetTakeForeground(_pid);
             }
+            DevTrace.Write($"link: Settings is open; showing {page ?? "it"}{(quietly ? " quietly" : "")}");
             peer.Send(new ShowPage(page, quietly, SettingsViews.Monitor(_state)));
         }
         else if (_process.Starting)
@@ -106,6 +108,7 @@ public sealed class SettingsHost : IDisposable
 
     void OnReceived(LinkMessage message)
     {
+        DevTrace.Write($"link: Settings asks {message}");
         if (_peer is { } peer)
         {
             _commands.Apply(message, reply => peer.Send(reply));
