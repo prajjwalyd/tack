@@ -11,7 +11,8 @@ namespace Tack.Board.Harness;
 /// The composition board's development harness: a synthetic board (or a
 /// copied Tack home) on the new board, revealed and tucked by hotkey or by
 /// the measuring scripts' messages, with pictures of the board alone and its
-/// timings in a log. Never shipped.
+/// timings in a log. The app's side is <see cref="FakeActions"/>: what the
+/// pointer and drops ask for is logged, never done. Never shipped.
 /// </summary>
 static class Program
 {
@@ -32,10 +33,14 @@ static class Program
         var (prints, settings) = Load(options);
         HarnessLog.Write($"ready: {prints.Count} prints, idle");
         var ui = new SystemUiQueue();
-        using var board = new CompositionBoard(ui, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
+        var actions = new FakeActions(ui);
+        using var board = new CompositionBoard(ui, actions, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
+        actions.Board = board;
         board.Measured += line => HarnessLog.Write(line);
+        board.PointerLeft += () => HarnessLog.Write("pointer left");
+        board.Said += text => HarnessLog.Write($"said: {text}");
         board.SetAppearance(Look(settings, options));
-        board.SetPrints(prints);
+        actions.Use(prints);
         IUiTimer? shot = options.Shot is { } file ? ui.CreateTimer(Settle, () => Picture(board, file, quit: true)) : null;
         if (options.Reveal)
         {
