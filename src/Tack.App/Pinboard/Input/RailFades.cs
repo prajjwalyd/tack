@@ -3,6 +3,7 @@ using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
+using Tack.App.Pinboard.Chrome;
 using Tack.Core.Diagnostics;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
@@ -84,8 +85,8 @@ sealed class RailFades
             return;
         }
         _edges = edges;
-        Fade(_left.Inner, edges.Left ? 1 : 0);
-        Fade(_right.Inner, edges.Right ? 0 : 1);
+        Fade(_left, edges.Left);
+        Fade(_right, edges.Right);
     }
 
     /// <summary>On: the rail is clipped and the strips show, their fades starting from nothing. Off: neither.</summary>
@@ -99,12 +100,14 @@ sealed class RailFades
             return;
         }
         _edges = default;
-        foreach (var (strip, rest) in new[] { (_left, 0f), (_right, 1f) })
+        foreach (var strip in new[] { _left, _right })
         {
             if (strip is not null)
             {
                 strip.Inner.StopAnimation(nameof(CompositionColorGradientStop.Offset));
-                strip.Inner.Offset = rest;
+                strip.Sprite.StopAnimation(nameof(Visual.Opacity));
+                strip.Inner.Offset = 0;
+                strip.Sprite.Opacity = 0;
                 strip.Surface.SourceVisual = on ? _cork : null;
             }
         }
@@ -124,8 +127,8 @@ sealed class RailFades
         }
         try
         {
-            _left = NewStrip(outer: 0, inner: 0);
-            _right = NewStrip(outer: 1, inner: 1);
+            _left = NewStrip(Vector2.Zero, Vector2.UnitX);
+            _right = NewStrip(Vector2.UnitX, Vector2.Zero);
             Resize(_width);
             return true;
         }
@@ -140,23 +143,26 @@ sealed class RailFades
 
     /// <summary>
     /// A strip whose cork shows fully at <paramref name="outer"/> (its side of
-    /// the board) and not at all from the inner stop on, which rests at
-    /// <paramref name="inner"/>, on the outer edge: no fade until it slides in.
+    /// the board, as a fraction of the strip) and fades towards
+    /// <paramref name="inner"/>. The gradient runs from the outer edge, so
+    /// both sides' stops count from 0 there. Off, the strip is clear and its
+    /// inner stop rests on the outer one: no fade until it slides in.
     /// </summary>
-    Strip NewStrip(float outer, float inner)
+    Strip NewStrip(Vector2 outer, Vector2 inner)
     {
         var surface = _compositor.CreateVisualSurface();
         var picture = _compositor.CreateSurfaceBrush(surface);
         picture.Stretch = CompositionStretch.Fill;
-        var innerStop = _compositor.CreateColorGradientStop(inner, Colors.Transparent);
-        var gradient = _compositor.CreateLinearGradientBrush();
-        gradient.ColorStops.Add(_compositor.CreateColorGradientStop(outer, Colors.White));
+        var innerStop = _compositor.CreateColorGradientStop(0, Colors.Transparent);
+        var gradient = Gradients.Linear(_compositor, outer, inner);
+        gradient.ColorStops.Add(_compositor.CreateColorGradientStop(0, Colors.White));
         gradient.ColorStops.Add(innerStop);
         var masked = _compositor.CreateMaskBrush();
         masked.Source = picture;
         masked.Mask = gradient;
         var sprite = _compositor.CreateSpriteVisual();
         sprite.Brush = masked;
+        sprite.Opacity = 0;
         _strips.Children.InsertAtTop(sprite);
         return new Strip(sprite, surface, innerStop);
     }
@@ -188,11 +194,16 @@ sealed class RailFades
         }
     }
 
-    void Fade(CompositionColorGradientStop stop, double to)
+    /// <summary>
+    /// Slides the strip's inner stop in (or back out) and shows (or clears)
+    /// the strip with it: off is a clear strip, never two stops that share an offset.
+    /// </summary>
+    void Fade(Strip strip, bool on)
     {
         var animation = _compositor.CreateScalarKeyFrameAnimation();
-        animation.InsertKeyFrame(1, (float)to, _ease);
+        animation.InsertKeyFrame(1, on ? 1 : 0, _ease);
         animation.Duration = TimeSpan.FromMilliseconds(Math.Max(1, _board.Clock.Scaled(FadeMs)));
-        stop.StartAnimation(nameof(CompositionColorGradientStop.Offset), animation);
+        strip.Inner.StartAnimation(nameof(CompositionColorGradientStop.Offset), animation);
+        strip.Sprite.StartAnimation(nameof(Visual.Opacity), animation);
     }
 }
