@@ -69,7 +69,13 @@ internal sealed class PointerLook(
             Forget();
             if (!shown && strips != null)
             {
-                // The strips say when it is back.
+                // The strips say when it is back. Another desktop had the input (the
+                // lock screen, a UAC prompt): whatever held the edge back after a
+                // tuck is over, and no look may come to see the pointer leave.
+                lock (gate)
+                {
+                    view.EdgeArmed |= !view.Shown;
+                }
                 return Decision.Park;
             }
             _unreadable = _unreadable == uint.MaxValue ? _unreadable : _unreadable + 1;

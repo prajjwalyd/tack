@@ -24,7 +24,7 @@ internal sealed unsafe class StripThread
     /// <summary>From <see cref="EdgeStrips"/>: wParam 1 makes the strips, 0 takes them down.</summary>
     public static readonly uint EnableMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.Enable");
 
-    /// <summary>The monitors changed: the zones move.</summary>
+    /// <summary>A strip may have moved, or the monitors changed: check the strips against both.</summary>
     static readonly uint s_relayoutMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.Relayout");
 
     [ThreadStatic]
@@ -32,11 +32,14 @@ internal sealed unsafe class StripThread
 
     readonly Action<EdgeEvent> _onEvent;
     readonly HINSTANCE _instance;
-    readonly List<(HWND Window, Rect Zone)> _strips = [];
+    readonly List<StripWindow> _strips = [];
 
     /// <summary>Every strip's drop target, as the COM object OLE is given.</summary>
     readonly void* _dropTarget;
     bool _enabled;
+
+    /// <summary>What can leave the strips lost while the board sits tucked; null if it could not start.</summary>
+    StripWatch? _watch;
 
     StripThread(Action<EdgeEvent> onEvent, HINSTANCE instance)
     {
@@ -65,6 +68,14 @@ internal sealed unsafe class StripThread
         }
         var self = new StripThread(onEvent, instance);
         t_current = self;
+        try
+        {
+            self._watch = StripWatch.Start(instance, self.Raise, () => self.Relayout(remake: true));
+        }
+        catch (ExternalException e)
+        {
+            DevTrace.Write($"edge strips: nothing watches for display, session or foreground changes: {e.Message}");
+        }
         MSG msg;
         // Makes the thread's queue, so it can be posted to.
         PInvoke.PeekMessage(&msg, HWND.Null, PInvoke.WM_USER, PInvoke.WM_USER, PEEK_MESSAGE_REMOVE_TYPE.PM_NOREMOVE);
@@ -77,6 +88,7 @@ internal sealed unsafe class StripThread
         {
             self._enabled = false;
             self.Relayout();
+            self._watch?.Dispose();
             ComInterfaceMarshaller<IOleDropTarget>.Free(self._dropTarget);
             t_current = null;
             fixed (char* name = ClassName)
@@ -136,22 +148,25 @@ internal sealed unsafe class StripThread
 
     /// <summary>
     /// Makes the strips match the monitors (none when not enabled); leaves them
-    /// alone if they already do. A monitor added or removed, a resolution or DPI
-    /// change: the zones move.
+    /// alone if they already do and every window is still as it was made. A
+    /// monitor added or removed, a resolution or DPI change: the zones move.
+    /// <paramref name="remake"/>: made afresh all the same (a display, session or
+    /// power change, after which a window that looks right may not be).
     /// </summary>
-    void Relayout()
+    void Relayout(bool remake = false)
     {
         var zones = _enabled
             ? Monitors.All().Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
             : [];
-        if (_strips.Select(s => s.Zone).SequenceEqual(zones))
+        if (!remake && _strips.Select(s => s.Zone).SequenceEqual(zones) && _strips.All(s => s.Intact()))
         {
             return;
         }
-        foreach (var (window, _) in _strips)
+        foreach (var strip in _strips)
         {
-            PInvoke.RevokeDragDrop(window);
-            PInvoke.DestroyWindow(window);
+            StripProbe.Write(remake ? "made again" : "checked", strip.Window);
+            PInvoke.RevokeDragDrop(strip.Window);
+            PInvoke.DestroyWindow(strip.Window);
         }
         _strips.Clear();
         // Gone with its window, so it is not on a strip any more.
@@ -160,56 +175,45 @@ internal sealed unsafe class StripThread
         {
             try
             {
-                _strips.Add((Create(zone), zone));
+                _strips.Add(StripWindow.Make(zone, _instance, _dropTarget));
             }
             catch (ExternalException e)
             {
                 DevTrace.Write($"cannot make an edge strip at {zone}: {e.Message}");
             }
         }
+        // Made under the pointer (the board tucked with it at the edge, say): no
+        // mouse move may come until it moves on, so it arrives now, and the
+        // strip says when it leaves.
+        if (_strips.FirstOrDefault(s => s.HasPointer()) is { Window.IsNull: false } under)
+        {
+            Pointer.Arrive(under.Window);
+        }
     }
 
-    HWND Create(Rect zone)
+    /// <summary>Another window came to the front: the strips go back on top of it, as they were made.</summary>
+    void Raise()
     {
-        // Never activated, and not in Alt+Tab or the taskbar. Layered with a
-        // constant alpha of 1: all but invisible, yet still hit-tested.
-        const WINDOW_EX_STYLE Style = WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW
-            | WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_LAYERED;
-        HWND hwnd;
-        fixed (char* name = ClassName)
+        if (_strips.Count == 0)
         {
-            hwnd = PInvoke.CreateWindowEx(
-                Style, name, null, WINDOW_STYLE.WS_POPUP, zone.X, zone.Y, zone.W, zone.H,
-                HWND.Null, HMENU.Null, _instance, null);
+            return;
         }
-        if (hwnd.IsNull)
+        Relayout();
+        foreach (var strip in _strips)
         {
-            throw new Win32Exception();
+            strip.Raise();
         }
-        try
-        {
-            if (!PInvoke.SetLayeredWindowAttributes(hwnd, default, 1, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA))
-            {
-                throw new Win32Exception();
-            }
-            Marshal.ThrowExceptionForHR(PInvoke.RegisterDragDrop(hwnd, (IDropTarget*)_dropTarget).Value);
-            // Again, in physical px: a window made on a monitor of another DPI
-            // may not come out where it was asked.
-            if (!PInvoke.SetWindowPos(
-                hwnd, HWND.HWND_TOPMOST, zone.X, zone.Y, zone.W, zone.H,
-                SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW))
-            {
-                throw new Win32Exception();
-            }
-        }
-        catch (ExternalException)
-        {
-            PInvoke.RevokeDragDrop(hwnd);
-            PInvoke.DestroyWindow(hwnd);
-            throw;
-        }
-        return hwnd;
     }
+
+    /// <summary>Checks the strips once the message in hand is done: never rebuilt from inside a strip's own message.</summary>
+    static void PostCheck() => PInvoke.PostThreadMessage(PInvoke.GetCurrentThreadId(), s_relayoutMessage, 0, 0);
+
+    /// <summary>The window moved, changed size or was hidden; a change of z-order alone is not looked at.</summary>
+    static bool Displaced(WINDOWPOS* position) => position != null
+        && ((position->flags & (SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE))
+            != (SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE)
+            || position->flags.HasFlag(SET_WINDOW_POS_FLAGS.SWP_HIDEWINDOW));
+
 
     /// <summary>Tells the poller; an exception must never unwind into Windows.</summary>
     void Emit(EdgeEvent edgeEvent)
@@ -239,8 +243,19 @@ internal sealed unsafe class StripThread
                 break;
             case PInvoke.WM_DISPLAYCHANGE or PInvoke.WM_DPICHANGED:
                 // Not rebuilt from inside a strip's own message.
-                PInvoke.PostThreadMessage(PInvoke.GetCurrentThreadId(), s_relayoutMessage, 0, 0);
+                if (t_current?._watch is { } watch)
+                {
+                    watch.Changed("a strip heard the displays change");
+                }
+                else
+                {
+                    PostCheck();
+                }
                 return default;
+            case PInvoke.WM_WINDOWPOSCHANGED when Displaced((WINDOWPOS*)lParam.Value):
+                // Moved or hidden, by Windows perhaps: looked at once this message is done.
+                PostCheck();
+                break;
         }
         return PInvoke.DefWindowProc(hwnd, message, wParam, lParam);
     }
