@@ -191,10 +191,13 @@ internal sealed unsafe class StripThread
         }
     }
 
-    /// <summary>Another window came to the front: the strips go back on top of it, as they were made.</summary>
+    /// <summary>
+    /// Another window came to the front: the strips go back on top, as they
+    /// were made. A strip that could not be made before is tried again.
+    /// </summary>
     void Raise()
     {
-        if (_strips.Count == 0)
+        if (!_enabled)
         {
             return;
         }

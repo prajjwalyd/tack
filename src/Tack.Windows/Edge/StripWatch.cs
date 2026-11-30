@@ -18,6 +18,12 @@ namespace Tack.Windows.Edge;
 /// session or power change makes them again, once things have settled. Nothing
 /// here polls: a hidden window that hears the broadcasts, the session and
 /// display-state notifications, and an out-of-context foreground hook.
+/// <para>
+/// Not hooked: windows being shown. Every app's carets, tooltips and menus are
+/// shown, so that hook wakes the thread many times a second, idle or not. A
+/// topmost window shown over a strip without taking the focus is seen at the
+/// next change of foreground instead.
+/// </para>
 /// </summary>
 internal sealed unsafe class StripWatch : IDisposable
 {
