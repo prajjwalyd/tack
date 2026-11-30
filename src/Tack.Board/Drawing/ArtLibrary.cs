@@ -1,8 +1,5 @@
 using Tack.Board.Devices;
-using Tack.Board.Interop;
 using Tack.Core.Diagnostics;
-using Windows.Foundation;
-using Windows.Graphics.DirectX;
 using Windows.UI.Composition;
 
 namespace Tack.Board.Drawing;
@@ -56,7 +53,7 @@ sealed unsafe class ArtLibrary(CompositionGraphicsDevice graphics, GraphicsDevic
         return surface;
     }
 
-    /// <summary>The decoded picture of <paramref name="file"/>, for drawing into another surface; null if it cannot be read.</summary>
+    /// <summary>The decoded picture of <paramref name="file"/>, for drawing into other pictures (the paper's fibre); null if it cannot be read.</summary>
     public Decoded? Picture(string file)
     {
         var path = PathOf(file);
@@ -83,19 +80,23 @@ sealed unsafe class ArtLibrary(CompositionGraphicsDevice graphics, GraphicsDevic
         {
             return null;
         }
-        var surface = graphics.CreateDrawingSurface(new Size(picture.Width, picture.Height),
-            DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
-        using (var painter = Painter.Begin(surface, 1))
-        {
-            var bitmap = painter.Bitmap(picture);
-            painter.Pixels(bitmap);
-            Native.Release(bitmap);
-        }
+        var surface = Upload.Surface(graphics, devices, picture);
+        // On the GPU now: the decoded copy is not needed again.
+        Forget(file);
         return surface;
+    }
+
+    void Forget(string file)
+    {
+        if (decoded.Remove(PathOf(file), out var picture))
+        {
+            picture.Dispose();
+        }
     }
 
     public void Dispose()
     {
+
         foreach (var surface in _surfaces.Values)
         {
             surface?.Dispose();

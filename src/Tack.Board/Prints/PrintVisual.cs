@@ -1,12 +1,11 @@
 using System.Numerics;
 using Tack.Board.Devices;
 using Tack.Board.Drawing;
+using Tack.Board.Interop;
 using Tack.Board.Theme;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Layout;
 using Tack.Core.Prints;
-using Windows.Foundation;
-using Windows.Graphics.DirectX;
 using Windows.UI.Composition;
 
 namespace Tack.Board.Prints;
@@ -20,7 +19,7 @@ namespace Tack.Board.Prints;
 /// screen's pixels. The XAML board's other layers (lift, buttons, badge,
 /// caption, peel) belong to hover, press and motion, which come later.
 /// </summary>
-sealed class PrintVisual : IDisposable
+sealed unsafe class PrintVisual : IDisposable
 {
     readonly ContainerVisual _card;
     readonly NineGridShadow _shadow;
@@ -84,27 +83,12 @@ sealed class PrintVisual : IDisposable
     }
 
     /// <summary>Draws the print's face, its rest shadow and its pin in <paramref name="color"/>.</summary>
-    public unsafe void Draw(Print print, PinColor color, Painting painting)
+    public void Draw(Print print, PinColor color, Painting painting)
     {
         var scale = painting.Scale;
         var pixels = (W: Math.Max(1, (int)Math.Ceiling(_w * scale)), H: Math.Max(1, (int)Math.Ceiling(_h * scale)));
-        var surface = painting.Graphics.CreateDrawingSurface(new Size(pixels.W, pixels.H),
-            DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
-        var picture = Picture(print, painting);
-        try
-        {
-            using var painter = Painter.Begin(surface, scale);
-            FaceDrawer.Draw(painter, print, _w, _h, FaceInk.Of(painting.Theme), picture, painting.Art.Picture(ArtLibrary.Fibre), painting.Devices.Write);
-        }
-        catch
-        {
-            surface.Dispose();
-            throw;
-        }
-        finally
-        {
-            picture?.Dispose();
-        }
+        using var face = DrawFace(print, painting, pixels);
+        var surface = Upload.Surface(painting.Graphics, painting.Devices, face);
         ReleaseSurface();
         _surface = surface;
         _face.Surface = surface;
@@ -120,6 +104,30 @@ sealed class PrintVisual : IDisposable
     {
         ReleaseSurface();
         Slot.Dispose();
+    }
+
+    /// <summary>The print's face, drawn on the CPU at <paramref name="pixels"/>, to be uploaded once.</summary>
+    Decoded DrawFace(Print print, Painting painting, (int W, int H) pixels)
+    {
+        var devices = painting.Devices;
+        var picture = Picture(print, painting);
+        var painter = Painter.OnCpu(devices.Imaging, devices.Factory, pixels.W, pixels.H, painting.Scale);
+        try
+        {
+            var fibre = painting.Art.Picture(ArtLibrary.Fibre);
+            var fibreBitmap = fibre is null ? null : painter.Bitmap(fibre);
+            FaceDrawer.Draw(painter, print, _w, _h, FaceInk.Of(painting.Theme), picture, fibreBitmap, fibre?.Width ?? 0, devices.Write);
+            if (fibreBitmap != null)
+            {
+                Native.Release(fibreBitmap);
+            }
+        }
+        finally
+        {
+            painter.Dispose();
+            picture?.Dispose();
+        }
+        return painter.Result!;
     }
 
     /// <summary>The print's thumbnail at the pixels it covers: the worker's, or decoded now.</summary>
@@ -138,10 +146,7 @@ sealed class PrintVisual : IDisposable
         }
         try
         {
-            unsafe
-            {
-                return Wic.Bytes(painting.Devices.Imaging, thumb.Jpeg, pixels.W, pixels.H);
-            }
+            return Wic.Bytes(painting.Devices.Imaging, thumb.Jpeg, pixels.W, pixels.H);
         }
         catch (System.Runtime.InteropServices.COMException)
         {

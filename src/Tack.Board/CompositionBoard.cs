@@ -232,7 +232,7 @@ public sealed class CompositionBoard : IDisposable
         {
             frame.Scene.Chrome.SetArt(graphics.Art);
             Paint();
-            graphics.ReleaseLeftovers();
+            graphics.Settle();
             _timer.Commit(frame.Compositor, "prints");
         }
         catch (COMException e) when (DeviceLoss.Is(e))

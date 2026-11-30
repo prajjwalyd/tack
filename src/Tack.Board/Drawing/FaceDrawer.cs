@@ -5,6 +5,7 @@ using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Look;
 using Tack.Core.Pinboard.Words;
 using Tack.Core.Prints;
+using Windows.Win32.Graphics.Direct2D;
 using Windows.Win32.Graphics.DirectWrite;
 
 namespace Tack.Board.Drawing;
@@ -27,8 +28,8 @@ static unsafe class FaceDrawer
 
     /// <summary>Draws <paramref name="print"/>, <paramref name="w"/> by <paramref name="h"/>, into <paramref name="painter"/>.</summary>
     /// <param name="picture">Its thumbnail, decoded at the pixels it covers; none draws the empty photo colour.</param>
-    /// <param name="fibre">The paper's fibre; none draws plain paper.</param>
-    public static void Draw(Painter painter, Print print, double w, double h, FaceInk ink, Decoded? picture, Decoded? fibre, IDWriteFactory* write)
+    /// <param name="fibre">The paper's fibre, <paramref name="fibrePixels"/> square; none draws plain paper.</param>
+    public static void Draw(Painter painter, Print print, double w, double h, FaceInk ink, Decoded? picture, ID2D1Bitmap* fibre, float fibrePixels, IDWriteFactory* write)
     {
         var sheet = new RectF(0, 0, w, h);
         var note = print.Kind == Kind.Note;
@@ -43,9 +44,7 @@ static unsafe class FaceDrawer
             painter.Fill(sheet, radius, (note ? ink.Note.Paper : ink.Paper).At(1));
             if (fibre is not null)
             {
-                var bitmap = painter.Bitmap(fibre);
-                painter.Picture(bitmap, sheet, radius, Matrix3x2.CreateScale(FibreSize / fibre.Width, FibreSize / fibre.Height));
-                Native.Release(bitmap);
+                painter.Picture(fibre, sheet, radius, Matrix3x2.CreateScale(FibreSize / fibrePixels));
             }
             painter.Linear(sheet, radius, Vector2.Zero, new Vector2(0, (float)h),
                 (0, new Rgba(255, 255, 255, 0.5)), (0.45f, new Rgba(255, 255, 255, 0)), (1, new Rgba(60, 40, 20, 0.035)));

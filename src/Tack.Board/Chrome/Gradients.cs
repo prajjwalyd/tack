@@ -1,6 +1,6 @@
 using System.Numerics;
-using Windows.UI.Composition;
 using Windows.UI;
+using Windows.UI.Composition;
 
 namespace Tack.Board.Chrome;
 

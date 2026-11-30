@@ -26,15 +26,22 @@ sealed unsafe class GraphicsDevices : IDisposable
     ID2D1Device* _d2d;
     IWICImagingFactory* _wic;
     IDWriteFactory* _write;
+    ID2D1Factory* _factory;
 
     GraphicsDevices()
     {
     }
 
+    /// <summary>Direct3D, whose immediate context writes pictures into the compositor's surfaces.</summary>
+    public ID3D11Device* Direct3D => _d3d;
+
     /// <summary>The Direct2D device, for the compositor's graphics device.</summary>
     public void* Direct2D => _d2d;
 
     public IWICImagingFactory* Imaging => _wic;
+
+    /// <summary>The Direct2D factory, for drawing on the CPU.</summary>
+    public ID2D1Factory* Factory => _factory;
 
     public IDWriteFactory* Write => _write;
 
@@ -53,6 +60,25 @@ sealed unsafe class GraphicsDevices : IDisposable
                 return true;
             }
         }
+    }
+
+    /// <summary>
+    /// After a burst of drawing: Direct2D lets go of the caches it keeps (glyph
+    /// atlases, scratch textures) and the driver of the memory it holds for
+    /// the device, as an app going idle should. Drawn surfaces are kept.
+    /// </summary>
+    public void Trim()
+    {
+        _d2d->ClearResources(0);
+        ID3D11DeviceContext* context;
+        _d3d->GetImmediateContext(&context);
+        // Trim asks for the state to be cleared first; Direct2D sets its own again on every BeginDraw.
+        context->ClearState();
+        context->Flush();
+        Native.Release(context);
+        var three = (IDXGIDevice3*)Native.Query(_d3d, IDXGIDevice3.IID_Guid);
+        three->Trim();
+        Native.Release(three);
     }
 
     /// <summary>Makes every device, on the calling thread, which must have COM. Throws if the GPU cannot be used.</summary>
@@ -86,6 +112,9 @@ sealed unsafe class GraphicsDevices : IDisposable
         var properties = new D2D1_CREATION_PROPERTIES { threadingMode = D2D1_THREADING_MODE.D2D1_THREADING_MODE_MULTI_THREADED };
         PInvoke.D2D1CreateDevice(_dxgi, &properties, &d2d).ThrowOnFailure();
         _d2d = d2d;
+        ID2D1Factory* factory;
+        ((ID2D1Resource*)d2d)->GetFactory(&factory);
+        _factory = factory;
         var clsid = PInvoke.CLSID_WICImagingFactory2;
         var wicId = IWICImagingFactory.IID_Guid;
         IWICImagingFactory* wic;
@@ -99,6 +128,7 @@ sealed unsafe class GraphicsDevices : IDisposable
 
     public void Dispose()
     {
+        Native.Clear(ref _factory);
         Native.Clear(ref _write);
         Native.Clear(ref _wic);
         Native.Clear(ref _d2d);

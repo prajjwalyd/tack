@@ -35,9 +35,13 @@ sealed unsafe class BoardGraphics : IDisposable
     /// <summary>What drawing prints takes now, in <paramref name="theme"/> at <paramref name="scale"/>.</summary>
     public Painting Painting(BoardTheme theme, double scale) => new(_graphics, Art, _kit.Devices, _kit.Photos, theme, scale);
 
-    /// <summary>The worker's thumbnails not drawn (prints that left meanwhile): released, as nothing will draw them now.</summary>
-    public void ReleaseLeftovers()
+    /// <summary>
+    /// After drawing: the worker's thumbnails not drawn (prints that left
+    /// meanwhile) are released, and the devices hand back their scratch memory.
+    /// </summary>
+    public void Settle()
     {
+        _kit.Devices.Trim();
         foreach (var picture in _kit.Photos.Values)
         {
             picture.Dispose();

@@ -1,44 +1,62 @@
 using System.Numerics;
 using Tack.Board.Interop;
 using Tack.Core.Pinboard.Look;
-using Windows.UI.Composition;
+using Windows.Win32;
 using Windows.Win32.Graphics.Direct2D;
 using Windows.Win32.Graphics.Direct2D.Common;
 using Windows.Win32.Graphics.DirectWrite;
+using Windows.Win32.Graphics.Dxgi.Common;
+using Windows.Win32.Graphics.Imaging;
 
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// Draws into one composition drawing surface with Direct2D, in logical px:
-/// the surface is the screen's pixels, and everything drawn is scaled to them.
-/// Made by <see cref="Begin"/>, finished by <see cref="Dispose"/>. UI thread only.
+/// Draws a picture on the CPU with Direct2D, in logical px scaled to the
+/// screen's pixels: a print's face, uploaded whole once drawn (see
+/// <see cref="Upload"/>). Drawn on the GPU, its text and pictures left the
+/// driver holding many times the memory of the face itself. Made by
+/// <see cref="OnCpu"/>, finished by <see cref="Dispose"/>, which leaves the
+/// picture in <see cref="Result"/>. One thread at a time.
 /// </summary>
 sealed unsafe class Painter : IDisposable
 {
-    readonly nint _interop;
-    readonly Vector2 _offset;
     ID2D1DeviceContext* _dc;
+    IWICBitmap* _picture;
 
-    Painter(ID2D1DeviceContext* dc, nint interop, Vector2 offset)
+    Painter(ID2D1DeviceContext* dc, IWICBitmap* picture)
     {
         _dc = dc;
-        (_interop, _offset) = (interop, offset);
+        _picture = picture;
     }
 
     public ID2D1DeviceContext* Context => _dc;
 
-    /// <summary>Starts drawing the whole of <paramref name="surface"/>, cleared, at <paramref name="scale"/> pixels per logical px.</summary>
-    public static Painter Begin(CompositionDrawingSurface surface, double scale)
+    /// <summary>Starts drawing a new, clear <paramref name="width"/> by <paramref name="height"/> pixel picture at <paramref name="scale"/> pixels per logical px.</summary>
+    public static Painter OnCpu(IWICImagingFactory* wic, ID2D1Factory* factory, int width, int height, double scale)
     {
-        var (context, interop, x, y) = CompositionInterop.BeginDraw(surface);
-        var dc = (ID2D1DeviceContext*)context;
-        var transform = Matrix(Matrix3x2.CreateScale((float)scale) * Matrix3x2.CreateTranslation(x, y));
+        IWICBitmap* bitmap;
+        var format = PInvoke.GUID_WICPixelFormat32bppPBGRA;
+        wic->CreateBitmap((uint)width, (uint)height, &format, WICBitmapCreateCacheOption.WICBitmapCacheOnDemand, &bitmap);
+        var properties = new D2D1_RENDER_TARGET_PROPERTIES
+        {
+            type = D2D1_RENDER_TARGET_TYPE.D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            pixelFormat = new D2D1_PIXEL_FORMAT { format = DXGI_FORMAT.DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode = D2D1_ALPHA_MODE.D2D1_ALPHA_MODE_PREMULTIPLIED },
+        };
+        ID2D1RenderTarget* target;
+        factory->CreateWicBitmapRenderTarget(bitmap, &properties, &target);
+        var dc = (ID2D1DeviceContext*)Native.Query(target, ID2D1DeviceContext.IID_Guid);
+        Native.Release(target);
+        dc->BeginDraw();
+        var transform = Matrix(Matrix3x2.CreateScale((float)scale));
         dc->SetTransform(&transform);
         dc->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE.D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
         var clear = default(D2D1_COLOR_F);
         dc->Clear(&clear);
-        return new Painter(dc, interop, new Vector2(x, y));
+        return new Painter(dc, bitmap);
     }
+
+    /// <summary>What was drawn, once disposed; the caller owns it.</summary>
+    public Devices.Decoded? Result { get; private set; }
 
     /// <summary>A Direct2D bitmap of a decoded picture, for this painting; the caller releases it.</summary>
     public ID2D1Bitmap* Bitmap(Devices.Decoded picture)
@@ -121,14 +139,6 @@ sealed unsafe class Painter : IDisposable
         Native.Release(brush);
     }
 
-    /// <summary>A bitmap at its own pixels, from the surface's top left: the board's baked art.</summary>
-    public void Pixels(ID2D1Bitmap* bitmap)
-    {
-        var pixels = Matrix(Matrix3x2.CreateTranslation(_offset));
-        _dc->SetTransform(&pixels);
-        _dc->DrawBitmap(bitmap, null, 1, D2D1_BITMAP_INTERPOLATION_MODE.D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, null);
-    }
-
     /// <summary>Laid-out text with its top left at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public void Text(IDWriteTextLayout* layout, float x, float y, Rgba colour)
     {
@@ -151,8 +161,10 @@ sealed unsafe class Painter : IDisposable
         {
             return;
         }
+        _dc->EndDraw(null, null);
         Native.Clear(ref _dc);
-        CompositionInterop.EndDraw(_interop);
+        Result = new Devices.Decoded(_picture);
+        _picture = null;
     }
 
     ID2D1SolidColorBrush* Solid(Rgba colour)

@@ -8,6 +8,7 @@ using Tack.Core.Appearance;
 using Tack.Core.Geometry;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
+using Tack.Core.Pinboard.Layout;
 using Tack.Core.Pinboard.Motion;
 using Windows.UI.Composition;
 using Windows.UI.Composition.Desktop;
@@ -68,10 +69,14 @@ sealed class BoardFrame : IDisposable
     /// <summary>The board's width, logical px.</summary>
     public double Width { get; private set; }
 
-    /// <summary>The board on screen, physical px: what a picture of it takes.</summary>
-    public Rect BoardOnScreen => new(
-        Place.Position.X + (int)Math.Round(StageX * Place.Scale), Place.Position.Y,
-        (int)Math.Round(Width * Place.Scale), (int)Math.Round(BoardMetrics.BoardHeight * Place.Scale));
+    /// <summary>
+    /// The board on screen with its lift margin, physical px, as the XAML board
+    /// reports it (Core's <see cref="RowLayout.BoardRect"/>): where it takes the
+    /// pointer, and what a picture of it takes.
+    /// </summary>
+    public Rect BoardOnScreen => RowLayout.BoardRect(Place.LogicalWidth, Width, Place.Scale) is var r
+        ? r with { X = Place.Position.X + r.X, Y = Place.Position.Y + r.Y }
+        : default;
 
     double StageX => Math.Round((Place.LogicalWidth - Width) / 2 * Place.Scale) / Place.Scale;
 

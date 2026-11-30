@@ -5,8 +5,8 @@ namespace Tack.Board.Interop;
 
 /// <summary>
 /// The compositor's three interop interfaces, by hand: a desktop window as a
-/// composition target, a Direct2D device as its graphics device, and drawing
-/// into a drawing surface with Direct2D. They take and return WinRT objects,
+/// composition target, a Direct2D device as its graphics device, and writing
+/// into a drawing surface's texture. They take and return WinRT objects,
 /// which CsWin32 does not project, so their tables are called directly.
 /// </summary>
 static unsafe class CompositionInterop
@@ -14,7 +14,6 @@ static unsafe class CompositionInterop
     static readonly Guid CompositorInterop = new("25297D5C-3AD4-4C9C-B5CF-E36A38512330");
     static readonly Guid CompositorDesktopInterop = new("29E691FA-4567-4DCA-B319-D0F207EB6807");
     static readonly Guid DrawingSurfaceInterop = new("FD04E6E3-FE0C-4C3C-AB19-A07601A576EE");
-    static readonly Guid D2DDeviceContext = new("E8F7FE7A-191C-466D-AD95-975678BDA998");
 
     static void** Table(void* p) => *(void***)p;
 
@@ -59,17 +58,17 @@ static unsafe class CompositionInterop
     }
 
     /// <summary>
-    /// ICompositionDrawingSurfaceInterop::BeginDraw for the whole surface: a
-    /// Direct2D device context (the caller releases it) and where the surface's
-    /// pixels start in it. <see cref="EndDraw"/> with the interop returned.
+    /// ICompositionDrawingSurfaceInterop::BeginDraw for the whole surface: the
+    /// interface <paramref name="iid"/> asks for (the surface's texture; the
+    /// caller releases it) and where the surface's pixels start in it.
+    /// <see cref="EndDraw"/> with the interop returned.
     /// </summary>
-    public static (nint Context, nint Interop, int X, int Y) BeginDraw(CompositionDrawingSurface surface)
+    public static (nint Context, nint Interop, int X, int Y) BeginDraw(CompositionDrawingSurface surface, Guid iid)
     {
         var abi = Native.AbiOf(surface);
         var interop = Native.Query(abi, DrawingSurfaceInterop);
         Native.Release(abi);
         void* context;
-        var iid = D2DDeviceContext;
         long point;
         var hr = ((delegate* unmanaged[Stdcall]<void*, void*, Guid*, void**, long*, int>)Table(interop)[3])(interop, null, &iid, &context, &point);
         if (hr < 0)

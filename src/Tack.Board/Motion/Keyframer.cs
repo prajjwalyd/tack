@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
-using Windows.UI.Composition;
 using Tack.Core.Pinboard.Motion;
+using Windows.UI.Composition;
 
 namespace Tack.Board.Motion;
 
