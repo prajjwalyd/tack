@@ -60,7 +60,7 @@ static class Program
             });
         }
         using var curtain = new Curtain();
-        HarnessWindow.Run(command => Handle(board, scenes, command, () => Film(board, curtain, ui, scenes, command)));
+        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, command)));
         return 0;
     }
 
@@ -84,10 +84,11 @@ static class Program
             Paper = options.Paper is { } paper ? NotePaper.Parse(paper) : look.Paper,
             Sound = look.Sound && !options.Mute,
             Flight = look.Flight && !options.NoFlight,
+            Speed = options.Speed ?? look.Speed,
         };
     }
 
-    static void Handle(CompositionBoard board, HarnessScenes scenes, HarnessWindow.Command command, Action film)
+    static void Handle(CompositionBoard board, HarnessScenes scenes, HarnessWindow.Command command, Action stills)
     {
         HarnessLog.Write($"command: {command}");
         switch (command)
@@ -122,8 +123,8 @@ static class Program
             case HarnessWindow.Command.Empty:
                 scenes.Empty();
                 break;
-            case >= HarnessWindow.Command.FilmSnip:
-                film();
+            case >= HarnessWindow.Command.StillSnip:
+                stills();
                 break;
             case HarnessWindow.Command.EndGrace:
                 board.EndGrace();
@@ -141,25 +142,28 @@ static class Program
         }
     }
 
-
-    /// <summary>Films the board while a snip flies in (with the tip), a notice shows or a print falls.</summary>
-    static void Film(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, HarnessWindow.Command command) =>
-        Harness.Film.Start(board, curtain, ui, () =>
+    /// <summary>Stills of the board beyond its rectangle: a snip flying in (and its tip), the notice, or the board as it is.</summary>
+    static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, HarnessWindow.Command command)
+    {
+        switch (command)
         {
-            switch (command)
-            {
-                case HarnessWindow.Command.FilmSnip or HarnessWindow.Command.FilmTip:
-                    _ = scenes.SnipAsync(tip: command == HarnessWindow.Command.FilmTip);
-                    break;
-                case HarnessWindow.Command.FilmNotice:
-                    scenes.Notice();
-                    break;
-                default:
-                    scenes.Remove(Removal.Fall);
-                    break;
-            }
-        });
-
+            case HarnessWindow.Command.StillSnip:
+                Harness.Stills.Take(board, curtain, ui, "flight", 200, 350, 500, 650, 800, 1000, 1600);
+                _ = scenes.SnipAsync(tip: false);
+                break;
+            case HarnessWindow.Command.StillTip:
+                Harness.Stills.Take(board, curtain, ui, "tip", 2400, 3200);
+                _ = scenes.SnipAsync(tip: true);
+                break;
+            case HarnessWindow.Command.StillNotice:
+                Harness.Stills.Take(board, curtain, ui, "notice", 700);
+                scenes.Notice();
+                break;
+            default:
+                Harness.Stills.Take(board, curtain, ui, "board", 150);
+                break;
+        }
+    }
     static void Picture(CompositionBoard board, string file, bool quit)
     {
         HarnessLog.Write(BoardPicture.Save(board, file) ? $"picture: {file}" : "picture: the board is not down");
