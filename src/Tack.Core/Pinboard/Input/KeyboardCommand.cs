@@ -8,5 +8,5 @@ public readonly record struct KeyboardCommand(KeyboardAction Action, int Target 
 
     /// <summary>The keyboard is driving: the focused print shows its ring and hover look again (a pointer press hid them).</summary>
     public bool ShowsRing => Action is KeyboardAction.Move or KeyboardAction.Stay or KeyboardAction.Copy
-        or KeyboardAction.Open or KeyboardAction.Keep;
+        or KeyboardAction.Open or KeyboardAction.Keep or KeyboardAction.ToTip or KeyboardAction.FromTip;
 }

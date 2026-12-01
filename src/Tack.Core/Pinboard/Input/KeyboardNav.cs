@@ -24,6 +24,7 @@ public static class KeyboardNav
         0x5D => BoardKey.Menu,
         0x1B => BoardKey.Escape,
         0x09 => BoardKey.Tab,
+        0x20 => BoardKey.Space,
         _ => BoardKey.None,
     };
 

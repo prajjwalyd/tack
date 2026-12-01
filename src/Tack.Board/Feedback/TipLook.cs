@@ -3,6 +3,7 @@ using Tack.Board.Drawing;
 using Tack.Board.Prints;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
+using Tack.Core.Pinboard.Words;
 using Windows.UI.Composition;
 using Windows.Win32.Graphics.DirectWrite;
 
@@ -25,8 +26,8 @@ sealed unsafe class TipLook : IDisposable
 
     const double CloseInset = 6;
     const float Faint = 0.72f;
-    const string Lead = "Tack shows your snips now. You can turn off Snipping Tool\u2019s notifications in ";
-    const string Path = "Settings\u00a0\u203a\u00a0System\u00a0\u203a\u00a0Notifications";
+    const string Lead = Labels.TipLead;
+    const string Path = Labels.TipPath;
 
     static readonly TextStyle Type = new("Segoe UI Variable Small", 12, 400, 12 * 1.42f, 0.06f);
 
@@ -103,8 +104,14 @@ sealed unsafe class TipLook : IDisposable
         close.Children.InsertAtTop(_closeFace);
         Visual.Children.InsertAtTop(close);
         Close = close;
+        // A round ring around the disc, as a print's ring around its card.
+        Ring = new KeyboardRing(close, KeyboardRing.CardOutset, button / 2 + KeyboardRing.CardOutset);
+        Ring.Fit(button, button);
         Over(false);
     }
+
+    /// <summary>The keyboard's ring around the close button.</summary>
+    public KeyboardRing Ring { get; }
 
     /// <summary>The whole slip, for the overlay; its motions move it.</summary>
     public ContainerVisual Visual { get; }

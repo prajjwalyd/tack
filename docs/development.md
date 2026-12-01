@@ -87,7 +87,15 @@ rest of the screen:
   with F7 flies a fake snip in, F4 with the one-time tip, F6 drops a print
   and F5 shows a notice; the messages in `HarnessWindow.Command` do these
   and more (a keep, a copy, an empty board, and stills of a flight, the tip
-  or the notice over a curtain of the harness's own).
+  or the notice over a curtain of the harness's own). With `--keyboard` a
+  reveal by the hotkey takes the keyboard as the app gives it; without, the
+  keyboard is never moved.
+- `compare-tree.ps1 [-Keyboard]`: dumps the screen-reader tree of today's
+  board and of the composition board with the same synthetic prints, one
+  after the other. The harness reads both as a UI Automation client
+  (`--uia PID tree`; also `focus`, `point X Y`, `select N`, `invoke NAME [N]`
+  and `listen SECONDS`, which logs focus, selection, structure, property and
+  notification events).
 
 They set `TACK_DEBUG_NO_SWEEP=1` (debug builds: no Recycle Bin sweep on the
 copy) and `TACK_DEV_INSTANCE`, which gives a debug build a single-instance
