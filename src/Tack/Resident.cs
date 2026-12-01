@@ -108,6 +108,8 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         }
         var restore = new Restore(state, prints, paths.Notes);
         restore.Start();
+        // Starting reads board.json and every print's picture: the heap that grew for it is handed back once, as the board's release does.
+        _ = restore.Done.ContinueWith(_ => ui.Post(() => GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true)), TaskScheduler.Default);
         _screenshots = new ScreenshotFiles(state, prints, unpinning, saves, reveal);
         _screenshots.Watch(ScreenshotsFolder.Find());
         _captures.Start(_host);
