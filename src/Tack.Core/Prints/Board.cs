@@ -12,7 +12,7 @@ namespace Tack.Core.Prints;
 /// <see cref="History"/>). Every change returns what happened instead of acting
 /// on it, so the app decides what to save, show and clean up.
 /// </summary>
-public sealed partial class Board
+public sealed class Board
 {
     /// <summary>
     /// With auto-save on, Snipping Tool both saves the file and copies the image;
@@ -104,6 +104,30 @@ public sealed partial class Board
         var print = _prints[index];
         _prints.RemoveAt(index);
         return print;
+    }
+
+    /// <summary>Takes every unkept print off the board; their files wait until the batch is undone or committed.</summary>
+    public ClearedPrints ClearUnkept()
+    {
+        var prints = _prints.Where(p => !p.Kept).ToArray();
+        _prints.RemoveAll(p => !p.Kept);
+        return new ClearedPrints(prints);
+    }
+
+    /// <summary>Puts cleared prints back with their ids and times, skipping any whose id or file is on the board again.</summary>
+    public IReadOnlyList<Print> Restore(IEnumerable<Print> prints)
+    {
+        var restored = new List<Print>();
+        foreach (var print in prints)
+        {
+            if (Find(print.Id) is null && FindPath(print.Path) is null)
+            {
+                _prints.Add(print);
+                restored.Add(print);
+            }
+        }
+        Arrange();
+        return restored;
     }
 
     /// <summary>

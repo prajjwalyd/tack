@@ -26,8 +26,9 @@ sealed class CornerClear : BoardPart
         Element.PointerEntered += (_, _) => { _overButton = true; Paint(); };
         Element.PointerExited += (_, _) => { _overButton = false; Paint(); };
         board.Layers.Cork.RegisterPropertyChangedCallback(FrameworkElement.WidthProperty, (_, _) => Position());
-        Canvas.SetZIndex(Element, 100);
-        board.Layers.Board.Children.Add(Element);
+        // Under the veil, so it dims with the rest of the board while folding.
+        var children = board.Layers.Board.Children;
+        children.Insert(children.IndexOf(board.Layers.Veil), Element);
         ApplyTheme();
         Position();
     }

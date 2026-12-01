@@ -27,11 +27,12 @@ sealed class BoardParts
         DropTarget = new DropTarget(board);
         NoticePill = new NoticePill(board);
         CornerClear = new CornerClear(board);
+        Clearing = new Clearing(board);
         Announcer = new Announcer(board);
         Sounds = new Sounds(board);
         Captions = new Captions(board);
         Automation = new BoardAutomation(board);
-        All = [Row, Chrome, Scroller, PrintMotions, Flights, Gestures, Keyboard, DropTarget, CornerClear, NoticePill, Announcer, Sounds, Captions, Automation];
+        All = [Row, Chrome, Scroller, PrintMotions, Flights, Gestures, Keyboard, DropTarget, CornerClear, Clearing, NoticePill, Announcer, Sounds, Captions, Automation];
     }
 
     public PrintRow Row { get; }
@@ -53,6 +54,8 @@ sealed class BoardParts
     public NoticePill NoticePill { get; }
 
     public CornerClear CornerClear { get; }
+
+    public Clearing Clearing { get; }
 
     public Announcer Announcer { get; }
 

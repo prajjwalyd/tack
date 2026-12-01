@@ -12,7 +12,7 @@ namespace Tack.App.Pinboard;
 /// the hinge, and hands each change to every part in turn. The parts do the
 /// rest, so a feature is a part's job, never this class's. UI thread only.
 /// </summary>
-sealed partial class BoardController
+sealed class BoardController
 {
     readonly BoardContext _board;
     readonly DispatcherQueueTimer _cleanup;
@@ -40,7 +40,8 @@ sealed partial class BoardController
         feed.Revealed += Reveal;
         feed.Tucking += Tuck;
         feed.PointerLeft += () => Each(part => part.PointerLeft());
-        feed.Cleared += Clear;
+        feed.Cleared += (prints, undo, dismiss) =>
+            _board.Parts.Clearing.Clear(prints, undo, dismiss, id => Remove(id, Removal.Clear));
         feed.Notice += text => Each(part => part.Notice(text));
         feed.LookChanged += ApplyLook;
         _board.Theme.Changed += ThemeChanged;
@@ -77,7 +78,18 @@ sealed partial class BoardController
         }
     }
 
-    /// <summary>The first reveal: the prints the app already has, in row order, and the look.</summary>
+    /// <summary>The window closed: every part lets go, and nothing is left running.</summary>
+    public void Closed()
+    {
+        _cleanup.Stop();
+        _resize.Stop();
+        State.Revealed = false;
+        Each(part => part.Tucking());
+        _board.Timers.CancelAll();
+        _board.Keyframer.CancelAll();
+    }
+
+    /// <summary>The first reveal:the prints the app already has, in row order, and the look.</summary>
     void Sync()
     {
         _synced = true;
@@ -150,29 +162,13 @@ sealed partial class BoardController
             return;
         }
         var item = _board.Parts.Row.Create(print);
-        var restoring = _restoreLooks.Remove(print.Id, out var look);
-        if (restoring)
-        {
-            item.Tilt = look.Tilt;
-            item.PinColor = look.Color;
-            item.Settled = true;
-        }
+        _board.Parts.Clearing.Joining(item);
         item.Flight = animate ? flight : null;
         // A new print goes at the end of the kept ones if kept, else first among the rest.
         var at = append ? State.Order.Count : State.KeptCount;
         State.Items[print.Id] = item;
         State.Order.Insert(at, print.Id);
         Each(part => part.Added(item, animate, flight));
-        if (restoring)
-        {
-            _board.Queue.TryEnqueue(() =>
-            {
-                if (State.Find(item.Id) == item && !item.Leaving)
-                {
-                    _board.Parts.PrintMotions.Restore(item);
-                }
-            });
-        }
     }
 
     void Remove(string id, Removal how)
