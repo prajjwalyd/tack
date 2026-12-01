@@ -38,12 +38,15 @@ internal sealed unsafe partial class EventLog : IEventHandler, IFocusHandler, IP
     public int HandleNotificationEvent(nint sender, int kind, int processing, nint words, nint activity) =>
         Write($"notification '{Marshal.PtrToStringBSTR(words)}' kind={(NotificationKind)kind} processing={(NotificationProcessing)processing} activity='{Marshal.PtrToStringBSTR(activity)}' on {Who(sender)}");
 
+    /// <summary>The sender's type and name, as cached with the event: calling back into the board from here could wait on it while it raises the event.</summary>
     static string Who(nint sender)
     {
         try
         {
             var element = (IUIAutomationElement*)sender;
-            return $"{UiaValues.ControlType(element)} '{UiaValues.Of(element, UIA_PROPERTY_ID.UIA_NamePropertyId)}'";
+            var type = (UIA_CONTROLTYPE_ID)element->GetCachedPropertyValue(UIA_PROPERTY_ID.UIA_ControlTypePropertyId).lVal;
+            var name = UiaValues.Text(element->GetCachedPropertyValue(UIA_PROPERTY_ID.UIA_NamePropertyId));
+            return $"{type.ToString().Replace("UIA_", "").Replace("ControlTypeId", "")} '{name}'";
         }
         catch (Exception e)
         {

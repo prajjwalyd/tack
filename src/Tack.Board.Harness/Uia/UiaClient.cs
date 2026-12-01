@@ -4,6 +4,7 @@ using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.System.Com;
 using Windows.Win32.UI.Accessibility;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Tack.Board.Harness.Uia;
 
@@ -28,7 +29,7 @@ static unsafe class UiaClient
         return automation;
     }
 
-    /// <summary>The visible top-level windows of process <paramref name="pid"/>, with their class names.</summary>
+    /// <summary>The visible top-level windows of process <paramref name="pid"/> that no other window owns, with their class names.</summary>
     public static List<(HWND Window, string Class)> Windows(uint pid)
     {
         var found = new List<(HWND, string)>();
@@ -108,7 +109,9 @@ static unsafe class UiaClient
         var (pid, found) = ((uint, List<(HWND, string)>))GCHandle.FromIntPtr(data.Value).Target!;
         uint owner;
         PInvoke.GetWindowThreadProcessId(window, &owner);
-        if (owner == pid && PInvoke.IsWindowVisible(window))
+        // An owned window (the board's input window) is in its owner's tree already.
+        var owned = !PInvoke.GetWindow(window, GET_WINDOW_CMD.GW_OWNER).IsNull;
+        if (owner == pid && PInvoke.IsWindowVisible(window) && !owned)
         {
             var name = stackalloc char[128];
             var length = PInvoke.GetClassName(window, name, 128);

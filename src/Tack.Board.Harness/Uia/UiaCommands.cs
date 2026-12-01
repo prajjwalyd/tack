@@ -20,7 +20,22 @@ namespace Tack.Board.Harness.Uia;
 /// </summary>
 static unsafe class UiaCommands
 {
+    /// <summary>
+    /// Runs the command on a thread of its own, in the multithreaded apartment:
+    /// the harness's main thread is single-threaded, and events for handlers
+    /// made there would wait for a message loop that never runs.
+    /// </summary>
     public static int Run(uint pid, string[] command)
+    {
+        var result = 1;
+        var thread = new Thread(() => result = RunHere(pid, command));
+        thread.SetApartmentState(ApartmentState.MTA);
+        thread.Start();
+        thread.Join();
+        return result;
+    }
+
+    static int RunHere(uint pid, string[] command)
     {
         var automation = UiaClient.Create();
         var windows = UiaClient.Windows(pid);
@@ -73,7 +88,10 @@ static unsafe class UiaCommands
         var properties = (IUIAutomationPropertyChangedEventHandler*)ComInterfaceMarshaller<IPropertyHandler>.ConvertToUnmanaged(log);
         var structure = (IUIAutomationStructureChangedEventHandler*)ComInterfaceMarshaller<IStructureHandler>.ConvertToUnmanaged(log);
         var notes = (IUIAutomationNotificationEventHandler*)ComInterfaceMarshaller<INotificationHandler>.ConvertToUnmanaged(log);
-        automation->AddFocusChangedEventHandler(null, focus);
+        var cache = automation->CreateCacheRequest();
+        cache->AddProperty(UIA_PROPERTY_ID.UIA_NamePropertyId);
+        cache->AddProperty(UIA_PROPERTY_ID.UIA_ControlTypePropertyId);
+        automation->AddFocusChangedEventHandler(cache, focus);
         var watched = stackalloc UIA_PROPERTY_ID[]
         {
             UIA_PROPERTY_ID.UIA_NamePropertyId, UIA_PROPERTY_ID.UIA_SelectionItemIsSelectedPropertyId, UIA_PROPERTY_ID.UIA_FullDescriptionPropertyId,
@@ -81,10 +99,10 @@ static unsafe class UiaCommands
         foreach (var (window, _) in windows)
         {
             var root = automation->ElementFromHandle(window);
-            automation->AddAutomationEventHandler(UIA_EVENT_ID.UIA_SelectionItem_ElementSelectedEventId, root, TreeScope.TreeScope_Subtree, null, events);
-            automation->AddPropertyChangedEventHandlerNativeArray(root, TreeScope.TreeScope_Subtree, null, properties, watched, 3);
-            automation->AddStructureChangedEventHandler(root, TreeScope.TreeScope_Subtree, null, structure);
-            automation->AddNotificationEventHandler(root, TreeScope.TreeScope_Subtree, null, notes);
+            automation->AddAutomationEventHandler(UIA_EVENT_ID.UIA_SelectionItem_ElementSelectedEventId, root, TreeScope.TreeScope_Subtree, cache, events);
+            automation->AddPropertyChangedEventHandlerNativeArray(root, TreeScope.TreeScope_Subtree, cache, properties, watched, 3);
+            automation->AddStructureChangedEventHandler(root, TreeScope.TreeScope_Subtree, cache, structure);
+            automation->AddNotificationEventHandler(root, TreeScope.TreeScope_Subtree, cache, notes);
         }
         HarnessLog.Write($"uia: listening for {seconds} s");
         Thread.Sleep(TimeSpan.FromSeconds(seconds));

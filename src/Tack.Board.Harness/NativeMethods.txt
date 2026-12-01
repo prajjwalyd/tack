@@ -38,3 +38,4 @@ EnumWindows
 GetWindowThreadProcessId
 IsWindowVisible
 GetClassName
+GetWindow
