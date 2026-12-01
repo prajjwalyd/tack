@@ -108,6 +108,18 @@ public sealed class CompositionBoard : IDisposable
         }
     }
 
+    /// <summary>The board, down, moves to <paramref name="place"/> (a new print's monitor) as it is; tucked, it only comes down there next.</summary>
+    public void MoveTo(BoardPlace place)
+    {
+        _life.Place = _paint.Place = place;
+        if (_board.Frame is { } frame && _life.OnScreen)
+        {
+            _layout.Lay(frame, glide: false);
+            frame.Window.ShowAt(place);
+            frame.Input.ShowAt(place);
+        }
+    }
+
     /// <summary>Ends the grace period now, as if it had run out (development tools, and memory pressure later).</summary>
     public void EndGrace() => _life.EndGrace();
 
