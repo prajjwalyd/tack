@@ -89,7 +89,7 @@ sealed class BoardController
         _board.Keyframer.CancelAll();
     }
 
-    /// <summary>The first reveal:the prints the app already has, in row order, and the look.</summary>
+    /// <summary>The first reveal: the prints the app already has, in row order, and the look.</summary>
     void Sync()
     {
         _synced = true;
