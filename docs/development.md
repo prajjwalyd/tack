@@ -77,11 +77,17 @@ rest of the screen:
   composition board's memory idle, shown and after it lets go, its
   reveals to their first commit, its wake-ups while shown and still, and
   its CPU while wheel notches are posted to it, read from outside without
-  waking it. `-Hover` also rests the real pointer on a print for 3 s.
-  The harness stands in for the app with logged fake actions: a click,
-  Keep, unpin, the menu, a drag out or a drop on the board is written to
-  its `--log`, never done (the clipboard is never touched; a drag out
-  carries a throwaway copy from `%TEMP%\tack-board-harness-drags`).
+  waking it. `-Hover` also rests the real pointer on a print for 3 s, and
+  `-HarnessArgs` passes more options (`"--reduced"`, say).
+  The harness stands in for the app with logged fake actions, and tells
+  the board what happened through a real `BoardFeed`: a click, Keep,
+  unpin, the menu, a drag out or a drop on the board is written to its
+  `--log`, never done (the clipboard is never touched; a drag out carries
+  a throwaway copy from `%TEMP%\tack-board-harness-drags`). Ctrl+Alt+Shift
+  with F7 flies a fake snip in, F4 with the one-time tip, F6 drops a print
+  and F5 shows a notice; the messages in `HarnessWindow.Command` do these
+  and more (a keep, a copy, an empty board, and stills of a flight, the tip
+  or the notice over a curtain of the harness's own).
 
 They set `TACK_DEBUG_NO_SWEEP=1` (debug builds: no Recycle Bin sweep on the
 copy) and `TACK_DEV_INSTANCE`, which gives a debug build a single-instance
