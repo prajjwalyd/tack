@@ -37,14 +37,17 @@ public sealed partial class BoardWindow : Window
         Handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Overlay.MakeUnfocusable(Handle);
         SeeThrough.Apply(Handle);
+        Closed += (_, _) => _controller?.Closed();
     }
 
     public nint Handle { get; }
 
     /// <summary>Starts the board: it asks the app through <paramref name="actions"/> and hears it through <paramref name="feed"/>.</summary>
-    internal void Start(IBoardActions actions, BoardFeed feed) =>
+    internal void Start(IBoardActions actions, BoardFeed feed)
+    {
         _controller = new BoardController(
             new BoardLayers(Root, Stage, Board, Cork, Rail, Track, Veil, OverlayLayer), Handle, actions, feed);
+    }
 
     /// <summary>Shows the window at <paramref name="place"/>, click-through and not activated; a board not down is folded first.</summary>
     internal void ShowAt(Placement place)

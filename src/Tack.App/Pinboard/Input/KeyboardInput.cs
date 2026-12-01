@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
+using VirtualKey = Windows.System.VirtualKey;
 using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.Core.Pinboard.Input;
@@ -36,6 +37,20 @@ sealed class KeyboardInput : BoardPart
         // felt or the hint card, with either button, handled on the way or not.
         board.Layers.Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(PointerPressed), true);
     }
+
+    /// <summary>A clear click brings keyboard Undo into the board's own focus scope.</summary>
+    public void FocusForUndo()
+    {
+        if (!_took && !Board.Actions.TakeFocus())
+        {
+            return;
+        }
+        _took = true;
+        _focus.Rove(_focus.Item);
+        _focus.Focus();
+    }
+
+    public void ReturnFocus() => _focus.Focus();
 
     /// <summary>The print with the keyboard's focus: the board's selection.</summary>
     public BoardItem? Focused => _focus.Item;
@@ -130,6 +145,11 @@ sealed class KeyboardInput : BoardPart
     {
         if (!State.Revealed || e.Handled)
         {
+            return;
+        }
+        if (e.Key == VirtualKey.Tab && Board.Parts.NoticePill.FocusUndo())
+        {
+            e.Handled = true;
             return;
         }
         var row = State.Row.ToList();

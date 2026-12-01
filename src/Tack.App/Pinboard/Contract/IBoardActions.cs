@@ -46,6 +46,9 @@ interface IBoardActions
     /// <summary>Unpins the print with a fall; a capture's or note's own file goes to the Recycle Bin.</summary>
     void Discard(string id);
 
+    /// <summary>Clears unkept prints, offering Undo before their files are recycled.</summary>
+    void Clear();
+
     /// <summary>Keeps the print at the front of the row, or lets it rejoin the history.</summary>
     void SetKept(string id, bool kept);
 
@@ -61,7 +64,7 @@ interface IBoardActions
     /// <summary>Files and folders dropped on the board, by their paths: pinned where they are, never copied.</summary>
     void PinFiles(IReadOnlyList<string> paths);
 
-    /// <summary>The window takes the keyboard, only when the board came down for the show-or-hide shortcut. Whether it has it.</summary>
+    /// <summary>The window takes the keyboard, for keyboard navigation or a user-requested Undo. Whether it has it.</summary>
     bool TakeFocus();
 
     /// <summary>The keyboard goes back to the window that had it.</summary>

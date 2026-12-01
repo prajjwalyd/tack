@@ -24,10 +24,36 @@ sealed class Leaving(BoardContext board)
             board.Forget(item);
             return;
         }
+        if (how == Removal.Clear && board.State.Reduced)
+        {
+            board.Forget(item);
+            return;
+        }
         view.Leaving = true;
         _going.Add(item);
+        if (how == Removal.Clear && item.ClearDelayMs > 0)
+        {
+            board.Timers.Later(board.Clock.Scaled(item.ClearDelayMs), () =>
+            {
+                if (_going.Contains(item))
+                {
+                    Fall(item);
+                }
+            });
+            return;
+        }
+        Fall(item, how);
+    }
+
+    void Fall(BoardItem item, Removal how = Removal.Clear)
+    {
+        if ((how == Removal.Clear && board.State.Reduced) || item.View is not { } view)
+        {
+            Gone(item);
+            return;
+        }
         var (clock, keyframer) = (board.Clock, board.Keyframer);
-        if (how != Removal.Fall || board.State.Reduced)
+        if (how == Removal.Quiet || board.State.Reduced)
         {
             var fade = how == Removal.Fall ? LeaveMotions.ReducedFall(clock) : LeaveMotions.Quiet(clock);
             keyframer.Play(LeaveMotions.PinFade(clock).Sample(), view.Pin.Visual);
@@ -59,7 +85,7 @@ sealed class Leaving(BoardContext board)
         }
     }
 
-    void Gone(BoardItem item)
+    public void Gone(BoardItem item)
     {
         if (_going.Remove(item))
         {

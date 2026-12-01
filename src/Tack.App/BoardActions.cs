@@ -61,6 +61,8 @@ sealed class BoardActions(
 
     public void Discard(string id) => unpinning.Remove(id, Removal.Fall);
 
+    public void Clear() => unpinning.ClearWithUndo();
+
     public void SetKept(string id, bool kept) => prints.SetKept(id, kept);
 
     public void ShowMenu(string id, (int X, int Y)? at) => menu.Show(id, at);
@@ -75,7 +77,7 @@ sealed class BoardActions(
     {
         lock (state.Gate)
         {
-            if (!state.View.Shown || state.View.Reason != RevealReason.Hotkey)
+            if (!state.View.Shown)
             {
                 return false;
             }

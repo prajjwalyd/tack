@@ -14,6 +14,20 @@ sealed class OwnedFiles(Storage storage, PendingSaves saves)
     /// <summary>Recycles the files of captures and notes that left the board; screenshot files stay.</summary>
     public void DiscardOf(IEnumerable<Print> prints) => Discard(prints.Where(p => p.Owned).Select(p => p.Path));
 
+    /// <summary>A tracked recycle operation, awaited before the app exits.</summary>
+    public Task DiscardOfAsync(IEnumerable<Print> prints)
+    {
+        var paths = prints.Where(p => p.Owned).Select(p => p.Path).ToArray();
+        return Task.Run(async () =>
+        {
+            foreach (var path in paths)
+            {
+                await saves.WaitAsync(path, PendingSaves.Patience).ConfigureAwait(false);
+                Tack.Core.Captures.Discard.Owned(path, storage.OwnFolders, storage.Bin);
+            }
+        });
+    }
+
     /// <summary>Recycles capture and note files Tack no longer needs, if they lie in Tack's own folders.</summary>
     public void Discard(IEnumerable<string> paths)
     {

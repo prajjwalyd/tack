@@ -25,6 +25,17 @@ sealed class BoardGeometry(BoardContext board)
     /// <summary>After the cork's slide, a margin of frames before the rect shrinks. Class C.</summary>
     const double SettleMarginMs = 40;
 
+    bool _noticeInteractive;
+    double _noticeWidth;
+
+    /// <summary>Keeps the pointer path to Undo inside the window's interactive area.</summary>
+    public void SetNoticeInteractive(bool interactive)
+    {
+        _noticeInteractive = interactive;
+        _noticeWidth = interactive ? Math.Max(_covered, Width) : 0;
+        PushRect(Math.Max(_covered, Width));
+    }
+
     Rect? _sent;
     DispatcherQueueTimer? _coalesce;
     DispatcherQueueTimer? _settle;
@@ -101,7 +112,11 @@ sealed class BoardGeometry(BoardContext board)
         {
             return;
         }
-        var rect = RowLayout.BoardRect(state.WindowWidth, width, state.Scale);
+        var rect = RowLayout.BoardRect(state.WindowWidth, Math.Max(width, _noticeWidth), state.Scale);
+        if (_noticeInteractive)
+        {
+            rect = rect with { H = (int)Math.Ceiling((BoardMetrics.BoardHeight + 14 + 29 + 8) * state.Scale) };
+        }
         if (rect == _sent)
         {
             return;

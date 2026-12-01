@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
@@ -36,7 +37,11 @@ sealed class Announcer : BoardPart
     DispatcherQueueTimer? _timer;
     (string Text, long At)? _held;
 
-    public Announcer(BoardContext board) : base(board) => board.Layers.Overlay.Children.Add(_line);
+    public Announcer(BoardContext board) : base(board)
+    {
+        AutomationProperties.SetLiveSetting(_line, AutomationLiveSetting.Polite);
+        board.Layers.Overlay.Children.Add(_line);
+    }
 
     /// <summary>Says <paramref name="text"/> politely, 40 ms from now; while tucked, at the next reveal.</summary>
     public void Say(string text)

@@ -43,6 +43,9 @@ sealed class BoardFeed(DispatcherQueue ui)
     /// <summary>A short message under the board, also read out.</summary>
     public event Action<string>? Notice;
 
+    /// <summary>A reversible clear: undo restores the batch; dismiss recycles unused owned files.</summary>
+    public event Action<IReadOnlyList<Print>, Action, Action>? Cleared;
+
     /// <summary>Sound, felt, frame, note paper or speed changed.</summary>
     public event Action<BoardLook>? LookChanged;
 
@@ -66,6 +69,8 @@ sealed class BoardFeed(DispatcherQueue ui)
     public void RaiseTucking() => Post(() => Tucking?.Invoke());
 
     public void RaisePointerLeft() => Post(() => PointerLeft?.Invoke());
+
+    public void RaiseCleared(IReadOnlyList<Print> prints, Action undo, Action dismiss) => Post(() => Cleared?.Invoke(prints, undo, dismiss));
 
     public void RaiseNotice(string text) => Post(() => Notice?.Invoke(text));
 
