@@ -11,7 +11,7 @@
     <RootNamespace>Tack.Settings</RootNamespace>
     <AssemblyName>Tack.Settings</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\Tack.App\Assets\Tack.ico</ApplicationIcon>
+    <ApplicationIcon>..\Tack\Assets\Tack.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
@@ -33,7 +33,7 @@
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
     <!-- The window's icon, read from beside the exe: the same file as Tack's. -->
-    <Content Include="..\Tack.App\Assets\Tack.ico" Link="Assets\Tack.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Tack\Assets\Tack.ico" Link="Assets\Tack.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Tack.App/Tack.App.csproj">
+    <Project Path="src/Tack/Tack.csproj">
       <Platform Project="x64" />
     </Project>
     <Project Path="src/Tack.Board/Tack.Board.csproj" />

@@ -22,7 +22,7 @@ public class SettingsLaunchTests
     [Fact]
     public void An_installed_program_finds_the_other_beside_it()
     {
-        var found = SettingsLaunch.Find(@"C:\Users\me\AppData\Local\Tack\", "Tack.Settings.exe", "Tack.App", "Tack.Settings", _ => true);
+        var found = SettingsLaunch.Find(@"C:\Users\me\AppData\Local\Tack\", "Tack.Settings.exe", "Tack", "Tack.Settings", _ => true);
 
         Assert.Equal(@"C:\Users\me\AppData\Local\Tack\Tack.Settings.exe", found);
     }
@@ -31,11 +31,11 @@ public class SettingsLaunchTests
     public void A_build_in_the_repository_finds_the_other_projects_build()
     {
         var bin = @"C:\src\tack\src\Tack.Settings\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\";
-        var tack = @"C:\src\tack\src\Tack.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Tack.exe";
+        var tack = @"C:\src\tack\src\Tack\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\Tack.exe";
 
-        Assert.Equal(tack, SettingsLaunch.Find(bin, "Tack.exe", "Tack.Settings", "Tack.App", path => path == tack));
-        Assert.Null(SettingsLaunch.Find(bin, "Tack.exe", "Tack.Settings", "Tack.App", _ => false));
-        Assert.Null(SettingsLaunch.Find(@"C:\elsewhere\", "Tack.exe", "Tack.Settings", "Tack.App", path => path == tack));
+        Assert.Equal(tack, SettingsLaunch.Find(bin, "Tack.exe", "Tack.Settings", "Tack", path => path == tack));
+        Assert.Null(SettingsLaunch.Find(bin, "Tack.exe", "Tack.Settings", "Tack", _ => false));
+        Assert.Null(SettingsLaunch.Find(@"C:\elsewhere\", "Tack.exe", "Tack.Settings", "Tack", path => path == tack));
     }
 
     [Fact]

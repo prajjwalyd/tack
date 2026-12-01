@@ -93,7 +93,7 @@ sealed partial class NoTackWindow : Window
 
     static bool StartTack()
     {
-        if (SettingsLaunch.Find(AppContext.BaseDirectory, SettingsLaunch.TackExeName, "Tack.Settings", "Tack.App", File.Exists) is not { } exe)
+        if (SettingsLaunch.Find(AppContext.BaseDirectory, SettingsLaunch.TackExeName, "Tack.Settings", "Tack", File.Exists) is not { } exe)
         {
             DevTrace.Write("settings: no Tack.exe beside Settings");
             return false;
