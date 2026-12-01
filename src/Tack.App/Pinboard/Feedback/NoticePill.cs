@@ -17,6 +17,9 @@ sealed class NoticePill(BoardContext board) : BoardPart(board)
     /// <summary>Reading time for the words on it. Class D.</summary>
     const double ShowMs = 1800;
 
+    /// <summary>Time to choose Undo, independent of animation speed. Class D.</summary>
+    const double UndoShowMs = 5000;
+
     /// <summary>A held notice older than this at the reveal is dropped. Class C.</summary>
     const double StaleMs = 2000;
 
@@ -29,6 +32,55 @@ sealed class NoticePill(BoardContext board) : BoardPart(board)
     DispatcherQueueTimer? _showTimer;
     DispatcherQueueTimer? _hideTimer;
     Playing? _motion;
+    Action? _dismiss;
+    Action? _undo;
+
+    /// <summary>Offers five seconds to restore the cleared batch before recycling it.</summary>
+    public void Cleared(int count, Action undo, Action dismiss)
+    {
+        if (!Board.State.Revealed)
+        {
+            dismiss();
+            return;
+        }
+        _held = null;
+        Show($"Cleared {count} {(count == 1 ? "item" : "items")}", undo, dismiss);
+    }
+
+    /// <summary>The pill is up with Undo on it.</summary>
+    public bool OffersUndo => _undo is not null;
+
+    /// <summary>Moves keyboard focus to the pill's Undo button, if Undo is offered.</summary>
+    public bool FocusUndo() => _undo is not null && _look?.FocusUndo() == true;
+
+    /// <summary>Undoes the clear the pill offers; false if it offers none.</summary>
+    public bool TryUndo()
+    {
+        if (_undo is null)
+        {
+            return false;
+        }
+        Undo();
+        return true;
+    }
+
+    void Dismiss()
+    {
+        var dismiss = _dismiss;
+        _dismiss = null;
+        _undo = null;
+        Board.Geometry.SetNoticeInteractive(false);
+        dismiss?.Invoke();
+    }
+
+    void Undo()
+    {
+        var undo = _undo;
+        _dismiss = null;
+        _undo = null;
+        Tucking();
+        undo?.Invoke();
+    }
 
     /// <summary>The words on the pill now, or null when it is not up.</summary>
     public string? Showing { get; private set; }
@@ -39,7 +91,7 @@ sealed class NoticePill(BoardContext board) : BoardPart(board)
         {
             return;
         }
-        if (!Board.State.Revealed)
+        if (!Board.State.Revealed || _undo is not null)
         {
             _held = (text, Environment.TickCount64);
             return;
@@ -74,36 +126,93 @@ sealed class NoticePill(BoardContext board) : BoardPart(board)
     /// <summary>The tuck: away at once, and nothing held.</summary>
     public override void Tucking()
     {
+        Dismiss();
         _held = null;
         Board.Timers.Cancel(_showTimer);
         Board.Timers.Cancel(_hideTimer);
         (_showTimer, _hideTimer) = (null, null);
         _motion?.Cancel();
         _motion = null;
+        if (_look?.UndoFocused == true)
+        {
+            Board.Parts.Keyboard.ReturnFocus();
+        }
         _look?.Hide();
         Showing = null;
     }
 
+    public override void ReducedChanged()
+    {
+        if (!Board.State.Reduced || _look is null || Showing is null)
+        {
+            return;
+        }
+        if (_hideTimer is null)
+        {
+            Tucking();
+            return;
+        }
+        _motion?.Cancel();
+        _motion = null;
+        _look.StopCountdown();
+        Board.Keyframer.Set(_look.Visual, Channel.Opacity, 1);
+        Board.Keyframer.Set(_look.Visual, Channel.Y, 0);
+        Board.Keyframer.Set(_look.Visual, Channel.Scale, 1);
+    }
+
     public override void ThemeChanged() => _look?.ApplyTheme();
 
-    void Show(string text)
+    void Show(string text, Action? undo = null, Action? dismiss = null)
     {
-        Board.Parts.Announcer.Say(text);
+        Dismiss();
+        _undo = undo;
+        _dismiss = dismiss;
+        Board.Geometry.SetNoticeInteractive(undo is not null);
+        Board.Parts.Announcer.Say(undo is null ? text : $"{text}. Undo available.");
+        Board.Timers.Cancel(_showTimer);
+        _showTimer = null;
         var look = Look();
         Board.Timers.Cancel(_hideTimer);
         _motion?.Cancel();
-        look.Show(text);
+        look.Show(text, undo is null ? null : Undo);
         Showing = text;
-        _motion = Board.Keyframer.Play(In(), look.Visual);
-        _hideTimer = Board.Timers.Later(MotionClock.Fixed(ShowMs, "reading time for the text on it"), () =>
+        if (undo is not null)
+        {
+            Board.Parts.Keyboard.FocusForUndo();
+            look.Countdown(Board.Keyframer, UndoShowMs, Board.State.Reduced);
+        }
+        if (Board.State.Reduced)
+        {
+            Board.Keyframer.Set(look.Visual, Channel.Opacity, 1);
+            Board.Keyframer.Set(look.Visual, Channel.Y, 0);
+            Board.Keyframer.Set(look.Visual, Channel.Scale, 1);
+        }
+        else
+        {
+            _motion = Board.Keyframer.Play(In(), look.Visual);
+        }
+        _hideTimer = Board.Timers.Later(MotionClock.Fixed(undo is null ? ShowMs : UndoShowMs, "reading time for the text on it"), () =>
         {
             _hideTimer = null;
-            _motion = Board.Keyframer.Play(Out(), look.Visual, () =>
+            void Finish()
             {
                 _motion = null;
+                if (look.UndoFocused)
+                {
+                    Board.Parts.Keyboard.ReturnFocus();
+                }
                 look.Hide();
                 Showing = null;
-            });
+                Dismiss();
+            }
+            if (Board.State.Reduced)
+            {
+                Finish();
+            }
+            else
+            {
+                _motion = Board.Keyframer.Play(Out(), look.Visual, Finish);
+            }
         });
     }
 
@@ -126,6 +235,11 @@ sealed class NoticePill(BoardContext board) : BoardPart(board)
     /// <summary>The pill, made at the first notice.</summary>
     NoticeLook Look()
     {
-        return _look ??= new NoticeLook(Board.Theme, Board.Layers.Overlay);
+        if (_look is null)
+        {
+            _look = new NoticeLook(Board.Theme, Board.Layers.Overlay);
+            UndoKeys.Wire(Board, this, _look);
+        }
+        return _look;
     }
 }

@@ -17,6 +17,7 @@ namespace Tack.App.Pinboard.Automation;
 sealed class BoardAutomation : BoardPart
 {
     readonly PeerCanvas? _surface;
+    PrintButtonPeer? _clearPeer;
 
     public BoardAutomation(BoardContext board) : base(board)
     {
@@ -29,6 +30,23 @@ sealed class BoardAutomation : BoardPart
 
     /// <summary>The row's prints, in order.</summary>
     public IEnumerable<BoardItem> Row => Board.State.Row;
+
+    /// <summary>Prints keep their list order; the visible corner action follows them as a button.</summary>
+    public IEnumerable<AutomationPeer> Children
+    {
+        get
+        {
+            foreach (var peer in Row.Select(PeerOf).OfType<AutomationPeer>())
+            {
+                yield return peer;
+            }
+            var clear = Board.Parts.CornerClear;
+            if (clear.Visible)
+            {
+                yield return _clearPeer ??= new PrintButtonPeer(clear.Element, () => clear.Name, clear.Invoke);
+            }
+        }
+    }
 
     public int Count => Board.State.Order.Count;
 
@@ -118,7 +136,11 @@ sealed class BoardAutomation : BoardPart
     }
 
     /// <summary>The list's items, or whether it is empty, changed.</summary>
-    void RowChanged() => ListPeer?.InvalidatePeer();
+    void RowChanged()
+    {
+        _clearPeer?.InvalidatePeer();
+        ListPeer?.InvalidatePeer();
+    }
 
     static AutomationPeer? Existing(BoardItem item) =>
         item.View is { } view ? FrameworkElementAutomationPeer.FromElement(view.Slot.Element) : null;

@@ -37,7 +37,7 @@ public sealed class Reveal
         Focus = new BoardFocus(board.Handle);
     }
 
-    /// <summary>The keyboard: the board takes it for a shortcut reveal and gives it back on every tuck.</summary>
+    /// <summary>The keyboard: a shortcut reveal or clear takes it; every tuck gives it back.</summary>
     public BoardFocus Focus { get; }
 
     /// <summary>The edge poller, woken on each reveal so it starts following the pointer.</summary>

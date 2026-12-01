@@ -7,7 +7,7 @@ namespace Tack.Services;
 /// The board and the keyboard. Brought down with the show-or-hide shortcut,
 /// the board takes the keyboard so the arrow keys, Enter, Delete and Esc work
 /// on it, and when it goes the window that had the keyboard gets it back.
-/// Brought down any other way, it never takes the keyboard. On the UI thread.
+/// A user-requested clear also takes focus so Ctrl+Z and the Undo button work. On the UI thread.
 /// </summary>
 public sealed class BoardFocus(nint board)
 {

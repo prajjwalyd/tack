@@ -69,6 +69,41 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 
     public void Discard(string id) => Remove(id, Removal.Fall);
 
+    /// <summary>
+    /// Clear board as the app does it: the unkept prints leave the row at
+    /// once and the board is handed them with an Undo that puts them back
+    /// where they were. Nothing is recycled either way.
+    /// </summary>
+    public void Clear()
+    {
+        var cleared = _prints.Where(print => !print.Kept).ToList();
+        Log($"clear {cleared.Count} prints");
+        if (cleared.Count == 0)
+        {
+            return;
+        }
+        var before = _prints;
+        _prints = [.. _prints.Where(print => print.Kept)];
+        var undone = false;
+        feed.RaiseCleared(cleared, Undo, () => Log(undone ? "clear dismissed after undo" : "clear committed (fake: nothing recycled)"));
+
+        void Undo()
+        {
+            if (undone)
+            {
+                return;
+            }
+            undone = true;
+            Log($"undo clear of {cleared.Count} prints");
+            _prints = [.. before];
+            foreach (var print in cleared)
+            {
+                feed.RaisePrintAdded(print, false, null);
+            }
+            feed.RaiseOrderChanged([.. _prints.Select(p => p.Id)]);
+        }
+    }
+
     /// <summary>Takes the print off the row, as the app does when it is unpinned (a fall) or its file went (quietly).</summary>
     public void Remove(string id, Removal how)
     {

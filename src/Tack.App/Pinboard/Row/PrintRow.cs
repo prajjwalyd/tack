@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using Tack.App.Pinboard.Model;
 using Tack.App.Pinboard.Prints;
 using Tack.Core.Pinboard;
@@ -31,6 +32,7 @@ sealed class PrintRow : BoardPart
     readonly Arrivals _arrivals;
     readonly PrintViews _views;
     bool _gapPending;
+    DispatcherQueueTimer? _clearLayout;
 
     public PrintRow(BoardContext board) : base(board)
     {
@@ -72,6 +74,8 @@ sealed class PrintRow : BoardPart
     /// </summary>
     public void Layout(bool instant = false)
     {
+        Board.Timers.Cancel(_clearLayout);
+        _clearLayout = null;
         _gapPending = false;
         var live = State.Row.ToList();
         var layout = new RowLayout([.. live.Select(item => new RowEntry(item.W, item.H, item.Print.Kept))], State.WindowWidth);
@@ -189,6 +193,14 @@ sealed class PrintRow : BoardPart
     {
         _glides.Forget(item);
         _arrivals.Forget(item);
+        if (State.Revealed && !State.Reduced && how == Removal.Clear)
+        {
+            _gapPending = true;
+            Board.Timers.Cancel(_clearLayout);
+            _clearLayout = Board.Timers.Later(Board.Clock.Scaled(item.ClearDelayMs)
+                + Tack.Core.Pinboard.Motion.LeaveMotions.LongestMs(Board.Clock), () => Layout());
+            return;
+        }
         if (State.Revealed && !State.Reduced && how == Removal.Fall)
         {
             // Let the print start to go before the row closes the gap.
