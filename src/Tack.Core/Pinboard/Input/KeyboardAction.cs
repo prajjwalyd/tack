@@ -30,12 +30,12 @@ public enum KeyboardAction
     /// <summary>The board tucks away.</summary>
     Tuck,
 
-    /// <summary>The focus moves from the row to the tip's close button.</summary>
-    ToTip,
+    /// <summary>The focus moves to the <see cref="KeyStop"/> at <see cref="KeyboardCommand.Target"/>: the row's focused print or a button.</summary>
+    ToStop,
 
-    /// <summary>The focus moves from the tip's close button back to the row's focused print.</summary>
-    FromTip,
+    /// <summary>The focused button (the <see cref="KeyStop"/> at <see cref="KeyboardCommand.Target"/>) is pressed.</summary>
+    Press,
 
-    /// <summary>The tip's close button is pressed: the tip goes, and the focus goes back to the row.</summary>
-    CloseTip,
+    /// <summary>The clear the notice offers to undo is put back.</summary>
+    Undo,
 }

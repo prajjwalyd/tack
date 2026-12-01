@@ -1,5 +1,6 @@
 using Tack.Board.Keys;
 using Tack.Core.Pinboard.Access;
+using Tack.Core.Pinboard.Input;
 
 namespace Tack.Board.Access;
 
@@ -7,8 +8,8 @@ namespace Tack.Board.Access;
 /// What a screen reader does to the board's elements, as the XAML board's
 /// peers did it: selecting or focusing a print moves the keyboard's focus
 /// there (the keyboard itself only if the board holds it), the Keep and
-/// Unpin buttons press as clicks do, and the tip's close button takes the
-/// focus and closes the tip. UI thread only.
+/// Unpin buttons press as clicks do, and the board's own buttons (the tip's
+/// close, the broom, the notice's Undo) take the focus and press. UI thread only.
 /// </summary>
 sealed class AccessActions(BoardContext board, BoardKeyboard keys, AccessScene scene)
 {
@@ -22,9 +23,9 @@ sealed class AccessActions(BoardContext board, BoardKeyboard keys, AccessScene s
 
     public void Focus(AccessNode node)
     {
-        if (node.Part == AccessPart.TipClose)
+        if (StopOf(node) is { } stop)
         {
-            keys.FocusTip();
+            keys.FocusStop(stop);
             return;
         }
         Select(node);
@@ -32,9 +33,9 @@ sealed class AccessActions(BoardContext board, BoardKeyboard keys, AccessScene s
 
     public void Invoke(AccessNode node)
     {
-        if (node.Part == AccessPart.TipClose)
+        if (StopOf(node) is { } stop)
         {
-            keys.CloseTip();
+            keys.Buttons.Press(stop);
             return;
         }
         if (scene.ItemOf(node) is not { Leaving: false } item)
@@ -50,4 +51,12 @@ sealed class AccessActions(BoardContext board, BoardKeyboard keys, AccessScene s
             board.Actions.Discard(item.Id);
         }
     }
+
+    static KeyStop? StopOf(AccessNode node) => node.Part switch
+    {
+        AccessPart.TipClose => KeyStop.Tip,
+        AccessPart.Clear => KeyStop.Clear,
+        AccessPart.Undo => KeyStop.Undo,
+        _ => null,
+    };
 }

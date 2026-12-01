@@ -5,8 +5,8 @@ a running Tack, a snapshot of the person's data, and checks that fail the
 run. Dot-source it: . "$PSScriptRoot/Common.ps1"
 
 .DESCRIPTION
-The upgrade check installs Tack 0.2, then this Tack over it, then uninstalls
-it, for the current user. It replaces whatever Tack is installed and can
+The upgrade check installs Tack 0.2 or 0.3, then this Tack over it, then
+uninstalls it, for the current user. It replaces whatever Tack is installed and can
 delete its data, so it runs only on a throwaway machine: a GitHub Actions
 runner, or a virtual machine where TACK_THROWAWAY_MACHINE=1 is set by hand.
 #>
@@ -88,6 +88,9 @@ function Get-TackHost {
     [void][TackUpgrade.Win32]::GetWindowThreadProcessId($hwnd, [ref]$id)
     Get-TackProcesses | Where-Object Id -eq $id | Select-Object -First 1
 }
+
+# Whether a released version is Tack 0.2 (Rust and Tauri, its NSIS installer and updater) rather than a C# Tack.
+function Test-Tack02([string] $Version) { $Version -like '0.2.*' }
 
 function Get-RunValue {
     (Get-ItemProperty -Path $RunKey -Name 'Tack' -ErrorAction SilentlyContinue).Tack

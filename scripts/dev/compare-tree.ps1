@@ -1,4 +1,4 @@
-# Dumps the UI Automation tree of today's XAML board and of the composition
+# Dumps the UI Automation tree of the XAML board of Tack 0.3 and of the composition
 # board (through its harness) with the same synthetic prints, one after the
 # other in one text file, as a screen reader sees them: each element's type,
 # name, class, description, focus, selection, place in the set, bounds and
@@ -9,7 +9,8 @@
 # The composition board comes down as the XAML board's development picture
 # does (the tray's reveal, so neither takes the keyboard); -Keyboard reveals
 # it by the hotkey instead, and it takes the keyboard. -NoXaml skips the XAML board.
-# Needs a debug build of Tack.App and of the harness (dotnet build Tack.slnx).
+# Needs a debug build of the harness (dotnet build Tack.slnx) and, unless -NoXaml, a debug
+# Tack.exe of the XAML board as -XamlExe (Tack.App, as on main before the switch-over).
 param(
     [int]$Prints = 3,
     [string]$Out = "$env:TEMP\tack-trees.txt",
@@ -18,11 +19,10 @@ param(
     [string]$Harness = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack.Board.Harness\bin" -Recurse -Filter Tack.Board.Harness.exe |
         Where-Object { $_.FullName -match '\\Debug\\' -and $_.FullName -notmatch '\\native\\' } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName,
-    [string]$XamlExe = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack.App\bin" -Recurse -Filter Tack.exe |
-        Where-Object { $_.FullName -match '\\Debug\\' -and $_.FullName -notmatch '\\native\\' } |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+    [string]$XamlExe
 )
 $ErrorActionPreference = "Stop"
+if (-not $NoXaml -and -not $XamlExe) { throw "pass -XamlExe (a debug Tack.exe of the XAML board), or -NoXaml" }
 $Out = [IO.Path]::GetFullPath($Out)
 $work = Join-Path ([IO.Path]::GetTempPath()) "tack-trees-$([guid]::NewGuid().ToString('N'))"
 $home_ = Join-Path $work "home"

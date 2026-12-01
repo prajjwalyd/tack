@@ -1,0 +1,42 @@
+using Tack.Core;
+using Tack.Core.Diagnostics;
+using Tack.Core.Storage;
+using Tack.Services;
+using Tack.Windows.Host;
+using Tack.Windows.Startup;
+
+namespace Tack;
+
+/// <summary>
+/// Tack's entry point. DLL loading is locked down and another running Tack is
+/// checked for before anything else starts, so a second launch costs next to
+/// nothing. Then the UI thread, a single-threaded COM apartment, runs Tack's
+/// own message loop (<see cref="MessageLoop"/>) until Tack quits.
+/// </summary>
+static class Program
+{
+    [STAThread]
+    static int Main()
+    {
+        DllSearch.Secure();
+        // Started inside another app's MSIX container: run as a normal app instead.
+        if (PackageContainer.HostPackage() is { } host && PackageContainer.RelaunchOutside(host))
+        {
+            return 0;
+        }
+        var identity = AppIdentity.For(BuildInfo.IsDevelopment).Instance(DevInstance.Name);
+        using var instance = SingleInstance.TryClaim(identity.MutexName);
+        if (instance is null)
+        {
+            DevTrace.Write("another Tack is running; this one leaves");
+            return 0;
+        }
+        var paths = TackPaths.Resolve(Environment.GetEnvironmentVariable, BuildInfo.IsDevelopment);
+        DevTrace.Write($"data in {paths.Roaming} and {paths.Local}");
+
+        // CsWinRT's marshalling, as WinUI's startup set it up: WinRT objects Tack makes and hands Windows (the clipboard's).
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+        new Resident(identity, paths).Start();
+        return MessageLoop.Run();
+    }
+}

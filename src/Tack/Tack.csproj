@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tack.exe, the resident: the services and the composition board on one UI thread, with no
+       UI framework, published with Native AOT. It sleeps in its own message loop until Windows
+       has something for it, and makes the board only when it is revealed. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <RootNamespace>Tack</RootNamespace>
+    <AssemblyName>Tack</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Tack.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- No background GC thread: Tack's heap is small, and an idle process should hold no thread it does not need. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Read from beside the exe: the tray's icon. The board's art comes with Tack.Board. -->
+    <Content Include="Assets\Tack.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
+    <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
+    <ProjectReference Include="..\Tack.Services\Tack.Services.csproj" />
+    <ProjectReference Include="..\Tack.Board\Tack.Board.csproj" />
+    <!-- Built first, not referenced: Settings is a program of its own, which Tack starts. This
+         way `dotnet run` of Tack has a Settings to start from the repository. -->
+    <ProjectReference Include="..\Tack.Settings\Tack.Settings.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <!-- Settings is a program of its own, Tack.Settings.exe, shipped beside Tack.exe: publishing
+       Tack publishes Settings into the same folder, with the same configuration and runtime.
+       Tack itself carries no Windows App SDK; Settings brings the files it needs. -->
+  <Target Name="PublishSettings" AfterTargets="Publish">
+    <MSBuild Projects="..\Tack.Settings\Tack.Settings.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(PublishDir)" />
+  </Target>
+
+</Project>

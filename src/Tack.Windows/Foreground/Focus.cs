@@ -60,6 +60,13 @@ public static unsafe class Focus
         SetNoActivate(hwnd, true);
     }
 
+    /// <summary>
+    /// Lets process <paramref name="pid"/> bring its own window to the front
+    /// next, which Windows allows only if this process may: it is the one the
+    /// person is working with (they just chose from its tray menu, say).
+    /// </summary>
+    public static void LetTakeForeground(uint pid) => PInvoke.AllowSetForegroundWindow(pid);
+
     /// <summary>The process whose window is in front.</summary>
     public static uint? ForegroundProcess() => WindowFacts.ProcessId(PInvoke.GetForegroundWindow());
 

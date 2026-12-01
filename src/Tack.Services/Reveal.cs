@@ -24,7 +24,6 @@ public sealed class Reveal
     readonly IBoardHost _board;
     readonly BoardFeed _feed;
     readonly Action _catchUp;
-    readonly ClickThrough _clickThrough;
     readonly FullScreenCheck _fullScreen;
     EdgePoller? _poller;
 
@@ -32,12 +31,11 @@ public sealed class Reveal
     public Reveal(AppState state, IUiQueue ui, IBoardHost board, BoardFeed feed, Action catchUp)
     {
         (_state, _ui, _board, _feed, _catchUp) = (state, ui, board, feed, catchUp);
-        _clickThrough = new ClickThrough(board.Handle);
         _fullScreen = new FullScreenCheck(state);
-        Focus = new BoardFocus(board.Handle);
+        Focus = new BoardFocus(() => board.KeyboardWindow);
     }
 
-    /// <summary>The keyboard: the board takes it for a shortcut reveal and gives it back on every tuck.</summary>
+    /// <summary>The keyboard: a shortcut reveal or clear takes it; every tuck gives it back.</summary>
     public BoardFocus Focus { get; }
 
     /// <summary>The edge poller, woken on each reveal so it starts following the pointer.</summary>
@@ -148,7 +146,6 @@ public sealed class Reveal
             generation = view.Generation;
         }
         DevTrace.Write($"reveal: {reason}, generation {generation}");
-        _clickThrough.Set(true);
         _poller?.Wake();
         _ui.Post(() =>
         {
@@ -157,7 +154,6 @@ public sealed class Reveal
                 return;
             }
             _board.ShowAt(place);
-            _clickThrough.Apply();
             _feed.RaiseRevealed(reason, motion);
             // After the reveal is told, so prints that aged out meanwhile fall from a board that is down.
             Background.Run("catching up", _catchUp);
@@ -219,6 +215,7 @@ public sealed class Reveal
         }
         if (Monitors.FullScreenAppInFront() && !SnippingTool.InFront())
         {
+            DevTrace.Write("reveal: something is full screen, so Settings does not hold the board");
             lock (_state.Gate)
             {
                 _state.View.SettingsHeld = false;
@@ -227,9 +224,6 @@ public sealed class Reveal
         }
         Show(RevealReason.Settings);
     }
-
-    /// <summary>The edge poller's decision, applied on its own thread (see <see cref="ClickThrough"/>).</summary>
-    public void SetClickThrough(bool ignore) => _clickThrough.Set(ignore);
 
     /// <summary>Down on another monitor than a new print's: the board moves there, as it is.</summary>
     void MoveTo(View view, Placement place)
@@ -241,7 +235,6 @@ public sealed class Reveal
             if (Current(generation))
             {
                 _board.MoveTo(place);
-                _clickThrough.Apply();
             }
         });
     }

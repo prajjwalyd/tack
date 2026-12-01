@@ -1,5 +1,6 @@
 using Tack.Board.Prints;
 using Tack.Board.Row;
+using Tack.Core.Pinboard.Motion;
 using Tack.Core.Pinboard.Words;
 using Tack.Core.Prints;
 using Tack.Core.Threading;
@@ -45,11 +46,24 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
             Updated(print);
             return;
         }
-        var item = Row.Add(print, append: false);
+        // Undo brings a cleared print back: one still falling is gone at once, and it hangs as it did.
+        parts.Leaving.Finish(print.Id);
+        var look = parts.Clearing.Joining(print.Id);
+        var item = Row.Add(print, append: false, look);
         item.Flight = animate ? flight : null;
         var widthBefore = Row.Current.BoardWidth;
         Lay(glide: true);
         parts.Access.RowChanged();
+        if (look is not null)
+        {
+            board.Ui.Post(() =>
+            {
+                if (Row.Find(item.Id) == item)
+                {
+                    parts.Motions.Restore(item);
+                }
+            });
+        }
         if (animate)
         {
             parts.Arrivals.Arrived(item, widthBefore);
@@ -57,7 +71,12 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         }
     }
 
-    public void Removed(string id, Removal how)
+    /// <summary>
+    /// The print left the board as <paramref name="how"/> says; a cleared one
+    /// starts to fall after <paramref name="delayMs"/> (at Slow), and the row
+    /// closes up once the last of a clear has fallen.
+    /// </summary>
+    public void Removed(string id, Removal how, double delayMs = 0)
     {
         var index = Row.Find(id) is { } found ? Row.IndexOf(found) : -1;
         if (Row.Remove(id) is not { } item)
@@ -72,16 +91,21 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         parts.Swings.Stop(item);
         parts.Gusts.Spare(item);
         parts.Motions.Forget(item);
-        parts.Leaving.Leave(item, how);
+        parts.Leaving.Leave(item, how, delayMs);
+        // The broom goes with the last unkept print at once, before the row closes up.
+        board.Frame?.Broom.Show(Row.UnkeptCount);
         if (how == Removal.Fall && board.Revealed)
         {
             parts.Announcer.Say(Labels.Unpinned);
         }
-        if (board.Revealed && !board.Reduced && how == Removal.Fall)
+        if (board.Revealed && !board.Reduced && how is Removal.Fall or Removal.Clear)
         {
-            // Let the print start to go before the row closes the gap.
+            // Let the print start to go before the row closes the gap; a clear's once its last print has fallen.
+            var wait = how == Removal.Clear
+                ? board.Clock.Scaled(delayMs) + LeaveMotions.LongestMs(board.Clock)
+                : board.Clock.Scaled(CloseGapMs);
             board.Timers.Cancel(_gap);
-            _gap = board.Timers.Later(board.Clock.Scaled(CloseGapMs), () => Lay(glide: true));
+            _gap = board.Timers.Later(wait, () => Lay(glide: true));
             return;
         }
         Lay(glide: true);
@@ -96,6 +120,8 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         var old = item.Print;
         var resized = Row.Update(item, print);
         PrintViews.Paint(item, board.Theme(), board.Painting());
+        // A keep changes how many prints the broom would clear.
+        board.Frame?.Broom.Show(Row.UnkeptCount);
         if (resized)
         {
             Lay(glide: true);

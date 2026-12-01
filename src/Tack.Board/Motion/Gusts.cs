@@ -24,6 +24,29 @@ sealed class Gusts(BoardContext board)
     readonly List<(PrintItem Item, Playing Playing, long StartsAt)> _planned = [];
     IUiTimer? _next;
 
+    /// <summary>
+    /// Follows the pointer's hover: a print hovered is spared, the breeze
+    /// blows while the pointer is on the board, and waits while a press is held.
+    /// </summary>
+    public void Follow(Input.HoverLook hover)
+    {
+        hover.Hovering += Spare;
+        hover.Over += over => Toggle(over);
+        hover.HoldingChanged += holding => Toggle(!holding);
+    }
+
+    void Toggle(bool on)
+    {
+        if (on)
+        {
+            Start();
+        }
+        else
+        {
+            Stop();
+        }
+    }
+
     /// <summary>Plans the next breezes from now, if the board is down and full motion is wanted; any earlier plan not yet blown is dropped.</summary>
     public void Start()
     {

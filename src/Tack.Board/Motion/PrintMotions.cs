@@ -119,6 +119,17 @@ sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
         }
     }
 
+    /// <summary>Undo hung the print back: it drops onto its pin with a little spring, the pin following; under reduced motion it is simply there.</summary>
+    public void Restore(PrintItem item)
+    {
+        if (!board.Revealed || board.Reduced || item.Leaving || board.Wake(item) is not { } view)
+        {
+            return;
+        }
+        Play(item, ClearMotions.RestoreDrop(Clock), view.Hang.Drop);
+        Play(item, ClearMotions.RestorePin(Clock), view.Pin.Visual);
+    }
+
     /// <summary>A print left: nothing of it waits to be put at rest.</summary>
     public void Forget(PrintItem item) => _touched.Remove(item);
 

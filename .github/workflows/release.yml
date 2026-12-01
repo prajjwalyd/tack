@@ -91,8 +91,9 @@ jobs:
         shell: pwsh
         run: '"${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer" >> $env:GITHUB_PATH'
 
+      # Publishing Tack publishes Settings (Tack.Settings.exe) into the same folder.
       - name: Publish
-        run: dotnet publish src/Tack.App -c Release -r ${{ matrix.rid }} -o artifacts/${{ matrix.rid }}
+        run: dotnet publish src/Tack -c Release -r ${{ matrix.rid }} -o artifacts/${{ matrix.rid }}
 
       # Inno Setup 6.7.3 from its GitHub release, checked against a pinned SHA-256.
       - name: Install Inno Setup

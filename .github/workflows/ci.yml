@@ -60,8 +60,9 @@ jobs:
         shell: pwsh
         run: '"${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer" >> $env:GITHUB_PATH'
 
+      # Publishing Tack publishes Settings (Tack.Settings.exe) into the same folder.
       - name: Publish
-        run: dotnet publish src/Tack.App -c Release -r ${{ matrix.rid }} -o artifacts/${{ matrix.rid }}
+        run: dotnet publish src/Tack -c Release -r ${{ matrix.rid }} -o artifacts/${{ matrix.rid }}
 
       - name: Size
         shell: pwsh
@@ -69,7 +70,8 @@ jobs:
           $files = Get-ChildItem artifacts/${{ matrix.rid }} -Recurse -File
           $total = ($files | Measure-Object Length -Sum).Sum / 1MB
           $exe = (Get-Item artifacts/${{ matrix.rid }}/Tack.exe).Length / 1MB
-          "${{ matrix.rid }}: {0:N1} MB in {1} files, Tack.exe {2:N1} MB" -f $total, $files.Count, $exe >> $env:GITHUB_STEP_SUMMARY
+          $settings = (Get-Item artifacts/${{ matrix.rid }}/Tack.Settings.exe).Length / 1MB
+          "${{ matrix.rid }}: {0:N1} MB in {1} files, Tack.exe {2:N1} MB, Tack.Settings.exe {3:N1} MB" -f $total, $files.Count, $exe, $settings >> $env:GITHUB_STEP_SUMMARY
 
       # An unsigned installer from the same publish, so a broken installer
       # script shows up the day it breaks. Inno Setup 6.7.3 comes from its
@@ -106,9 +108,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 0.2.0 is the release marked Latest, which 0.2's updater reads;
-        # 0.2.1 is a pre-release that people may have installed by hand.
-        from: ["0.2.0", "0.2.1"]
+        # 0.2.0 is the release 0.2's updater found (marked Latest then);
+        # 0.2.1 is a pre-release that people may have installed by hand;
+        # 0.3.1 is the C# Tack with the XAML board, whose updater moves to this one.
+        from: ["0.2.0", "0.2.1", "0.3.1"]
     defaults:
       run:
         shell: powershell
@@ -135,8 +138,10 @@ jobs:
       - name: Give Tack ${{ matrix.from }} a board and start it
         run: ./scripts/upgrade/Set-OldBoard.ps1 -Snapshot "$env:RUNNER_TEMP/before.json"
 
+      # 0.2's updater quits the moment it has started the installer; 0.3's quits
+      # as Tack does, which the installer waits for and then ends.
       - name: Update as Tack ${{ matrix.from }}'s updater does
-        run: ./scripts/upgrade/Invoke-Update.ps1 -Installer $env:INSTALLER -AsTack02
+        run: ./scripts/upgrade/Invoke-Update.ps1 -Installer $env:INSTALLER -AsTack02:$("${{ matrix.from }}".StartsWith("0.2."))
 
       - name: Check the bridge
         run: ./scripts/upgrade/Test-Installed.ps1 -Snapshot "$env:RUNNER_TEMP/before.json" -Version $env:VERSION

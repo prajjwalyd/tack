@@ -98,6 +98,12 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
         }
     }
 
+    /// <summary>The broom, as a click on it: every unkept print falls and the notice offers Undo.</summary>
+    public void Clear() => app.Clear();
+
+    /// <summary>Undo, as a click on the notice's: the cleared prints hang back.</summary>
+    public void Undo() => HarnessLog.Write(board.Undo() ? "undo pressed" : "undo: none offered");
+
     /// <summary>Every print goes quietly: the empty board's card shows.</summary>
     public void Empty()
     {
