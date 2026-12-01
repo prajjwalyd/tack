@@ -23,7 +23,10 @@ public static class Native {
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
 
-    public static int ScreenWidth() { return GetSystemMetrics(0); }
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
+    /// The primary screen's width in physical px: GetPixel reads physical px, so this process stops being scaled first.
+    public static int ScreenWidth() { SetProcessDPIAware(); return GetSystemMetrics(0); }
 
     public static bool Post(IntPtr h, uint m, IntPtr w) { return PostMessageW(h, m, w, IntPtr.Zero); }
 
