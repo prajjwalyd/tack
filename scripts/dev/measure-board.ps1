@@ -22,7 +22,9 @@ param(
     [int]$ReleasedSeconds = 10,
     [int]$WakeSeconds = 20,
     [int]$WakeAfterSeconds = 5,
-    [switch]$Hover
+    [switch]$Hover,
+    # More of the harness's options, as one string ("--reduced", say).
+    [string]$HarnessArgs = ""
 )
 $ErrorActionPreference = "Stop"
 if (-not ('TackBoardStats' -as [type])) {
@@ -146,7 +148,7 @@ for ($run = 1; $run -le $Runs; $run++) {
     foreach ($count in $Prints) {
         $log = Join-Path ([IO.Path]::GetTempPath()) "tack-measure-board-$([guid]::NewGuid().ToString('N')).log"
         # A long grace, so only this script ends it.
-        $process = Start-Process $Exe -ArgumentList "--prints $count --grace-ms 3600000 --log `"$log`"" -PassThru
+        $process = Start-Process $Exe -ArgumentList "--prints $count --grace-ms 3600000 $HarnessArgs --log `"$log`"" -PassThru
         try {
             WaitFor $log "window: 0x"
             $handle = (Select-String -Path $log -Pattern "window: 0x([0-9a-f]+)").Matches[0].Groups[1].Value

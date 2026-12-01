@@ -23,10 +23,27 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
     IUiTimer? _refresh;
     PrintItem? _captioned;
     PrintItem? _fading;
+    (double X, double Y)? _pointer;
     bool _holding;
 
     /// <summary>Where the pointer last was over the board, logical px; null once it left.</summary>
-    public (double X, double Y)? Pointer { get; set; }
+    public (double X, double Y)? Pointer
+    {
+        get => _pointer;
+        set
+        {
+            var came = value is not null && _pointer is null;
+            var went = value is null && _pointer is not null;
+            _pointer = value;
+            if (came || went)
+            {
+                Over?.Invoke(came);
+            }
+        }
+    }
+
+    /// <summary>The pointer came onto the board (true) or left it.</summary>
+    public event Action<bool>? Over;
 
     /// <summary>The row is scrolling under the pointer: nothing is hovered until it settles.</summary>
     public bool Scrolling { get; set; }

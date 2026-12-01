@@ -134,7 +134,8 @@ public sealed class CompositionBoard : IDisposable
         _parts.Arrivals.Revealed(was);
         _parts.Notice.Revealed(was);
         _parts.Announcer.Revealed();
-        _parts.Gusts.Start();
+        // The breeze is planned once the board is at rest: never on the reveal's own frames.
+        _board.Timers.Later(was ? 0 : _board.Clock.RestMs(_board.Reduced), _parts.Gusts.Start);
     }
 
     /// <summary>The feed's Tucking: the board goes up; it hides once folded, and lets go of everything after the grace period.</summary>
@@ -219,6 +220,17 @@ public sealed class CompositionBoard : IDisposable
         };
         input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
         input.Pointer.Hover.Hovering += _parts.Gusts.Spare;
+        input.Pointer.Hover.Over += over =>
+        {
+            if (over)
+            {
+                _parts.Gusts.Start();
+            }
+            else
+            {
+                _parts.Gusts.Stop();
+            }
+        };
         input.Pointer.Hover.HoldingChanged += holding =>
         {
             if (holding)

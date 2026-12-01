@@ -210,6 +210,7 @@ sealed class BoardLifecycle
         // The compositor's wrappers hold native objects until they are collected; an idle board would keep them for long.
         GC.Collect();
         GC.WaitForPendingFinalizers();
-        GC.Collect();
+        // Aggressive: the heap the board's motions grew is handed back to Windows, not kept for later.
+        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
     }
 }
