@@ -12,14 +12,18 @@ namespace Tack.Board.Input;
 /// scrolls. The hovered print rises over its neighbours, leans toward the
 /// pointer, and shows its age under it, kept fresh while it shows (just after
 /// each minute of its age under an hour, else every five minutes: one
-/// one-shot timer, for the hovered print only). It remembers where the
-/// pointer last was, so a print that comes under a still pointer (a scroll
-/// settling) can be hovered without the pointer moving. UI thread only.
+/// one-shot timer, for the hovered print only). The last caption's picture is
+/// kept beside the new one, so a quick move on never blanks it as it fades.
+/// It remembers where the pointer last was, so a print that comes under a
+/// still pointer (a scroll settling) can be hovered without the pointer
+/// moving. UI thread only.
 /// </summary>
 sealed class HoverLook(BoardSight sight, IUiQueue ui)
 {
     IUiTimer? _refresh;
     PrintItem? _captioned;
+    PrintItem? _fading;
+    bool _holding;
 
     /// <summary>Where the pointer last was over the board, logical px; null once it left.</summary>
     public (double X, double Y)? Pointer { get; set; }
@@ -28,7 +32,24 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
     public bool Scrolling { get; set; }
 
     /// <summary>A press or a button is held: the hover stays where it is.</summary>
-    public bool Holding { get; set; }
+    public bool Holding
+    {
+        get => _holding;
+        set
+        {
+            if (value != _holding)
+            {
+                _holding = value;
+                HoldingChanged?.Invoke(value);
+            }
+        }
+    }
+
+    /// <summary>A press or a button started (true) or stopped being held: the breeze waits for it.</summary>
+    public event Action<bool>? HoldingChanged;
+
+    /// <summary>A print took the hover look: the breeze leaves it alone.</summary>
+    public event Action<PrintItem>? Hovering;
 
     public PrintItem? Hovered => sight.Hovered;
 
@@ -41,14 +62,9 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
         }
         Clear();
         sight.Hovered = item;
-        if (item.View is { } view && sight.Frame is { } frame)
-        {
-            // Over its neighbours, as the XAML board's hovered slot.
-            var track = frame.Scene.Track;
-            track.Children.Remove(view.Slot);
-            track.Children.InsertAtTop(view.Slot);
-            view.SetHover(true);
-        }
+        // Over its neighbours, as the XAML board's hovered slot.
+        item.View?.SetHover(true);
+        Hovering?.Invoke(item);
         Caption(item);
     }
 
@@ -121,6 +137,10 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
         {
             _captioned = null;
         }
+        if (_fading == item)
+        {
+            _fading = null;
+        }
     }
 
     /// <summary>Shows the hovered print's age, and refreshes it when its words next change.</summary>
@@ -132,9 +152,12 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
         }
         if (_captioned != item)
         {
-            // One caption's picture kept at a time: the last one has faded by now, or fades blank.
-            _captioned?.View?.Caption.Release();
-            _captioned = item;
+            // Two captions' pictures are kept: the one fading out on the print just left, and this one.
+            if (_fading != item)
+            {
+                _fading?.View?.Caption.Release();
+            }
+            (_fading, _captioned) = (_captioned, item);
         }
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var line = item.Print.Note?.Link is { } link ? Drawing.Address.WithBreaks(link) : null;

@@ -32,7 +32,7 @@ static unsafe class DragOutData
     static readonly Guid DataObjectHandler = new("B8C0BD9F-ED24-455C-83E6-D5390C4FE8C4");
 
     /// <summary>Drags <paramref name="path"/> (the print's file) out from <paramref name="window"/> until it is dropped or given up; the effect.</summary>
-    public static uint Drag(nint window, string path, Print print, GraphicsDevices? devices)
+    public static uint Drag(nint window, string path, Print print, GraphicsDevices? devices, Decoded? card)
     {
         IShellItem* item = null;
         IDataObject* data = null;
@@ -50,9 +50,13 @@ static unsafe class DragOutData
             {
                 SetText(data, note.Link ?? note.Text);
             }
-            if (print.Thumb is { } thumb && devices is not null)
+            if (card is not null)
             {
-                Picture(data, thumb, devices);
+                Picture(data, card);
+            }
+            else if (print.Thumb is { } thumb && devices is not null)
+            {
+                Thumbnail(data, thumb, devices);
             }
             // A pinned file or folder is the user's own where it is: a drop only ever copies it, never moves it away.
             var allowed = print.IsFile ? DROPEFFECT.DROPEFFECT_COPY : Allowed;
@@ -89,18 +93,34 @@ static unsafe class DragOutData
         }
     }
 
-    /// <summary>The thumbnail under the pointer while it is dragged, held by its centre.</summary>
-    static void Picture(IDataObject* data, Thumb thumb, GraphicsDevices devices)
+    /// <summary>The thumbnail, filling the <see cref="Side"/> px box; a drag without its picture if it cannot be read.</summary>
+    static void Thumbnail(IDataObject* data, Thumb thumb, GraphicsDevices devices)
+    {
+        try
+        {
+            var (w, h) = Fit(thumb);
+            using var picture = Wic.Bytes(devices.Imaging, thumb.Jpeg, w, h);
+            Picture(data, picture);
+        }
+        catch (System.Runtime.InteropServices.COMException e)
+        {
+            DevTrace.Write($"drag: no picture for the drag: {e.Message}");
+        }
+    }
+
+    /// <summary>The thumbnail's size filling the <see cref="Side"/> px box.</summary>
+    static (int W, int H) Fit(Thumb thumb) => thumb.Width >= thumb.Height
+        ? (Side, Math.Max(1, (int)Math.Round(Side * (double)thumb.Height / Math.Max(1, thumb.Width))))
+        : (Math.Max(1, (int)Math.Round(Side * (double)thumb.Width / Math.Max(1, thumb.Height))), Side);
+
+    /// <summary><paramref name="picture"/> under the pointer while it is dragged, held by its centre.</summary>
+    static void Picture(IDataObject* data, Decoded picture)
     {
         IDragSourceHelper* helper = null;
         HBITMAP bitmap = default;
         try
         {
-            var wide = thumb.Width >= thumb.Height;
-            var (w, h) = wide
-                ? (Side, Math.Max(1, (int)Math.Round(Side * (double)thumb.Height / Math.Max(1, thumb.Width))))
-                : (Math.Max(1, (int)Math.Round(Side * (double)thumb.Width / Math.Max(1, thumb.Height))), Side);
-            using var picture = Wic.Bytes(devices.Imaging, thumb.Jpeg, w, h);
+            var (w, h) = (picture.Width, picture.Height);
             bitmap = Bitmap(picture);
             var clsid = PInvoke.CLSID_DragDropHelper;
             var iid = IDragSourceHelper.IID_Guid;

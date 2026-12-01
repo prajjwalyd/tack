@@ -9,9 +9,10 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace Tack.Board.Harness;
 
 /// <summary>
-/// The harness's hidden window and the thread's message loop. It hears two
-/// hotkeys (Ctrl+Alt+Shift+F9 reveals or tucks, Ctrl+Alt+Shift+F8 saves a
-/// picture) and the measuring scripts' messages, posted to the window whose
+/// The harness's hidden window and the thread's message loop. It hears its
+/// hotkeys (Ctrl+Alt+Shift with F9 reveals or tucks, F8 saves a picture, F7
+/// flies a snip in, F6 drops a print, F5 shows a notice, F4 flies a snip in
+/// with the tip) and the scripts' messages, every <see cref="Command"/>, posted to the window whose
 /// handle it logs (or found by its class, <see cref="ClassName"/>).
 /// </summary>
 static unsafe class HarnessWindow
@@ -28,10 +29,30 @@ static unsafe class HarnessWindow
         Picture,
         Quit,
         Toggle,
+        Snip,
+        SnipWithTip,
+        Fall,
+        Quiet,
+        Notice,
+        Keep,
+        Copy,
+        Empty,
+        FilmSnip,
+        FilmTip,
+        FilmNotice,
+        FilmFall,
     }
 
-    const int ToggleKey = 1;
-    const int PictureKey = 2;
+    /// <summary>Each hotkey (with Ctrl+Alt+Shift) and what it does.</summary>
+    static readonly (VIRTUAL_KEY Key, Command Command)[] Keys =
+    [
+        (VIRTUAL_KEY.VK_F9, Command.Toggle),
+        (VIRTUAL_KEY.VK_F8, Command.Picture),
+        (VIRTUAL_KEY.VK_F7, Command.Snip),
+        (VIRTUAL_KEY.VK_F6, Command.Fall),
+        (VIRTUAL_KEY.VK_F5, Command.Notice),
+        (VIRTUAL_KEY.VK_F4, Command.SnipWithTip),
+    ];
 
     static Action<Command>? s_handler;
 
@@ -52,12 +73,15 @@ static unsafe class HarnessWindow
             hwnd = PInvoke.CreateWindowEx(0, name, name, 0, 0, 0, 0, 0, HWND.Null, HMENU.Null, instance, null);
         }
         var mods = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT | HOT_KEY_MODIFIERS.MOD_SHIFT | HOT_KEY_MODIFIERS.MOD_NOREPEAT;
-        if (!PInvoke.RegisterHotKey(hwnd, ToggleKey, mods, (uint)VIRTUAL_KEY.VK_F9) || !PInvoke.RegisterHotKey(hwnd, PictureKey, mods, (uint)VIRTUAL_KEY.VK_F8))
+        for (var i = 0; i < Keys.Length; i++)
         {
-            HarnessLog.Write("hotkeys: Ctrl+Alt+Shift+F9 or F8 is taken; the messages still work");
+            if (!PInvoke.RegisterHotKey(hwnd, i + 1, mods, (uint)Keys[i].Key))
+            {
+                HarnessLog.Write($"hotkeys: Ctrl+Alt+Shift+{Keys[i].Key} is taken; the messages still work");
+            }
         }
         Handle = (nint)hwnd.Value;
-        HarnessLog.Write($"window: 0x{Handle:x}, Ctrl+Alt+Shift+F9 reveals or tucks, F8 saves a picture");
+        HarnessLog.Write($"window: 0x{Handle:x}, Ctrl+Alt+Shift with F9 reveals or tucks, F8 saves a picture, F7 a snip flies in, F6 a print falls, F5 a notice, F4 a snip with the tip");
         MSG message;
         while (PInvoke.GetMessage(&message, HWND.Null, 0, 0) > 0)
         {
@@ -77,10 +101,14 @@ static unsafe class HarnessWindow
         {
             if (message == PInvoke.WM_HOTKEY)
             {
-                s_handler?.Invoke(wParam.Value == ToggleKey ? Command.Toggle : Command.Picture);
+                var key = (int)wParam.Value - 1;
+                if (key >= 0 && key < Keys.Length)
+                {
+                    s_handler?.Invoke(Keys[key].Command);
+                }
                 return default;
             }
-            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.Toggle)
+            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.FilmFall)
             {
                 s_handler?.Invoke((Command)(message - PInvoke.WM_APP));
                 return default;

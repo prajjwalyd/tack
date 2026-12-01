@@ -56,5 +56,25 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
     public PrintItem? ItemOf(BoardHit hit) => hit.OnPrint && hit.Index < Row.Items.Count ? Row.Items[hit.Index] : null;
 
     /// <summary>The print with id <paramref name="id"/>, if it is on the board.</summary>
-    public PrintItem? Find(string id) => Row.Items.FirstOrDefault(item => item.Id == id);
+    public PrintItem? Find(string id) => Row.Find(id);
+
+    /// <summary>The tip slip, while it shows: its close button takes the pointer.</summary>
+    public Feedback.TipSlip? Tip { get; set; }
+
+    /// <summary>Keeps the pointer for a press until released (<paramref name="on"/> false), wherever it goes.</summary>
+    public void Capture(bool on)
+    {
+        if (Frame?.Input is not { } input)
+        {
+            return;
+        }
+        if (on)
+        {
+            input.Capture();
+        }
+        else
+        {
+            input.Release();
+        }
+    }
 }

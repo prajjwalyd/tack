@@ -22,13 +22,22 @@ sealed class BoardPointer : IBoardPointer
     readonly IUiQueue _ui;
     readonly GestureOutcomes _outcomes;
     readonly ButtonPresses _buttons;
+    readonly PrintDragOut _drag;
     IUiTimer? _due;
     PrintItem? _sinking;
 
     public BoardPointer(BoardSight sight, Services.Pinboard.IBoardActions actions, IUiQueue ui, PrintDragOut drag)
     {
-        (_sight, _ui) = (sight, ui);
+        (_sight, _ui, _drag) = (sight, ui, drag);
         Hover = new HoverLook(sight, ui);
+        // Dropped elsewhere, the pointer is off the board: it is heard to have left only now.
+        drag.Ended += () =>
+        {
+            if (_sight.Frame?.Input.HasPointer() == false)
+            {
+                Left();
+            }
+        };
         _outcomes = new GestureOutcomes(sight, actions, drag);
         _buttons = new ButtonPresses(sight, actions);
     }
@@ -79,13 +88,13 @@ sealed class BoardPointer : IBoardPointer
         {
             // A button stays out of the press gestures: it never copies, edits or drags the print.
             _buttons.Press(item, hit.Part);
-            Capture(true);
+            _sight.Capture(true);
             return;
         }
         Run(_machine.Press(item.Id, button, x, y, Now()));
         if (_machine.PressId == item.Id && _machine.Sinking)
         {
-            Capture(true);
+            _sight.Capture(true);
             Hover.Set(item);
         }
         Sync();
@@ -98,7 +107,7 @@ sealed class BoardPointer : IBoardPointer
         if (_buttons.Armed)
         {
             _buttons.Release(hit, button == PointerButton.Left);
-            Capture(false);
+            _sight.Capture(false);
             Hover.Rehover();
             return;
         }
@@ -115,7 +124,7 @@ sealed class BoardPointer : IBoardPointer
             return;
         }
         Run(_machine.Release(button, Now()));
-        Capture(false);
+        _sight.Capture(false);
         Sync();
         if (_sight.Find(id) is { } pressed && _sight.ItemOf(hit) != pressed)
         {
@@ -135,15 +144,28 @@ sealed class BoardPointer : IBoardPointer
         _sight.Scroller.Wheel(turn, _sight.Revealed, _sight.Reduced);
     }
 
-    /// <summary>The pointer is gone, and so is the hover unless a press is held.</summary>
+    /// <summary>
+    /// The pointer is gone. While a print is dragged out its loop holds the
+    /// pointer, so the board says it left only if it is off the board when
+    /// the drag ends, as the XAML board's polling found it.
+    /// </summary>
     public void Left()
+    {
+        Gone();
+        if (!_drag.Active)
+        {
+            PointerLeft?.Invoke();
+        }
+    }
+
+    /// <summary>The app says the pointer left: the hover goes, unless a press is held.</summary>
+    public void Gone()
     {
         Hover.Pointer = null;
         if (_machine.PressId is null && !_buttons.Armed)
         {
             Hover.Clear();
         }
-        PointerLeft?.Invoke();
     }
 
     public void CaptureLost()
@@ -175,7 +197,7 @@ sealed class BoardPointer : IBoardPointer
     {
         Run(_machine.Flush(Now()));
         _buttons.Cancel();
-        Capture(false);
+        _sight.Capture(false);
         Hover.Clear();
         Hover.Pointer = null;
         Hover.Scrolling = false;
@@ -223,7 +245,7 @@ sealed class BoardPointer : IBoardPointer
         Run(_machine.Menu(item.Id, Now()));
         if (_machine.PressId is null)
         {
-            Capture(false);
+            _sight.Capture(false);
         }
         Sync();
     }
@@ -233,7 +255,7 @@ sealed class BoardPointer : IBoardPointer
         if (_machine.Dragged)
         {
             // The drag takes the pointer from here.
-            Capture(false);
+            _sight.Capture(false);
         }
         _outcomes.Run(outcomes);
     }
@@ -264,21 +286,6 @@ sealed class BoardPointer : IBoardPointer
         }
     }
 
-    void Capture(bool on)
-    {
-        if (_sight.Frame?.Input is not { } input)
-        {
-            return;
-        }
-        if (on)
-        {
-            input.Capture();
-        }
-        else
-        {
-            input.Release();
-        }
-    }
 
     static long Now() => Environment.TickCount64;
 }

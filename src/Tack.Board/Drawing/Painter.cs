@@ -147,6 +147,17 @@ sealed unsafe class Painter : IDisposable
         Native.Release(brush);
     }
 
+    /// <summary>Laid-out text as <see cref="Text(IDWriteTextLayout*, float, float, Rgba)"/>, with the run <paramref name="strong"/> covers in its own colour.</summary>
+    public void Text(IDWriteTextLayout* layout, float x, float y, Rgba colour, (uint Start, uint Length, Rgba Colour) strong)
+    {
+        var brush = Solid(strong.Colour);
+        // A brush as the run's drawing effect: Direct2D draws those characters with it.
+        layout->SetDrawingEffect((global::Windows.Win32.System.Com.IUnknown*)brush, new DWRITE_TEXT_RANGE { startPosition = strong.Start, length = strong.Length });
+        Text(layout, x, y, colour);
+        layout->SetDrawingEffect(null, new DWRITE_TEXT_RANGE { startPosition = strong.Start, length = strong.Length });
+        Native.Release(brush);
+    }
+
     /// <summary>A geometry's outline with round ends and joins.</summary>
     public void Stroke(ID2D1Geometry* geometry, ID2D1StrokeStyle* style, float width, Rgba colour)
     {

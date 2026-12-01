@@ -69,6 +69,27 @@ sealed class RowScroller(PrintRow row, MotionClock clock)
         _model.ScrollTo(row.Current.RestScroll(), instant: true);
     });
 
+    /// <summary>
+    /// Brings <paramref name="item"/> into view, gliding there (at once when
+    /// <paramref name="instant"/>): true if the row had to move more than a pixel.
+    /// </summary>
+    public bool Show(Prints.PrintItem item, bool instant)
+    {
+        var index = row.IndexOf(item);
+        if (index < 0 || index >= row.Current.Count)
+        {
+            return false;
+        }
+        var from = _model.Target;
+        var to = row.Current.ScrollToShow(index, from);
+        if (Math.Abs(to - from) <= 1)
+        {
+            return false;
+        }
+        Change(() => _model.ScrollTo(to, instant));
+        return true;
+    }
+
     /// <summary>Stops dead where it shows (the tuck).</summary>
     public void Halt() => Change(_model.Halt);
 

@@ -25,7 +25,8 @@ static unsafe class Wic
 
     /// <summary>
     /// The picture in <paramref name="bytes"/>, scaled to <paramref name="width"/>
-    /// by <paramref name="height"/> pixels (0 keeps its own size). Throws if it cannot be read.
+    /// by <paramref name="height"/> pixels (0 keeps its own size; a height of 0
+    /// alone keeps its shape, and it is then never made larger). Throws if it cannot be read.
     /// </summary>
     public static Decoded Bytes(IWICImagingFactory* wic, byte[] bytes, int width, int height)
     {
@@ -58,6 +59,10 @@ static unsafe class Wic
             var source = (IWICBitmapSource*)frame;
             uint w, h;
             source->GetSize(&w, &h);
+            if (width > 0 && height <= 0)
+            {
+                (width, height) = width >= w ? (0, 0) : (width, Math.Max(1, (int)Math.Round(h * (double)width / w)));
+            }
             if (width > 0 && height > 0 && (width != w || height != h))
             {
                 wic->CreateBitmapScaler(&scaler);
