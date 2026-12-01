@@ -28,4 +28,7 @@ public enum BoardKey
     Escape,
 
     Tab,
+
+    /// <summary>Presses the tip's close button, while it has the focus.</summary>
+    Space,
 }
