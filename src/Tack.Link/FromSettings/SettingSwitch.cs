@@ -1,0 +1,23 @@
+namespace Tack.Link.FromSettings;
+
+/// <summary>The settings that are a plain on or off, as <see cref="SetSwitch"/> names them.</summary>
+public enum SettingSwitch
+{
+    /// <summary>The pin and pop sounds.</summary>
+    Sound,
+
+    /// <summary>Revealing the board at the top edge.</summary>
+    EdgeReveal,
+
+    /// <summary>A Snipping Tool capture flying onto the board.</summary>
+    Flight,
+
+    /// <summary>Looking for a new version once when Tack starts.</summary>
+    UpdatesCheck,
+
+    /// <summary>Serving the board to the person's phone.</summary>
+    Phone,
+
+    /// <summary>Starting Tack with Windows: the Run value, not board.json.</summary>
+    Autostart,
+}

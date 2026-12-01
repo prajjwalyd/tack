@@ -1,8 +1,9 @@
 [Code]
 
-{ Finding, waiting for and ending a running Tack.
+{ Finding, waiting for and ending a running Tack, and its Settings
+  (Tack.Settings.exe, a program of its own).
 
-  Tack is found by the full path of its exe, through WMI, so only the Tack
+  Each is found by the full path of its exe, through WMI, so only the Tack
   being replaced is touched: a development build or another copy elsewhere
   keeps running. Inno's own CloseApplications is off (Tack.iss): it would
   ask the person, and an update must not ask. }
@@ -24,7 +25,7 @@ begin
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
     { WQL compares strings without case: this finds tack.exe and Tack.exe. }
-    Found := Service.ExecQuery('SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = ''tack.exe''');
+    Found := Service.ExecQuery('SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = ''tack.exe'' OR Name = ''tack.settings.exe''');
     for I := 0 to Found.Count - 1 do
     begin
       Process := Found.ItemIndex(I);

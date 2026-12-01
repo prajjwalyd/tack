@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Tack.Core.Phone;
 
 /// <summary>
@@ -19,7 +21,11 @@ public sealed record PhoneState
     /// <summary>Where a phone opens the board, as "http://my-pc.netbird.cloud:7717"; null while not serving.</summary>
     public string? Address { get; init; }
 
-    /// <summary>The address as a QR code, when there is one.</summary>
+    /// <summary>
+    /// The address as a QR code, when there is one. Never sent to Settings:
+    /// it follows from <see cref="Address"/>, and Settings makes its own.
+    /// </summary>
+    [JsonIgnore]
     public QrMatrix? Qr { get; init; }
 
     /// <summary>Why the board could not be served, in words for the person; null when nothing went wrong.</summary>

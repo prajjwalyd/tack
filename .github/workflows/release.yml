@@ -91,6 +91,7 @@ jobs:
         shell: pwsh
         run: '"${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer" >> $env:GITHUB_PATH'
 
+      # Publishing Tack publishes Settings (Tack.Settings.exe) into the same folder.
       - name: Publish
         run: dotnet publish src/Tack.App -c Release -r ${{ matrix.rid }} -o artifacts/${{ matrix.rid }}
 

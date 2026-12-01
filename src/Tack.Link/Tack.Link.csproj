@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Tack and Settings say to each other over their pipe: the messages, their JSON
+       and how a message is framed on the stream. Both programs reference it. No Windows
+       APIs, so it is plain to test. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tack.Link.Tests" />
+  </ItemGroup>
+
+</Project>
