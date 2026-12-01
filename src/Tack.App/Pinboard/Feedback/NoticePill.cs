@@ -12,7 +12,7 @@ namespace Tack.App.Pinboard.Feedback;
 /// is at rest, unless it is older than two seconds by then; the tuck takes a
 /// shown one away at once. UI thread only.
 /// </summary>
-sealed partial class NoticePill(BoardContext board) : BoardPart(board)
+sealed class NoticePill(BoardContext board) : BoardPart(board)
 {
     /// <summary>Reading time for the words on it. Class D.</summary>
     const double ShowMs = 1800;
@@ -45,6 +45,23 @@ sealed partial class NoticePill(BoardContext board) : BoardPart(board)
         }
         _held = null;
         Show($"Cleared {count} {(count == 1 ? "item" : "items")}", undo, dismiss);
+    }
+
+    /// <summary>The pill is up with Undo on it.</summary>
+    public bool OffersUndo => _undo is not null;
+
+    /// <summary>Moves keyboard focus to the pill's Undo button, if Undo is offered.</summary>
+    public bool FocusUndo() => _undo is not null && _look?.FocusUndo() == true;
+
+    /// <summary>Undoes the clear the pill offers; false if it offers none.</summary>
+    public bool TryUndo()
+    {
+        if (_undo is null)
+        {
+            return false;
+        }
+        Undo();
+        return true;
     }
 
     void Dismiss()
@@ -221,7 +238,7 @@ sealed partial class NoticePill(BoardContext board) : BoardPart(board)
         if (_look is null)
         {
             _look = new NoticeLook(Board.Theme, Board.Layers.Overlay);
-            WireKeyboard();
+            UndoKeys.Wire(Board, this, _look);
         }
         return _look;
     }
