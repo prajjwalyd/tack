@@ -72,6 +72,7 @@ sealed class BoardLayout(BoardContext board, BoardLifecycle life, BoardPaint pai
         if (board.Frame is { } frame)
         {
             frame.Hint.Show(board.Row.Items.Count == 0 && !_covered, board.Revealed && life.OnScreen, frame.Keyframer, board.Clock);
+            frame.Broom.Show(board.Row.UnkeptCount);
         }
     }
 }

@@ -30,14 +30,20 @@ sealed class PrintRow(Random random)
     /// <summary>How many prints at the row's start are kept: where a new unkept print goes.</summary>
     public int KeptCount => _items.Count(item => item.Print.Kept);
 
+    /// <summary>How many prints are not kept: what the broom would clear.</summary>
+    public int UnkeptCount => _items.Count - KeptCount;
+
     /// <summary>
     /// A new print's item, with a resting tilt either way and a pin colour
     /// from its id: at the row's end (<paramref name="append"/>, the prints
     /// the app already had), else after the kept prints, as a new print goes.
+    /// A print Undo brings back keeps the tilt and pin colour it had (<paramref name="look"/>).
     /// </summary>
-    public PrintItem Add(Print print, bool append)
+    public PrintItem Add(Print print, bool append, (double Tilt, Core.Pinboard.PinColor Color)? look = null)
     {
-        var item = new PrintItem(print) { Tilt = Tilt.Next(random), PinColor = PinPalette.ColorFor(print.Id) };
+        var item = look is { } had
+            ? new PrintItem(print) { Tilt = had.Tilt, PinColor = had.Color, Settled = true }
+            : new PrintItem(print) { Tilt = Tilt.Next(random), PinColor = PinPalette.ColorFor(print.Id) };
         Measure(item);
         _items.Insert(append ? _items.Count : KeptCount, item);
         return item;

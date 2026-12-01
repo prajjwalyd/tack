@@ -26,6 +26,7 @@ static class BoardFeedLink
         feed.Tucking += () => Safe("tucking", board.Tuck);
         feed.PointerLeft += () => Safe("pointer left", board.PointerGone);
         feed.Notice += text => Safe("notice", () => board.ShowNotice(text));
+        feed.Cleared += (prints, undo, dismiss) => Safe("cleared", () => board.Cleared(prints, undo, dismiss));
         feed.LookChanged += look => Safe("look", () => board.SetLook(look));
     }
 

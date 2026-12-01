@@ -40,6 +40,7 @@ sealed class BoardFrame : IDisposable
     readonly CorkSlide _cork;
     DropCue? _cue;
     Rect? _tip;
+    bool _undoable;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
@@ -56,6 +57,7 @@ sealed class BoardFrame : IDisposable
         _fades = new RailFades(Scene, clock);
         _cork = new CorkSlide(Scene.Cork, Keyframer);
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
+        Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil);
         Place = place;
     }
 
@@ -82,6 +84,36 @@ sealed class BoardFrame : IDisposable
 
     /// <summary>The empty board's card.</summary>
     public HintCard Hint { get; }
+
+    /// <summary>Draws the cards that carry pictures of their own, the hint and the broom, with <paramref name="painting"/>.</summary>
+    public void PaintCards(Prints.Painting? painting)
+    {
+        Hint.Paint(painting);
+        Broom.Paint(painting);
+    }
+
+    /// <summary>The broom in the felt's corner: Clear board.</summary>
+    public Feedback.BroomLook Broom { get; }
+
+    /// <summary>The broom's disc, logical px on the window.</summary>
+    public LogicalRect BroomRect => Feedback.BroomLook.At(Width) is var (x, y)
+        ? new LogicalRect(StageX + x, y - BoardMetrics.TopHidden, BoardHits.ButtonSize, BoardHits.ButtonSize)
+        : default;
+
+    /// <summary>
+    /// The notice offers Undo: the board takes the pointer down past the pill,
+    /// so the pointer can go there without the board tucking, as the XAML
+    /// board's rect grew for it.
+    /// </summary>
+    public bool Undoable
+    {
+        get => _undoable;
+        set
+        {
+            _undoable = value;
+            Input.SetRegion(PointerRect, _tip);
+        }
+    }
 
     /// <summary>Where the tip slip is (physical px relative to the window), while it shows: the board takes the pointer there too.</summary>
     public Rect? Tip
@@ -113,7 +145,9 @@ sealed class BoardFrame : IDisposable
     public double StageX => Math.Round((Place.LogicalWidth - Width) / 2 * Place.Scale) / Place.Scale;
 
     /// <summary>Where the window takes the pointer, physical px relative to it (Core's <see cref="RowLayout.BoardRect"/>).</summary>
-    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Width, Place.Scale);
+    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Width, Place.Scale) is var rect && _undoable
+        ? rect with { H = (int)Math.Ceiling((BoardMetrics.BoardHeight + Feedback.NoticeLook.Reach) * Place.Scale) }
+        : rect;
 
     /// <summary>Makes the frame for a board at <paramref name="place"/>, its window hidden.</summary>
     public static BoardFrame Make(BoardPlace place, MotionClock clock, Input.WindowInput input)
@@ -138,6 +172,7 @@ sealed class BoardFrame : IDisposable
         Views.Place(row, glideMs);
         _cork.Resize(before, Width, glideMs);
         Hint.Fit(Width);
+        Broom.Fit(Width);
         var s = place.Scale;
         var left = Math.Max(0, (int)Math.Floor((StageX - ReachSides) * s));
         var right = Math.Min(place.Size.W, (int)Math.Ceiling((StageX + Width + ReachSides) * s));

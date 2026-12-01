@@ -111,6 +111,9 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>Ends the grace period now, as if it had run out (development tools, and memory pressure later).</summary>
     public void EndGrace() => _life.EndGrace();
 
+    /// <summary>Presses the notice's Undo, as a click on it does; false if none is offered (development tools).</summary>
+    public bool Undo() => _parts.Notice.TryUndo();
+
     /// <summary>Acts as if the GPU device were lost, to try the recovery (development tools).</summary>
     public void LoseDevice() => _life.LoseDevice();
 
@@ -183,6 +186,10 @@ public sealed class CompositionBoard : IDisposable
 
     internal void ShowNotice(string text) => _parts.Notice.Notice(text);
 
+    /// <summary>The feed's Cleared: the prints fall one after another and the notice offers Undo.</summary>
+    internal void Cleared(IReadOnlyList<Core.Prints.Print> prints, Action undo, Action dismiss) =>
+        _parts.Clearing.Clear(prints, undo, dismiss, (id, delay) => _changes.Removed(id, Removal.Clear, delay));
+
     internal void SetLook(BoardLook look)
     {
         _board.Look = look;
@@ -212,7 +219,7 @@ public sealed class CompositionBoard : IDisposable
         _paint.Changed += () =>
         {
             _paint.Paint(_board.Frame, _life.OnScreen);
-            _board.Frame?.Hint.Paint(_paint.Painting());
+            _board.Frame?.PaintCards(_paint.Painting());
         };
         _scroller.Heading += heading => _board.Frame?.Views.Wake(_board.Row, PrintViews.AheadShare, _paint.Theme(), _paint.Painting(), heading);
         _parts.Tip.Moved += () =>
@@ -224,29 +231,8 @@ public sealed class CompositionBoard : IDisposable
             }
         };
         input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
-        input.Pointer.Hover.Hovering += _parts.Gusts.Spare;
-        input.Pointer.Hover.Over += over =>
-        {
-            if (over)
-            {
-                _parts.Gusts.Start();
-            }
-            else
-            {
-                _parts.Gusts.Stop();
-            }
-        };
-        input.Pointer.Hover.HoldingChanged += holding =>
-        {
-            if (holding)
-            {
-                _parts.Gusts.Stop();
-            }
-            else
-            {
-                _parts.Gusts.Start();
-            }
-        };
+        _parts.Gusts.Follow(input.Pointer.Hover);
+        _parts.Clearing.Lay = _layout.Lay;
         input.Said += text =>
         {
             Said?.Invoke(text);
@@ -262,7 +248,7 @@ public sealed class CompositionBoard : IDisposable
             _parts.Access.RowChanged();
         };
         _life.Measured += line => Measured?.Invoke(line);
-        _life.Shown += () => _board.Frame?.Hint.Paint(_paint.Painting());
+        _life.Shown += () => _board.Frame?.PaintCards(_paint.Painting());
         _life.Drawn += Drawn;
         _life.Hidden += Hidden;
         _life.Releasing += () =>
@@ -280,7 +266,7 @@ public sealed class CompositionBoard : IDisposable
         {
             return;
         }
-        frame.Hint.Paint(_paint.Painting());
+        frame.PaintCards(_paint.Painting());
         _timer.Commit(frame.Compositor, "prints");
         _parts.Notice.DevicesReady();
         _parts.Flights.DevicesReady();
