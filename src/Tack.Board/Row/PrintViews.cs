@@ -39,6 +39,9 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         }
     }
 
+    /// <summary>A print got its visuals (the keyboard's ring goes back on, screen readers see it), or lost them.</summary>
+    public event Action<PrintItem, bool>? Changed;
+
     /// <summary><paramref name="item"/>'s visuals, made now if it has none: a print about to be seen wherever the row is.</summary>
     public PrintVisual WakeOne(PrintItem item, BoardTheme theme, Painting? painting)
     {
@@ -56,15 +59,16 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         view.Hidden = item.Hidden;
         Paint(item, theme, painting);
         _stack.Add(view.Slot);
+        Changed?.Invoke(item, true);
         return view;
     }
 
-    /// <summary>Tucked: the visuals of prints out of view go, until the row comes near them again.</summary>
-    public void Rest(PrintRow row)
+    /// <summary>Tucked: the visuals of prints out of view go, until the row comes near them again; the keyboard's (<paramref name="held"/>) stays.</summary>
+    public void Rest(PrintRow row, PrintItem? held)
     {
         _glides.Settle();
         var near = row.Near(0).ToHashSet();
-        foreach (var item in row.Items.Where(item => item.View is not null && !near.Contains(item) && !item.Hidden))
+        foreach (var item in row.Items.Where(item => item.View is not null && !near.Contains(item) && !item.Hidden && item != held))
         {
             Drop(item);
         }
@@ -123,6 +127,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         }
         view.Dispose();
         item.View = null;
+        Changed?.Invoke(item, false);
     }
 
     /// <summary>Every visual goes, with the compositor: the board is released.</summary>
@@ -142,6 +147,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         {
             return;
         }
+        view.Ring.Repaint(theme);
         if (painting is null)
         {
             view.Blank(item.Print, theme);

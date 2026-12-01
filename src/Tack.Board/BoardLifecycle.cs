@@ -42,6 +42,9 @@ sealed class BoardLifecycle
     /// <summary>The frame is about to be let go of.</summary>
     public event Action? Releasing;
 
+    /// <summary>A new frame was made, its window still hidden.</summary>
+    public event Action<BoardFrame>? Made;
+
     /// <summary>A measurement of the devices, for development tools.</summary>
     public event Action<string>? Measured;
 
@@ -130,7 +133,7 @@ sealed class BoardLifecycle
             frame.Hide();
             Hidden?.Invoke();
             _scroller.Rest();
-            frame.Views.Rest(_board.Row);
+            frame.Views.Rest(_board.Row, _board.Held());
         }
         if (effects.HasFlag(LifeEffects.StartGrace))
         {
@@ -142,9 +145,10 @@ sealed class BoardLifecycle
     {
         var place = Place ??= BoardPlace.UnderPointer();
         _paint.Place = place;
-        var frame = BoardFrame.Make(place, _board.Clock, _board.Input.Taker);
+        var frame = BoardFrame.Make(place, _board.Clock, _board.Input.Window);
         _board.Frame = frame;
         _board.Input.Attach(frame);
+        Made?.Invoke(frame);
         frame.Paint(_paint.Theme(), _paint.Look.Frame);
         _board.Row.Layout(place.LogicalWidth);
         _scroller.Attach(frame);
