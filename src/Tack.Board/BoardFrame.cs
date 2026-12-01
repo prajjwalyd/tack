@@ -41,6 +41,7 @@ sealed class BoardFrame : IDisposable
     DropCue? _cue;
     Rect? _tip;
     bool _undoable;
+    double _undoWidth;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
@@ -111,6 +112,8 @@ sealed class BoardFrame : IDisposable
         set
         {
             _undoable = value;
+            // As wide as the board was when Undo was offered: the row closing up must not leave the pointer outside.
+            _undoWidth = value ? Width : 0;
             Input.SetRegion(PointerRect, _tip);
         }
     }
@@ -145,7 +148,7 @@ sealed class BoardFrame : IDisposable
     public double StageX => Math.Round((Place.LogicalWidth - Width) / 2 * Place.Scale) / Place.Scale;
 
     /// <summary>Where the window takes the pointer, physical px relative to it (Core's <see cref="RowLayout.BoardRect"/>).</summary>
-    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Width, Place.Scale) is var rect && _undoable
+    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Math.Max(Width, _undoWidth), Place.Scale) is var rect && _undoable
         ? rect with { H = (int)Math.Ceiling((BoardMetrics.BoardHeight + Feedback.NoticeLook.Reach) * Place.Scale) }
         : rect;
 

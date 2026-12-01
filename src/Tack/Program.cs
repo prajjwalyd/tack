@@ -34,6 +34,8 @@ static class Program
         var paths = TackPaths.Resolve(Environment.GetEnvironmentVariable, BuildInfo.IsDevelopment);
         DevTrace.Write($"data in {paths.Roaming} and {paths.Local}");
 
+        // CsWinRT's marshalling, as WinUI's startup set it up: WinRT objects Tack makes and hands Windows (the clipboard's).
+        WinRT.ComWrappersSupport.InitializeComWrappers();
         new Resident(identity, paths).Start();
         return MessageLoop.Run();
     }
