@@ -26,7 +26,6 @@ namespace Tack.Board.Access;
 sealed unsafe class BoardAccess : IAccessServer
 {
     readonly BoardContext _board;
-    readonly BoardKeyboard _keys;
     readonly AccessEvents _events = new();
     readonly Dictionary<string, AccessElement> _elements = [];
     readonly Dictionary<string, int> _ids = [];
@@ -38,7 +37,7 @@ sealed unsafe class BoardAccess : IAccessServer
 
     public BoardAccess(BoardContext board, BoardKeyboard keys, TipSlip tip, Announcer announcer)
     {
-        (_board, _keys) = (board, keys);
+        _board = board;
         Scene = new AccessScene(board, keys, tip, announcer);
         Actions = new AccessActions(board, keys, Scene);
         keys.Focus.SelectionMoved += SelectionMoved;
