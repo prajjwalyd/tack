@@ -25,6 +25,10 @@ Write-Host 'This Tack:'
 Assert (Test-Path -LiteralPath $appExe) "Tack.exe is in $TackLocal"
 $fileVersion = (Get-Item -LiteralPath $appExe).VersionInfo.FileVersion
 Assert ($fileVersion -like "$($Version.Split('-')[0])*") "Tack.exe is version $Version (file version $fileVersion)"
+$settingsExe = Join-Path $TackLocal 'Tack.Settings.exe'
+Assert (Test-Path -LiteralPath $settingsExe) "Tack.Settings.exe is in $TackLocal"
+$settingsVersion = (Get-Item -LiteralPath $settingsExe).VersionInfo.FileVersion
+Assert ($settingsVersion -eq $fileVersion) "Tack.Settings.exe is the same version ($settingsVersion)"
 Assert (Test-Path -LiteralPath (Join-Path $TackLocal 'unins000.exe')) 'its uninstaller is there'
 Assert (Test-Path -LiteralPath $NewUninstallKey) 'it has its Apps entry'
 $entry = Get-ItemProperty -LiteralPath $NewUninstallKey -ErrorAction SilentlyContinue
