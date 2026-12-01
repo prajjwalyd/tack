@@ -16,6 +16,8 @@ namespace Tack.Board.Harness;
 sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 {
     List<Print> _prints = [];
+    nint _focus;
+    nint? _previous;
 
     /// <summary>The prints as the fake app has them, in row order.</summary>
     public IReadOnlyList<Print> Prints => _prints;
@@ -107,13 +109,41 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 
     public void PinFiles(IReadOnlyList<string> paths) => Log($"pin files: {string.Join(" | ", paths)}");
 
+    /// <summary>
+    /// With <c>--keyboard</c>, the board takes the keyboard as the app gives it:
+    /// its input window is brought to the front, and the window that had the
+    /// keyboard gets it back on the tuck. Without, it is refused, so measuring
+    /// never moves the keyboard.
+    /// </summary>
     public bool TakeFocus()
     {
-        Log("take focus (fake: refused)");
-        return false;
+        var window = KeyboardWindow();
+        if (!TakesKeyboard || window == 0)
+        {
+            Log("take focus (fake: refused)");
+            return false;
+        }
+        _focus = window;
+        _previous = Windows.Foreground.Focus.Take(window);
+        Log($"take focus: {(_previous is null ? "refused by Windows" : "taken")}");
+        return _previous is not null;
     }
 
-    public void ReleaseFocus() => Log("release focus");
+    public void ReleaseFocus()
+    {
+        Log("release focus");
+        if (_focus != 0)
+        {
+            Windows.Foreground.Focus.GiveBack(_focus, _previous is { } p && p != _focus ? p : null);
+            (_focus, _previous) = (0, null);
+        }
+    }
+
+    /// <summary>Whether the board really takes the keyboard (<c>--keyboard</c>).</summary>
+    public bool TakesKeyboard { get; init; }
+
+    /// <summary>The board's window that takes the keyboard, once it is made.</summary>
+    public Func<nint> KeyboardWindow { get; set; } = () => 0;
 
     public void Hide()
     {

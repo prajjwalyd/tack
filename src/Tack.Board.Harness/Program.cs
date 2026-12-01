@@ -21,25 +21,34 @@ static class Program
     /// <summary>After a reveal, until the swing has settled and a picture is taken, as the XAML board's shot waits.</summary>
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(1500);
 
+    /// <summary>Why the board comes down: the hotkey, so it takes the keyboard, unless <c>--tray</c>.</summary>
+    static RevealReason s_reason = RevealReason.Hotkey;
+
     [STAThread]
     static int Main(string[] args)
     {
         var options = HarnessOptions.Parse(args);
         HarnessLog.To(options.Log);
+        if (options.Uia is [var pid, _, ..] uia)
+        {
+            return Uia.UiaCommands.Run(uint.Parse(pid, System.Globalization.CultureInfo.InvariantCulture), uia[1..]);
+        }
         if (options.MakeHome is { } home)
         {
             SyntheticHome.WriteAsync(home, options.Prints, options.Felt, options.Frame, options.Paper).GetAwaiter().GetResult();
             HarnessLog.Write($"home: {options.Prints} prints in {home}");
             return 0;
         }
+        s_reason = options.Tray ? RevealReason.Tray : RevealReason.Hotkey;
         var (prints, settings) = Load(options);
         HarnessLog.Write($"ready: {prints.Count} prints, idle");
         var ui = new SystemUiQueue();
         var feed = new BoardFeed(ui);
         var look = Look(settings, options);
-        var actions = new FakeActions(feed, look);
+        var actions = new FakeActions(feed, look) { TakesKeyboard = options.Keyboard };
         actions.Use(prints);
         using var board = new CompositionBoard(ui, actions, feed, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
+        actions.KeyboardWindow = () => board.KeyboardWindow;
         var scenes = new HarnessScenes(board, actions, look, ui);
         board.Measured += line => HarnessLog.Write(line);
         board.PointerLeft += () =>
@@ -55,7 +64,7 @@ static class Program
         {
             ui.Post(() =>
             {
-                scenes.Reveal(RevealReason.Hotkey);
+                scenes.Reveal(s_reason);
                 shot?.Start();
             });
         }
@@ -94,7 +103,7 @@ static class Program
         switch (command)
         {
             case HarnessWindow.Command.Reveal:
-                scenes.Reveal(RevealReason.Hotkey);
+                scenes.Reveal(s_reason);
                 break;
             case HarnessWindow.Command.Tuck:
                 scenes.Tuck();
@@ -103,7 +112,7 @@ static class Program
                 scenes.Tuck();
                 break;
             case HarnessWindow.Command.Toggle:
-                scenes.Reveal(RevealReason.Hotkey);
+                scenes.Reveal(s_reason);
                 break;
             case HarnessWindow.Command.Snip or HarnessWindow.Command.SnipWithTip:
                 _ = scenes.SnipAsync(tip: command == HarnessWindow.Command.SnipWithTip);
