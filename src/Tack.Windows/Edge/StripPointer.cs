@@ -78,7 +78,7 @@ internal sealed unsafe class StripPointer(Action<EdgeEvent> emit)
     }
 
     /// <summary>The pointer is on the strip. Both are read in the thread's own coordinates, so they agree whatever its DPI awareness.</summary>
-    static bool IsInside(HWND strip)
+    public static bool IsInside(HWND strip)
     {
         RECT rect;
         System.Drawing.Point point;

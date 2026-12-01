@@ -19,10 +19,9 @@ namespace Tack.Windows.Edge;
 /// <item>tucked, the pointer at the edge, until it leaves or the board comes down:
 /// 40, fewer than that while the reveal dwell is about to end;</item>
 /// <item>tucked, something carried to the edge: 1 or 2, until its dwell ends;</item>
-/// <item>tucked just now under the pointer at the edge: 10, until it leaves;</item>
 /// <item>shown: 40;</item>
-/// <item>tucked, the strips could not be made: 10;</item>
-/// <item>the pointer unreadable (a UAC prompt): 1 for three seconds, then 0.1.</item>
+/// <item>tucked, the strips' thread could not start: 10;</item>
+/// <item>shown, the pointer unreadable (a UAC prompt): 1 for three seconds, then 0.1.</item>
 /// </list>
 /// Every event is raised on the poller's own thread, outside
 /// the lock. Click-through is flipped from there on purpose: a drag out blocks

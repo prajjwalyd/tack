@@ -107,16 +107,13 @@ internal sealed class EdgeWatch
     /// When a strip-woken poller must look again, or null to be told. At the
     /// edge it looks every <see cref="EdgeTiming.Poll"/>, and at the end of the
     /// dwell, to the millisecond. A board just tucked under the pointer (not
-    /// <paramref name="armed"/>) looks slowly for it to leave, as no strip may
-    /// have seen it come; a full-screen app is asked about every so often.
+    /// <paramref name="armed"/>) waits for it to leave: a strip made under the
+    /// pointer counts it as arrived, and says when it goes. A full-screen app is
+    /// asked about every so often.
     /// </summary>
     public TimeSpan? NextLook(TimeSpan now, TimeSpan dwell, bool armed, bool fullScreen)
     {
-        if (!armed)
-        {
-            return EdgeTiming.PollSlow;
-        }
-        if (!Arrived && DragSince is null)
+        if (!armed || (!Arrived && DragSince is null))
         {
             return null;
         }
