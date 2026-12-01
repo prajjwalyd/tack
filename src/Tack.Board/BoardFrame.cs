@@ -37,7 +37,9 @@ sealed class BoardFrame : IDisposable
 
     readonly DesktopWindowTarget _target;
     readonly RailFades _fades;
+    readonly CorkSlide _cork;
     DropCue? _cue;
+    Rect? _tip;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.IBoardPointer pointer)
     {
@@ -52,6 +54,8 @@ sealed class BoardFrame : IDisposable
         Kit = new Prints.MotionKit(Keyframer, clock);
         Views = new PrintViews(Scene, Compositor, Kit);
         _fades = new RailFades(Scene, clock);
+        _cork = new CorkSlide(Scene.Cork, Keyframer);
+        Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
         Place = place;
     }
 
@@ -75,6 +79,20 @@ sealed class BoardFrame : IDisposable
     public Hinge Hinge { get; }
 
     public PrintViews Views { get; }
+
+    /// <summary>The empty board's card.</summary>
+    public HintCard Hint { get; }
+
+    /// <summary>Where the tip slip is (physical px relative to the window), while it shows: the board takes the pointer there too.</summary>
+    public Rect? Tip
+    {
+        get => _tip;
+        set
+        {
+            _tip = value;
+            Input.SetRegion(PointerRect, value);
+        }
+    }
 
     /// <summary>Where the window is, or last was.</summary>
     public BoardPlace Place { get; private set; }
@@ -104,20 +122,27 @@ sealed class BoardFrame : IDisposable
         return new BoardFrame(place, clock, pointer);
     }
 
-    /// <summary>Lays the frame out for <paramref name="row"/> at <paramref name="place"/>: sizes, the regions and the clip. The scroller places the track and the fades.</summary>
-    public void Layout(PrintRow row, BoardPlace place)
+    /// <summary>
+    /// Lays the frame out for <paramref name="row"/> at <paramref name="place"/>:
+    /// sizes, the regions and the clip, the prints gliding and the cork sliding
+    /// over <paramref name="glideMs"/> (null: at once). The scroller places the track and the fades.
+    /// </summary>
+    public void Layout(PrintRow row, BoardPlace place, double? glideMs)
     {
         Place = place;
         var layout = row.Current;
+        var before = Width;
         Width = layout.BoardWidth;
         Scene.Layout(place.LogicalWidth, Width, place.Scale);
         Hinge.Aim(Width);
-        Views.Place(row);
+        Views.Place(row, glideMs);
+        _cork.Resize(before, Width, glideMs);
+        Hint.Fit(Width);
         var s = place.Scale;
         var left = Math.Max(0, (int)Math.Floor((StageX - ReachSides) * s));
         var right = Math.Min(place.Size.W, (int)Math.Ceiling((StageX + Width + ReachSides) * s));
         Window.SetRegion(new Rect(left, 0, right - left, (int)Math.Ceiling(ReachDown * s)));
-        Input.SetRegion(PointerRect);
+        Input.SetRegion(PointerRect, _tip);
     }
 
     /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see.</summary>
@@ -145,12 +170,15 @@ sealed class BoardFrame : IDisposable
         Window.Hide();
         Keyframer.CancelAll();
         _cue?.Settle();
+        _cork.Settle();
+        Hint.Settle(Keyframer);
         Hinge.Flatten();
     }
 
     public void Dispose()
     {
         Keyframer.CancelAll();
+        Hint.Dispose();
         _target.Root = null;
         _target.Dispose();
         Input.Dispose();

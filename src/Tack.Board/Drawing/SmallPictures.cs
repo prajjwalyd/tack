@@ -27,9 +27,16 @@ sealed class SmallPictures(CompositionGraphicsDevice graphics, GraphicsDevices d
     /// dark, red under the pointer for unpin, brass and filled for a kept
     /// print's Keep. High contrast draws it as a system button.
     /// </summary>
-    public CompositionDrawingSurface Button(bool unpin, bool over, bool kept, BoardTheme theme, double scale)
+    public CompositionDrawingSurface Button(bool unpin, bool over, bool kept, BoardTheme theme, double scale) =>
+        Disc(unpin ? Icon.Cross : Icon.Keep, danger: unpin, over, kept, theme, scale);
+
+    /// <summary>The tip slip's close button: a print button's disc with a cross that never turns red.</summary>
+    public CompositionDrawingSurface Close(bool over, BoardTheme theme, double scale) =>
+        Disc(Icon.Cross, danger: false, over, kept: false, theme, scale);
+
+    CompositionDrawingSurface Disc(Icon icon, bool danger, bool over, bool kept, BoardTheme theme, double scale)
     {
-        var key = $"button {unpin} {over} {kept} {Look(theme)} {scale}";
+        var key = $"button {(icon == Icon.Cross ? "cross" : "keep")} {danger} {over} {kept} {Look(theme)} {scale}";
         return Shared(key, ButtonSize, ButtonSize, scale, painter =>
         {
             var disc = new RectF(0, 0, ButtonSize, ButtonSize);
@@ -45,9 +52,9 @@ sealed class SmallPictures(CompositionGraphicsDevice graphics, GraphicsDevices d
             {
                 var fill = over ? new Rgba(255, 255, 255, 0.88) : theme.IsDark ? new Rgba(250, 248, 244, 0.58) : new Rgba(255, 255, 255, 0.66);
                 painter.Fill(disc, round, fill);
-                ink = kept ? new Rgba(0x8a, 0x64, 0x20, 1) : unpin && over ? new Rgba(0xa8, 0x36, 0x2a, 1) : new Rgba(0x2b, 0x26, 0x20, 1);
+                ink = kept ? new Rgba(0x8a, 0x64, 0x20, 1) : danger && over ? new Rgba(0xa8, 0x36, 0x2a, 1) : new Rgba(0x2b, 0x26, 0x20, 1);
             }
-            IconDrawer.Draw(painter, unpin ? Icon.Cross : Icon.Keep, 0, 0, ink, fill: kept && !unpin);
+            IconDrawer.Draw(painter, icon, 0, 0, ink, fill: kept && !danger);
         });
     }
 

@@ -1,43 +1,44 @@
 using Tack.Core.Geometry;
 using Tack.Core.Prints;
-using Tack.Core.Settings;
-using Tack.Core.Threading;
 using Tack.Services.Pinboard;
 
 namespace Tack.Board.Harness;
 
 /// <summary>
 /// The app as the harness plays it: every action the board asks for is
-/// logged, and only what the board must see happen is done, in memory, as
-/// the app's feed would say it: a copy stamps the check (the clipboard is
-/// never touched), Keep and unpin change the synthetic row, and a drag out
-/// carries a throwaway copy of the print in the harness's own temp folder.
-/// Nothing is opened, edited, pinned or recycled. UI thread only.
+/// logged, and only what the board must see happen is done, in memory, and
+/// said through the board's own <see cref="BoardFeed"/> as the app says it:
+/// a copy stamps the check (the clipboard is never touched), Keep and unpin
+/// change the synthetic row, and a drag out carries a throwaway copy of the
+/// print in the harness's own temp folder. Nothing is opened, edited, pinned
+/// or recycled. UI thread only.
 /// </summary>
-sealed class FakeActions(IUiQueue ui) : IBoardActions
+sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 {
     List<Print> _prints = [];
 
-    /// <summary>The board it plays the app for; set once the board is made.</summary>
-    public CompositionBoard? Board { get; set; }
+    /// <summary>The prints as the fake app has them, in row order.</summary>
+    public IReadOnlyList<Print> Prints => _prints;
 
-    /// <summary>The row as the fake app has it; the board is given it whenever it changes.</summary>
-    public void Use(IReadOnlyList<Print> prints)
+    public BoardFeed Feed => feed;
+
+    /// <summary>The prints the board is first given.</summary>
+    public void Use(IReadOnlyList<Print> prints) => _prints = [.. prints];
+
+    public BoardSnapshot Ready()
     {
-        _prints = [.. prints];
-        Board?.SetPrints(_prints);
+        Log($"ready: {_prints.Count} prints");
+        return new(_prints, look);
     }
-
-    public BoardSnapshot Ready() => new(_prints, BoardLook.Of(new TackSettings()));
 
     public void SetBoardRect(Rect? rect) => Log($"board rect {rect}");
 
-    public void SetTip(Rect? rect) => Log($"tip {rect}");
+    public void SetTip(Rect? rect) => Log($"tip {(rect is { } r ? $"{r} (the app holds the board down)" : "closed")}");
 
     public Task CopyAsync(string id)
     {
         Log($"copy {Name(id)} (fake: the clipboard is not touched)");
-        ui.Post(() => Board?.Copied(id));
+        feed.RaisePrintCopied(id);
         return Task.CompletedTask;
     }
 
@@ -52,22 +53,26 @@ sealed class FakeActions(IUiQueue ui) : IBoardActions
             Log($"drag out {id}: gone");
             return Task.FromResult<string?>(null);
         }
-        var path = Throwaway(print);
+        var path = Throwaway.Copy(print);
         Log($"drag out {Name(id)} as {path}");
-        ui.Post(() => Board?.DragStarted(id));
+        feed.RaisePrintDragging(id);
         return Task.FromResult<string?>(path);
     }
 
     public void DragOutEnded(string id, string? path)
     {
         Log($"drag out ended {Name(id)} ({path ?? "never started"})");
-        ui.Post(() => Board?.DragEnded(id));
+        feed.RaisePrintDragEnded(id);
     }
 
-    public void Discard(string id)
+    public void Discard(string id) => Remove(id, Removal.Fall);
+
+    /// <summary>Takes the print off the row, as the app does when it is unpinned (a fall) or its file went (quietly).</summary>
+    public void Remove(string id, Removal how)
     {
-        Log($"unpin {Name(id)}");
-        Use([.. _prints.Where(print => print.Id != id)]);
+        Log($"unpin {Name(id)} ({how})");
+        _prints = [.. _prints.Where(print => print.Id != id)];
+        feed.RaisePrintRemoved(id, how);
     }
 
     public void SetKept(string id, bool kept)
@@ -76,12 +81,27 @@ sealed class FakeActions(IUiQueue ui) : IBoardActions
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var changed = _prints.Select(print => print.Id == id ? print with { KeptAt = kept ? now : null } : print).ToList();
         // Kept prints first, in the order they were kept; the rest as they were.
-        Use([.. changed.Where(print => print.Kept).OrderBy(print => print.KeptAt), .. changed.Where(print => !print.Kept)]);
+        _prints = [.. changed.Where(print => print.Kept).OrderBy(print => print.KeptAt), .. changed.Where(print => !print.Kept)];
+        if (Find(id) is { } print)
+        {
+            feed.RaisePrintUpdated(print);
+        }
+        feed.RaiseOrderChanged([.. _prints.Select(print => print.Id)]);
+    }
+
+    /// <summary>A new print, first among the unkept ones, as the app pins one.</summary>
+    public void Add(Print print, Flight? flight)
+    {
+        var kept = _prints.Count(p => p.Kept);
+        _prints.Insert(kept, print);
+        Log($"pinned {Name(print.Id)}{(flight is null ? "" : ", flying in")}");
+        feed.RaisePrintAdded(print, true, flight);
+        feed.RaiseOrderChanged([.. _prints.Select(p => p.Id)]);
     }
 
     public void ShowMenu(string id, (int X, int Y)? at) => Log($"menu {Name(id)} at {(at is { } point ? point.ToString() : "the pointer")}");
 
-    public void PinText(string text) => Log($"pin text ({text.Length} chars): {Short(text)}");
+    public void PinText(string text) => Log($"pin text ({text.Length} chars): {Throwaway.Short(text)}");
 
     public void PinImage(string name, byte[] bytes) => Log($"pin image {name} ({bytes.Length} bytes)");
 
@@ -98,33 +118,12 @@ sealed class FakeActions(IUiQueue ui) : IBoardActions
     public void Hide()
     {
         Log("hide");
-        Board?.Tuck();
+        feed.RaiseTucking();
     }
 
     Print? Find(string id) => _prints.FirstOrDefault(print => print.Id == id);
 
     string Name(string id) => Find(id) is { } print ? $"{id[..Math.Min(8, id.Length)]} ({print.Kind}{(print.Kept ? ", kept" : "")})" : id;
-
-    /// <summary>A copy of the print to drag: its thumbnail, or a note's text, in the harness's own temp folder.</summary>
-    static string Throwaway(Print print)
-    {
-        var folder = Path.Combine(Path.GetTempPath(), "tack-board-harness-drags");
-        Directory.CreateDirectory(folder);
-        if (print.Note is { } note)
-        {
-            var text = Path.Combine(folder, $"{FileName(print.Id)}.txt");
-            File.WriteAllText(text, note.Link ?? note.Text);
-            return text;
-        }
-        var picture = Path.Combine(folder, $"{FileName(print.Id)}.jpg");
-        File.WriteAllBytes(picture, print.Thumb?.Jpeg ?? []);
-        return picture;
-    }
-
-    /// <summary>An id as a file name: its first characters that a name may hold.</summary>
-    static string FileName(string id) => new([.. id.Where(char.IsLetterOrDigit).Take(12)]);
-
-    static string Short(string text) => text.Length <= 60 ? text.ReplaceLineEndings(" ") : text[..60].ReplaceLineEndings(" ") + "...";
 
     static void Log(string line) => HarnessLog.Write($"action: {line}");
 }

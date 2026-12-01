@@ -1,14 +1,10 @@
-using System.Runtime.InteropServices;
-using Tack.Board.Devices;
 using Tack.Board.Hosting;
 using Tack.Board.Input;
 using Tack.Board.Row;
-using Tack.Board.Theme;
-using Tack.Core.Diagnostics;
 using Tack.Core.Geometry;
 using Tack.Core.Pinboard.Life;
 using Tack.Core.Pinboard.Motion;
-using Tack.Core.Prints;
+using Tack.Core.Reveal;
 using Tack.Core.Threading;
 using Tack.Services.Pinboard;
 
@@ -18,41 +14,49 @@ namespace Tack.Board;
 /// The board drawn with the OS's compositor, no XAML: it costs nothing until
 /// it is revealed, comes down frame first while a worker makes its devices,
 /// draws its prints when they are ready, folds up on a tuck, stays warm for
-/// the grace period and then lets go of everything (<see cref="BoardLife"/>
-/// decides; this class does what it says). It takes the pointer, the wheel
-/// and drops, and acts through <see cref="IBoardActions"/>; flights and the
-/// notice come later. UI thread only.
+/// the grace period and then lets go of everything (<see cref="BoardLifecycle"/>).
+/// It takes the pointer, the wheel and drops, and acts through
+/// <see cref="IBoardActions"/>; it hears the app through <see cref="BoardFeed"/>
+/// as the XAML board's controller does, and moves and answers as it does
+/// (<see cref="BoardParts"/>). The window is shown at a place by
+/// <see cref="Reveal"/>, as the app's host shows the XAML board's. UI thread only.
 /// </summary>
 public sealed class CompositionBoard : IDisposable
 {
-    readonly IUiQueue _ui;
     readonly BoardOptions _options;
-    readonly BoardLife _life = new();
-    readonly MotionClock _clock = new();
-    readonly PrintRow _row = new(Random.Shared);
-    readonly IUiTimer _grace;
-    readonly RevealTimer _timer = new();
-    readonly RowScroller _scroller;
-    readonly BoardInput _input;
-    bool _revealed;
+    readonly BoardContext _board;
+    readonly BoardParts _parts;
+    readonly BoardChanges _changes;
+    readonly BoardLifecycle _life;
     readonly BoardPaint _paint;
-    BoardPlace? _place;
-    BoardFrame? _frame;
+    readonly RowScroller _scroller;
+    readonly BoardLayout _layout;
+    readonly RevealTimer _timer = new();
+    bool _synced;
+    bool _told;
 
-    public CompositionBoard(IUiQueue ui, IBoardActions actions, BoardOptions? options = null)
+    public CompositionBoard(IUiQueue ui, IBoardActions actions, BoardFeed feed, BoardOptions? options = null)
     {
-        (_ui, _options) = (ui, options ?? new BoardOptions());
-        _paint = new BoardPaint(ui, _options, _row);
-        _paint.Changed += Paint;
-        _scroller = new RowScroller(_row, _clock);
-        _input = new BoardInput(_row, _scroller, actions, ui);
-        _input.Sight.Painting = Painting;
-        _input.Sight.Theme = () => _paint.Current;
-        _input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
-        _input.Said += text => Said?.Invoke(text);
-        _scroller.Heading += heading => _frame?.Views.Wake(_row, PrintViews.AheadShare, Theme(), Painting(), heading);
-        _grace = ui.CreateTimer(_options.Grace ?? BoardLife.Grace, () => Do(_life.GraceOver()));
-        _timer.Measured += line => Measured?.Invoke(line);
+        _options = options ?? new BoardOptions();
+        var row = new PrintRow(Random.Shared);
+        var clock = new MotionClock();
+        _scroller = new RowScroller(row, clock);
+        var input = new BoardInput(row, _scroller, actions, ui);
+        _board = new BoardContext(ui, actions, row, clock, input);
+        _paint = new BoardPaint(ui, _options, row);
+        _board.Theme = _paint.Theme;
+        _board.Painting = _paint.Painting;
+        _board.ReducedNow = () => _options.Reduced ?? !(_paint.Current?.AnimationsEnabled ?? true);
+        input.Sight.Painting = _paint.Painting;
+        input.Sight.Theme = () => _paint.Current;
+        _parts = new BoardParts(_board, ids => _changes!.ApplyOrder(ids));
+        _life = new BoardLifecycle(_board, _paint, _scroller, _options);
+        _layout = new BoardLayout(_board, _life, _paint, _scroller);
+        _life.Lay = _layout.Lay;
+        _changes = new BoardChanges(_board, _parts, _layout.Lay);
+        _parts.Arrivals.ShowPrint = item => _scroller.Show(item, instant: !_board.Revealed);
+        BoardFeedLink.Listen(feed, this);
+        Wire(input);
     }
 
     /// <summary>A measurement of a reveal ("commit kind=cold ms=12.3"), for development tools.</summary>
@@ -61,239 +65,232 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>The pointer left the board (and its lift margin): what the XAML board's click-through said.</summary>
     public event Action? PointerLeft;
 
-    /// <summary>A short message from the board itself, for under it ("Can't pin that image").</summary>
+    /// <summary>A short message from the board itself ("Can't pin that image"); it shows under the board too.</summary>
     public event Action<string>? Said;
+
+    /// <summary>Words for screen readers, said politely: the seam the board's screen-reader provider will speak from.</summary>
+    public event Action<string>? Announced
+    {
+        add => _parts.Announcer.Spoken += value;
+        remove => _parts.Announcer.Spoken -= value;
+    }
 
     public LifeState State => _life.State;
 
     /// <summary>The board's window while it is made, else 0.</summary>
-    public nint Window => _frame?.Window.Handle ?? 0;
+    public nint Window => _board.Frame?.Window.Handle ?? 0;
 
     /// <summary>The board on screen while its window shows, physical px.</summary>
-    public Rect? BoardOnScreen => _life.OnScreen ? _frame?.BoardOnScreen : null;
+    public Rect? BoardOnScreen => _life.OnScreen ? _board.Frame?.BoardOnScreen : null;
 
-    bool Reduced => _options.Reduced ?? !(_paint.Current?.AnimationsEnabled ?? true);
+    /// <summary>The words on the notice now, or null when it is not up.</summary>
+    public string? Notice => _parts.Notice.Showing;
 
-    /// <summary>The app's prints, in row order.</summary>
-    public void SetPrints(IReadOnlyList<Print> prints)
-    {
-        var gone = _row.Set(prints);
-        _input.Removed(gone);
-        foreach (var item in gone)
-        {
-            _frame?.Views.Drop(item);
-        }
-        if (_frame is { } frame && _place is { } place)
-        {
-            Lay(frame, place, glide: _revealed && !Reduced);
-            Paint();
-        }
-    }
-
-    public void SetAppearance(BoardAppearance look)
-    {
-        _clock.SetScale(look.MotionScale);
-        _paint.Appear(look, _frame);
-    }
-
-    /// <summary>The board comes down at <paramref name="place"/>.</summary>
+    /// <summary>The board comes down at <paramref name="place"/>: the window is shown and the board swings down. The app's feed says the rest.</summary>
     public void Reveal(BoardPlace place)
     {
-        _place = _paint.Place = place;
-        _revealed = true;
-        _input.Revealed(true);
-        if (_paint.Graphics is { Lost: true })
+        Sync();
+        _life.Place = _paint.Place = place;
+        if (!_board.Revealed)
         {
-            Do(_life.DeviceLost());
+            _board.Revealed = true;
+            _board.Input.Revealed(true);
         }
         _timer.Start(_life.State);
-        Do(_life.Reveal());
-        if (_frame is { } frame)
+        _life.Reveal();
+        if (_board.Frame is { } frame)
         {
             _timer.Mark("sync");
             _timer.Commit(frame.Compositor, "commit");
         }
     }
 
-    /// <summary>The board goes up; it hides once folded, and lets go of everything after the grace period.</summary>
-    public void Tuck()
-    {
-        _revealed = false;
-        _input.Revealed(false);
-        Do(_life.Tuck());
-    }
-
-    /// <summary>The app put a print on the clipboard (the feed's PrintCopied): its check stamps on.</summary>
-    public void Copied(string id) => _input.Copied(id);
-
-    /// <summary>A print's file is being dragged out (the feed's PrintDragging): it peels off the board.</summary>
-    public void DragStarted(string id) => _input.DragStarted(id);
-
-    /// <summary>The drag is over (the feed's PrintDragEnded).</summary>
-    public void DragEnded(string id) => _input.DragEnded(id);
-
     /// <summary>Ends the grace period now, as if it had run out (development tools, and memory pressure later).</summary>
-    public void EndGrace() => Do(_life.GraceOver());
+    public void EndGrace() => _life.EndGrace();
 
     /// <summary>Acts as if the GPU device were lost, to try the recovery (development tools).</summary>
-    public void LoseDevice() => Do(_life.DeviceLost());
+    public void LoseDevice() => _life.LoseDevice();
 
     public void Dispose()
     {
-        _grace.Stop();
-        ReleaseAll();
-        _input.Dispose();
+        _life.Dispose();
+        _board.Input.Dispose();
     }
 
-    void Do(LifeEffects effects)
+    /// <summary>The feed's Revealed: the board is down (shown here first if the host has not), with the speed as it is now.</summary>
+    internal void Revealed(RevealReason reason, double motionScale)
     {
-        if (effects.HasFlag(LifeEffects.Release))
+        _board.Clock.SetScale(motionScale);
+        if (!_board.Revealed)
         {
-            ReleaseAll();
+            Reveal(_life.Place ?? BoardPlace.UnderPointer());
         }
-        if (effects.HasFlag(LifeEffects.StopGrace))
+        var was = _told;
+        _told = true;
+        if (!was)
         {
-            _grace.Stop();
+            _parts.Motions.GlintAll();
         }
-        if (effects.HasFlag(LifeEffects.MakeFrame))
-        {
-            MakeFrame();
-        }
-        if (effects.HasFlag(LifeEffects.MakeDevices))
-        {
-            StartDevices();
-        }
-        if (_frame is not { } frame)
+        _parts.Arrivals.Revealed(was);
+        _parts.Notice.Revealed(was);
+        _parts.Announcer.Revealed();
+        // The breeze is planned once the board is at rest: never on the reveal's own frames.
+        _board.Timers.Later(was ? 0 : _board.Clock.RestMs(_board.Reduced), _parts.Gusts.Start);
+    }
+
+    /// <summary>The feed's Tucking: the board goes up; it hides once folded, and lets go of everything after the grace period.</summary>
+    internal void Tuck()
+    {
+        if (!_board.Revealed)
         {
             return;
         }
-        frame.Kit.Revealed = _revealed;
-        frame.Kit.Reduced = Reduced;
-        if (effects.HasFlag(LifeEffects.Show) && _place is { } place)
+        _board.Revealed = _told = false;
+        _board.Input.Revealed(false);
+        _parts.Order.Flush();
+        _changes.Tucking();
+        _parts.Arrivals.Tucking();
+        _parts.Flights.AbortAll();
+        _parts.Tip.Drop();
+        _parts.Notice.Tucking();
+        _parts.Announcer.Tucking();
+        _parts.Gusts.Stop();
+        _board.Timers.CancelAll();
+        _life.Tuck();
+    }
+
+    internal BoardChanges Changes => _changes;
+
+    internal void DragStarted(string id)
+    {
+        _board.Input.DragStarted(id);
+        _parts.Gusts.Stop();
+    }
+
+    internal void DragEnded(string id)
+    {
+        _board.Input.DragEnded(id);
+        _parts.Gusts.Start();
+    }
+
+    /// <summary>The feed's PointerLeft: the app saw the pointer go; the hover goes too, unless a press is held.</summary>
+    internal void PointerGone() => _board.Input.Pointer.Gone();
+
+    internal void ShowNotice(string text) => _parts.Notice.Notice(text);
+
+    internal void SetLook(BoardLook look)
+    {
+        _board.Look = look;
+        _board.Clock.SetScale(look.MotionScale);
+        _paint.Appear(look, _board.Frame);
+        if (!look.Sound)
         {
-            Lay(frame, place, glide: false);
-            frame.Views.Wake(_row, PrintViews.AheadShare, Theme(), Painting());
-            frame.Show(place, Reduced);
+            _parts.Sounds.Stop();
         }
-        if (effects.HasFlag(LifeEffects.Place))
+    }
+
+    /// <summary>The first reveal: the prints the app already has, in row order, and the look.</summary>
+    void Sync()
+    {
+        if (_synced)
         {
-            frame.Hinge.Down();
+            return;
         }
-        if (effects.HasFlag(LifeEffects.Open))
+        _synced = true;
+        var snapshot = _board.Actions.Ready();
+        SetLook(snapshot.Look);
+        _changes.Synced(snapshot.Prints);
+    }
+
+    void Wire(BoardInput input)
+    {
+        _paint.Changed += () =>
         {
-            frame.Hinge.Open(_clock, Reduced);
-            // The board swings into the light: every kept pin glints.
-            foreach (var item in _row.Items)
+            _paint.Paint(_board.Frame, _life.OnScreen);
+            _board.Frame?.Hint.Paint(_paint.Painting());
+        };
+        _scroller.Heading += heading => _board.Frame?.Views.Wake(_board.Row, PrintViews.AheadShare, _paint.Theme(), _paint.Painting(), heading);
+        _parts.Tip.Moved += () =>
+        {
+            input.Sight.Tip = _parts.Tip.Area is null ? null : _parts.Tip;
+            if (_board.Frame is { } frame)
             {
-                item.View?.Glint();
+                frame.Tip = _parts.Tip.Area;
             }
-        }
-        if (effects.HasFlag(LifeEffects.DrawPrints))
+        };
+        input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
+        input.Pointer.Hover.Hovering += _parts.Gusts.Spare;
+        input.Pointer.Hover.Over += over =>
         {
-            Draw();
-        }
-        if (effects.HasFlag(LifeEffects.Fold))
+            if (over)
+            {
+                _parts.Gusts.Start();
+            }
+            else
+            {
+                _parts.Gusts.Stop();
+            }
+        };
+        input.Pointer.Hover.HoldingChanged += holding =>
         {
-            frame.Hinge.Close(_clock, Reduced, () => Do(_life.Folded()));
-        }
-        if (effects.HasFlag(LifeEffects.Hide))
+            if (holding)
+            {
+                _parts.Gusts.Stop();
+            }
+            else
+            {
+                _parts.Gusts.Start();
+            }
+        };
+        input.Said += text =>
         {
-            frame.Hide();
-            _scroller.Rest();
-            frame.Views.Rest(_row);
-        }
-        if (effects.HasFlag(LifeEffects.StartGrace))
+            Said?.Invoke(text);
+            _parts.Notice.Notice(text);
+        };
+        input.Covered += Covered;
+        _life.Measured += line => Measured?.Invoke(line);
+        _life.Shown += () => _board.Frame?.Hint.Paint(_paint.Painting());
+        _life.Drawn += Drawn;
+        _life.Hidden += Hidden;
+        _life.Releasing += () =>
         {
-            _grace.Start();
-        }
+            _parts.Leaving.ForgetAll();
+            _parts.Notice.Release();
+            _parts.Tip.Drop();
+        };
+        _timer.Measured += line => Measured?.Invoke(line);
     }
 
-    BoardTheme Theme() => _paint.Theme();
-
-    void MakeFrame()
+    void Drawn()
     {
-        var place = _place ?? BoardPlace.UnderPointer();
-        _place = _paint.Place = place;
-        var frame = BoardFrame.Make(place, _clock, _input.Pointer);
-        _frame = frame;
-        _input.Attach(frame);
-        frame.Paint(Theme(), _paint.Look.Frame);
-        _row.Layout(place.LogicalWidth);
-        _scroller.Attach(frame);
-        _scroller.Rest();
-    }
-
-    void StartDevices()
-    {
-        var order = DeviceOrder.For(_row, _frame, Theme(), _place ?? BoardPlace.UnderPointer());
-        DeviceWorker.Start(_life.Generation, order, _ui, DevicesDone);
-    }
-
-    void DevicesDone(int generation, DeviceKit? kit, Exception? failure)
-    {
-        if (kit is null)
-        {
-            Do(_life.DevicesFailed(generation));
-            return;
-        }
-        var effects = _life.DevicesReady(generation);
-        if (effects.HasFlag(LifeEffects.DropDevices) || _frame is not { } frame)
-        {
-            kit.Dispose();
-            return;
-        }
-        _paint.Graphics = new BoardGraphics(frame.Compositor, kit);
-        Measured?.Invoke($"devices worker_ms={kit.Ms.Devices:F1} decode_ms={kit.Ms.Decode:F1}");
-        Do(effects);
-    }
-
-    /// <summary>The devices are ready: the wool, the grain, and every print near the view drawn.</summary>
-    void Draw()
-    {
-        if (_frame is not { } frame || _paint.Graphics is not { } graphics)
+        if (_board.Frame is not { } frame)
         {
             return;
         }
-        try
-        {
-            frame.Scene.Chrome.SetArt(graphics.Art);
-            Paint();
-            graphics.Settle();
-            _timer.Commit(frame.Compositor, "prints");
-        }
-        catch (COMException e) when (DeviceLoss.Is(e))
-        {
-            DevTrace.Write($"board: the device was lost while drawing: {e.Message}");
-            Do(_life.DeviceLost());
-        }
+        frame.Hint.Paint(_paint.Painting());
+        _timer.Commit(frame.Compositor, "prints");
+        _parts.Notice.DevicesReady();
+        _parts.Flights.DevicesReady();
     }
 
-    void Paint() => _paint.Paint(_frame, _life.OnScreen);
-
-    /// <summary>Lays the row and the frame out, lets the scroller follow (<paramref name="glide"/> back from past a shorter row's end), and tells the app where the board takes the pointer.</summary>
-    void Lay(BoardFrame frame, BoardPlace place, bool glide)
+    /// <summary>The board has folded up and hidden: every motion stops and every layer is put back at rest.</summary>
+    void Hidden()
     {
-        _row.Layout(place.LogicalWidth);
-        frame.Layout(_row, place);
-        _scroller.Relayout(glide);
-        _input.Laid(frame);
+        _parts.Swings.Clear();
+        _parts.Leaving.ForgetAll();
+        _parts.Lift.Settle();
+        _parts.Motions.Rest();
+        _parts.Sounds.Stop();
     }
 
-    Prints.Painting? Painting() => _paint.Painting();
-
-    void ReleaseAll()
+    void Covered(bool on, bool dropped)
     {
-        _input.Detach();
-        _scroller.Attach(null);
-        _frame?.Keyframer.CancelAll();
-        PrintViews.Forget(_row);
-        _paint.Graphics?.Dispose();
-        _paint.Graphics = null;
-        _frame?.Dispose();
-        _frame = null;
-        // The compositor's wrappers hold native objects until they are collected; an idle board would keep them for long.
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
+        if (on || !dropped)
+        {
+            _layout.Covered = on;
+            return;
+        }
+        // The empty board's card comes back if nothing arrived after all.
+        _board.Timers.Later(MotionClock.Fixed(1000, "after a drop that pinned nothing"), () => _layout.Covered = false);
     }
 }

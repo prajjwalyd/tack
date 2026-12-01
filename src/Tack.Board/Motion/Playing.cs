@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Windows.UI.Composition;
 
 namespace Tack.Board.Motion;
@@ -10,12 +11,20 @@ namespace Tack.Board.Motion;
 sealed class Playing
 {
     readonly Keyframer _owner;
+    bool _over;
 
     internal Playing(Keyframer owner, Visual visual, List<string> properties) =>
         (_owner, Visual, Properties) = (owner, visual, properties);
 
-    /// <summary>Ran to its end, or was cancelled or taken over.</summary>
-    public bool Over { get; private set; }
+    /// <summary>Ran to its end, or was cancelled or taken over; a fired motion is over by the clock.</summary>
+    public bool Over
+    {
+        get => _over || (EndsAt != 0 && Stopwatch.GetTimestamp() >= EndsAt);
+        private set => _over = value;
+    }
+
+    /// <summary>A fired motion's end on the monotonic clock (<see cref="Keyframer.Fire"/>); 0 for one whose end is heard.</summary>
+    internal long EndsAt { get; set; }
 
     public bool Cancelled { get; private set; }
 
@@ -55,6 +64,13 @@ sealed class Playing
             (Cancelled, Over) = (true, true);
             _owner.Forget(this);
         }
+    }
+
+    /// <summary>A fired motion's time is up: it no longer owns its properties.</summary>
+    internal void Expire()
+    {
+        _over = true;
+        _owner.Forget(this);
     }
 
     /// <summary>The batch completed: true if it ran to its end, false if it had been cancelled.</summary>

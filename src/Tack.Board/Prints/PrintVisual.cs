@@ -1,7 +1,6 @@
 using System.Numerics;
-using Tack.Board.Devices;
 using Tack.Board.Drawing;
-using Tack.Board.Interop;
+using Tack.Board.Row;
 using Tack.Board.Theme;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
@@ -15,10 +14,11 @@ namespace Tack.Board.Prints;
 /// <summary>
 /// One print's visuals, as the XAML board's print view, outermost first:
 /// <list type="bullet">
-/// <item>Slot: placed in the row; holds the card, the pin and the caption.</item>
+/// <item>Slot: placed in the row (gliding there on its translation); holds the hang, the pin and the caption.</item>
+/// <item>The hang (<see cref="HangLayers"/>): Drop, Swing and the gusts, for the print motions.</item>
 /// <item>Card: the resting tilt, hover lift and lean, press and peel, about the pin's centre (50%, 7 px).</item>
 /// <item>Peel: everything on the card, turned in depth as a drag peels it up: the lift shade, the rest shadow, the paper, the sheen, the curl, the copied badge and the Keep and unpin buttons.</item>
-/// <item>Pin: centred at (50%, 7 px), with the brass head and its glint.</item>
+/// <item>Pin: centred at (50%, 7 px), with the brass head and its glint; it never swings.</item>
 /// <item>Caption: the age under the print.</item>
 /// </list>
 /// Until the devices are ready the paper is a blank card in the paper's
@@ -29,22 +29,28 @@ sealed unsafe class PrintVisual : IDisposable
 {
     readonly NineGridShadow _shadow;
     readonly NineGridShadow _lift;
-    readonly SpriteVisual _paper;
     readonly CompositionColorBrush _blank;
     readonly CompositionSurfaceBrush _face;
     readonly PrintLooks _looks;
     readonly MotionKit _kit;
+    readonly TrackStack _stack;
     CompositionDrawingSurface? _surface;
+    Painting? _painting;
     Kind _kind;
     double _w;
     double _h;
+    bool _arriving;
+    bool _moving;
+    bool _leaving;
 
-    public PrintVisual(Compositor compositor, MotionKit kit)
+    public PrintVisual(Compositor compositor, MotionKit kit, TrackStack stack)
     {
-        _kit = kit;
+        (_kit, _stack) = (kit, stack);
         Slot = compositor.CreateContainerVisual();
+        Motion.Keyframer.EnableTranslation(Slot);
         Card = compositor.CreateContainerVisual();
         Motion.Keyframer.EnableTranslation(Card);
+        Hang = new HangLayers(compositor, Slot, Card);
         Peel = new PeelLayer(compositor);
         Shade = compositor.CreateContainerVisual();
         Motion.Keyframer.EnableTranslation(Shade);
@@ -54,20 +60,19 @@ sealed unsafe class PrintVisual : IDisposable
         _blank = compositor.CreateColorBrush();
         _face = compositor.CreateSurfaceBrush();
         _face.Stretch = CompositionStretch.Fill;
-        _paper = compositor.CreateSpriteVisual();
-        _paper.Brush = _blank;
+        Paper = compositor.CreateSpriteVisual();
+        Paper.Brush = _blank;
         Sheen = new SheenLayer(compositor);
         Badge = new BadgeSprite(compositor);
         Keep = new ButtonSprite(compositor, unpin: false);
         Unpin = new ButtonSprite(compositor, unpin: true);
         Pin = new PinVisual(compositor);
         Caption = new CaptionSprite(compositor);
-        foreach (var piece in new Visual[] { Shade, _shadow.Visual, _paper, Sheen.Box, Peel.Curl, Badge.Visual, Keep.Visual, Unpin.Visual })
+        foreach (var piece in new Visual[] { Shade, _shadow.Visual, Paper, Sheen.Box, Peel.Curl, Badge.Visual, Keep.Visual, Unpin.Visual })
         {
             Peel.Visual.Children.InsertAtTop(piece);
         }
         Card.Children.InsertAtTop(Peel.Visual);
-        Slot.Children.InsertAtTop(Card);
         Slot.Children.InsertAtTop(Pin.Visual);
         Slot.Children.InsertAtTop(Caption.Visual);
         _looks = new PrintLooks(this, kit);
@@ -77,12 +82,18 @@ sealed unsafe class PrintVisual : IDisposable
     /// <summary>The print's place in the row; it goes on the row's track.</summary>
     public ContainerVisual Slot { get; }
 
+    /// <summary>The layers the print motions move: drop, swing and the breeze.</summary>
+    public HangLayers Hang { get; }
+
     public ContainerVisual Card { get; }
 
     public PeelLayer Peel { get; }
 
     /// <summary>The hover lift's shadow, faded in on hover; scales about its middle.</summary>
     public ContainerVisual Shade { get; }
+
+    /// <summary>The paper with the print's face on it: a refreshed picture or note flashes in on it.</summary>
+    public SpriteVisual Paper { get; }
 
     public SheenLayer Sheen { get; }
 
@@ -104,6 +115,18 @@ sealed unsafe class PrintVisual : IDisposable
 
     public bool Kept { get; private set; }
 
+    /// <summary>Pinning on: over hovered prints, under leaving ones.</summary>
+    public bool Arriving { get => _arriving; set => Restack(_arriving = value); }
+
+    /// <summary>Lifted while the row reorders: under a hovered print.</summary>
+    public bool Moving { get => _moving; set => Restack(_moving = value); }
+
+    /// <summary>On its way off the board: over everything.</summary>
+    public bool Leaving { get => _leaving; set => Restack(_leaving = value); }
+
+    /// <summary>Out of sight, still in its place, until its pin-on or flight shows it.</summary>
+    public bool Hidden { get => !Slot.IsVisible; set => Slot.IsVisible = !value; }
+
     /// <summary>The Keep and unpin buttons show, and take the pointer.</summary>
     public bool ButtonsShown => _looks.ButtonsShown;
 
@@ -115,7 +138,8 @@ sealed unsafe class PrintVisual : IDisposable
     {
         (_w, _h) = (w, h);
         var size = new Vector2((float)w, (float)h);
-        Slot.Size = Card.Size = Shade.Size = _paper.Size = size;
+        Slot.Size = Card.Size = Shade.Size = Paper.Size = size;
+        Hang.Resize(w, h);
         Card.CenterPoint = new Vector3((float)(w / 2), (float)BoardMetrics.PinY, 0);
         Shade.CenterPoint = new Vector3((float)(w / 2), (float)(h / 2), 0);
         Peel.Resize(w, h);
@@ -156,8 +180,15 @@ sealed unsafe class PrintVisual : IDisposable
         }
     }
 
+    /// <summary>The pin in a new colour (a clash with a neighbour moved it).</summary>
+    public void SetPinColor(PinColor color) => Pin.Show(color, _painting);
+
     /// <summary>The hover look: lifted, buttons and caption shown; un-hovering lets go of the lean.</summary>
-    public void SetHover(bool on) => Set(() => Hovered = on);
+    public void SetHover(bool on)
+    {
+        Set(() => Hovered = on);
+        Restack(on);
+    }
 
     /// <summary>A press is held on it: it sinks as the hold builds.</summary>
     public void SetPressing(bool on) => Set(() => Pressing = on);
@@ -192,9 +223,10 @@ sealed unsafe class PrintVisual : IDisposable
     public void Blank(Print print, BoardTheme theme)
     {
         _kind = print.Kind;
+        _painting = null;
         _blank.Color = (theme.IsHighContrast ? theme.Canvas : (print.IsNote ? theme.Note.Paper : theme.Paper).At(1)).ToColor();
-        _paper.Brush = _blank;
-        _paper.Size = new Vector2((float)_w, (float)_h);
+        Paper.Brush = _blank;
+        Paper.Size = new Vector2((float)_w, (float)_h);
         _shadow.Show(null, null, 1);
         _lift.Show(null, null, 1);
         Pin.Show(PinColor.Terracotta, null);
@@ -209,6 +241,7 @@ sealed unsafe class PrintVisual : IDisposable
     /// <summary>Draws the print's face, its shadows, its buttons and badge, and its pin in <paramref name="color"/>.</summary>
     public void Draw(Print print, PinColor color, Painting painting)
     {
+        _painting = painting;
         if (print.Kind != _kind)
         {
             _kind = print.Kind;
@@ -221,9 +254,9 @@ sealed unsafe class PrintVisual : IDisposable
         ReleaseSurface();
         _surface = surface;
         _face.Surface = surface;
-        _paper.Brush = _face;
+        Paper.Brush = _face;
         // The surface's whole pixels, so the face is never stretched by a fraction.
-        _paper.Size = new Vector2((float)(pixels.W / scale), (float)(pixels.H / scale));
+        Paper.Size = new Vector2((float)(pixels.W / scale), (float)(pixels.H / scale));
         var contrast = painting.Theme.IsHighContrast;
         var art = contrast ? null : print.IsNote ? ShadowArt.Note : ShadowArt.Rest;
         _shadow.Show(art, art is null ? null : painting.Themed(art.Name), painting.ArtScale);
@@ -238,6 +271,7 @@ sealed unsafe class PrintVisual : IDisposable
     {
         ReleaseSurface();
         Caption.Dispose();
+        _stack.Remove(Slot);
         Slot.Dispose();
     }
 
@@ -246,6 +280,8 @@ sealed unsafe class PrintVisual : IDisposable
         change();
         _looks.Apply();
     }
+
+    void Restack(bool _) => _stack.Set(Slot, SlotRank.Of(_leaving, _arriving, Hovered, _moving));
 
     void ReleaseSurface()
     {

@@ -30,8 +30,8 @@ sealed class PinVisual
     /// <summary>The glint rests this far left of the brass, and sweeps to as far right of it.</summary>
     public const double GlintTravel = 0.75 * GlintSize;
 
-    /// <summary>The contact shadow's opacity at rest.</summary>
-    const float ShadowOpacity = 0.9f;
+    /// <summary>The contact shadow's opacity at rest; the pin-on's dimple ends there.</summary>
+    public const float ShadowOpacity = 0.9f;
 
     readonly CompositionSurfaceBrush _shadow;
     readonly CompositionSurfaceBrush _head;
@@ -41,12 +41,17 @@ sealed class PinVisual
     {
         Visual = compositor.CreateContainerVisual();
         Visual.Size = new Vector2(Pin);
+        // The pin-on drives it in and the fall pops it out: it moves, turns and scales about its own centre.
+        Visual.CenterPoint = new Vector3(Pin / 2, Pin / 2, 0);
+        Motion.Keyframer.EnableTranslation(Visual);
         Body = compositor.CreateContainerVisual();
         Body.Size = new Vector2(Pin);
         Body.CenterPoint = new Vector3(Pin / 2, Pin / 2, 0);
         Visual.Children.InsertAtTop(Body);
         _shadow = Piece(compositor, Body, out var shadow);
         shadow.Opacity = ShadowOpacity;
+        shadow.CenterPoint = new Vector3(CellX, CellY, 0);
+        Shadow = shadow;
         _head = Piece(compositor, Body, out _);
         Brass = compositor.CreateContainerVisual();
         Brass.Size = new Vector2(Pin);
@@ -67,6 +72,9 @@ sealed class PinVisual
 
     /// <summary>The glint's band inside the brass head, clipped to it.</summary>
     public SpriteVisual Glint { get; }
+
+    /// <summary>The contact shadow where the pin meets the paper, at <see cref="ShadowOpacity"/> at rest; it spreads as the pin goes in.</summary>
+    public SpriteVisual Shadow { get; }
 
     /// <summary>Draws the pin in <paramref name="color"/> from <paramref name="painting"/>'s art, or nothing without it.</summary>
     public void Show(PinColor color, Painting? painting)

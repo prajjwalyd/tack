@@ -1,7 +1,9 @@
 using Tack.Board.Hosting;
 using Tack.Board.Row;
 using Tack.Board.Theme;
+using Tack.Core.Settings;
 using Tack.Core.Threading;
+using Tack.Services.Pinboard;
 
 namespace Tack.Board;
 
@@ -19,7 +21,7 @@ sealed class BoardPaint(IUiQueue ui, BoardOptions options, PrintRow row)
     public event Action? Changed;
 
     /// <summary>The user's look as last set.</summary>
-    public BoardAppearance Look { get; private set; } = BoardAppearance.Default;
+    public BoardLook Look { get; private set; } = BoardLook.Of(new TackSettings());
 
     /// <summary>What the board draws with, once its devices are ready.</summary>
     public BoardGraphics? Graphics { get; set; }
@@ -46,7 +48,7 @@ sealed class BoardPaint(IUiQueue ui, BoardOptions options, PrintRow row)
         Graphics is { } graphics && Place is { } place ? graphics.Painting(Theme(), place.Scale) : null;
 
     /// <summary>Takes the user's look: a new felt or paper paints everything again (through <see cref="Changed"/>), a new frame only the frame.</summary>
-    public void Appear(BoardAppearance look, BoardFrame? frame)
+    public void Appear(BoardLook look, BoardFrame? frame)
     {
         var frameChanged = look.Frame != Look.Frame;
         Look = look;
