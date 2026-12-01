@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Checks that this Tack is installed where 0.2 was, with nothing of 0.2 left
+Checks that this Tack is installed where 0.2 or 0.3 was, with nothing of either left
 behind and every bit of the person's data as it was in the snapshot.
 
 .DESCRIPTION
@@ -38,7 +38,8 @@ Assert ($entry.UninstallString -match '/SILENT /ASK$') "uninstalling from Apps a
 $tack = Get-TackHost
 Assert ($tack -and (Test-SamePath $tack.Path $appExe)) "Tack is running from $appExe"
 
-Write-Host 'Nothing of 0.2 left:'
+Write-Host 'Nothing of 0.2 or 0.3 left:'
+Assert (-not (Test-Path -LiteralPath (Join-Path $TackLocal 'Tack.pri'))) "0.3's Tack.pri is gone"
 Assert (-not (Test-Path -LiteralPath $OldUninstallKey)) "0.2's Apps entry is gone"
 Assert (-not (Test-Path -LiteralPath 'HKCU:\Software\tack\Tack')) "0.2's key HKCU\Software\tack\Tack is gone"
 Assert (-not (Test-Path -LiteralPath (Join-Path $TackLocal 'uninstall.exe'))) "0.2's uninstall.exe is gone"
