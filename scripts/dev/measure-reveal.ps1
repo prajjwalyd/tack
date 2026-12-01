@@ -65,23 +65,33 @@ function Measure-Build([string] $exe, [int] $count) {
             $hwnd = [TackReveal.Native]::WindowOf($process.Id, 'TackHost')
         }
         if ($hwnd -eq [IntPtr]::Zero) { throw "$exe never made its host window" }
-        $toggle = { [TackReveal.Native]::Probe($hwnd, 0x0312, [IntPtr]1, $probe.X, $probe.Y, 3000) }
+        $id = $process.Id
+        # The toggle shortcut's message; the board's own windows say whether it is down. A click
+        # elsewhere tucks the board (as it should): a run that loses its board says so.
+        $shown = { [TackReveal.Native]::BoardShown($id) }
+        $tuck = {
+            if (& $shown) { [void][TackReveal.Native]::Post($hwnd, 0x0312, [IntPtr]1) }
+            $until = [Diagnostics.Stopwatch]::StartNew()
+            while ((& $shown) -and $until.ElapsedMilliseconds -lt 5000) { Start-Sleep -Milliseconds 50 }
+        }
+        $reveal = { & $tuck; Start-Sleep -Milliseconds 500; [TackReveal.Native]::Probe($hwnd, 0x0312, [IntPtr]1, $probe.X, $probe.Y, 3000) }
         Start-Sleep $SettleSeconds
-        $row.TuckedMB = [TackReveal.Native]::PrivateWs($process.Id)
-        $wake = [TackReveal.Native]::WakeUps($process.Id, $IdleSeconds * 1000)
-        $row.TuckedWake = $wake[0]; $row.TuckedWakeThreads = $wake[1]
-        $row.ColdMs = & $toggle
+        $row.TuckedMB = [TackReveal.Native]::PrivateWs($id)
+        $wake = [TackReveal.Native]::WakeUps($id, $IdleSeconds * 1000)
+        $row.TuckedWake = $wake[0]; $row.TuckedWakeThreads = $wake[1]; $row.TuckedWakeMost = $wake[2]
+        $row.ColdMs = & $reveal
         Start-Sleep 6
-        $row.ShownMB = [TackReveal.Native]::PrivateWs($process.Id)
-        $wake = [TackReveal.Native]::WakeUps($process.Id, $IdleSeconds * 1000)
-        $row.ShownWake = $wake[0]; $row.ShownWakeThreads = $wake[1]
-        [void][TackReveal.Native]::Post($hwnd, 0x0312, [IntPtr]1)
+        $row.ShownMB = [TackReveal.Native]::PrivateWs($id)
+        $wake = [TackReveal.Native]::WakeUps($id, $IdleSeconds * 1000)
+        $row.ShownWake = $wake[0]; $row.ShownWakeThreads = $wake[1]; $row.ShownWakeMost = $wake[2]
+        $row.ShownHeld = [bool](& $shown)
+        & $tuck
         Start-Sleep 2
-        $row.WarmMs = & $toggle
+        $row.WarmMs = & $reveal
         Start-Sleep 3
-        [void][TackReveal.Native]::Post($hwnd, 0x0312, [IntPtr]1)
-        Start-Sleep -Milliseconds ($GraceMs + 10000 + 500)
-        $row.ReleasedMB = [TackReveal.Native]::PrivateWs($process.Id)
+        & $tuck
+        Start-Sleep -Milliseconds ($GraceMs + 10000)
+        $row.ReleasedMB = [TackReveal.Native]::PrivateWs($id)
         $row.Threads = [TackReveal.Native]::ThreadCount($process.Id)
         $settings = Join-Path (Split-Path $exe) 'Tack.Settings.exe'
         $row.SettingsMs = if (Test-Path -LiteralPath $settings) { [TackReveal.Native]::StartToVisible($settings, 20000) } else { $null }
@@ -123,7 +133,7 @@ function Median([double[]] $xs) {
 $rows | Group-Object Build, Prints | ForEach-Object {
     $g = $_.Group
     $m = [ordered]@{ Build = $g[0].Build; Prints = $g[0].Prints }
-    foreach ($field in 'TuckedMB', 'ShownMB', 'ReleasedMB', 'TuckedWake', 'TuckedWakeThreads', 'ShownWake', 'ShownWakeThreads', 'ColdMs', 'WarmMs', 'SettingsMs', 'Threads') {
+    foreach ($field in 'TuckedMB', 'ShownMB', 'ReleasedMB', 'TuckedWake', 'TuckedWakeThreads', 'TuckedWakeMost', 'ShownWake', 'ShownWakeThreads', 'ShownWakeMost', 'ColdMs', 'WarmMs', 'SettingsMs', 'Threads') {
         $values = @($g | ForEach-Object { $_.$field } | Where-Object { $null -ne $_ -and "$_" -ne '' } | ForEach-Object { [double]$_ })
         $m[$field] = if ($values.Count) { "{0:0.#} [{1:0.#}-{2:0.#}]" -f (Median $values), ($values | Measure-Object -Minimum).Minimum, ($values | Measure-Object -Maximum).Maximum } else { '-' }
     }

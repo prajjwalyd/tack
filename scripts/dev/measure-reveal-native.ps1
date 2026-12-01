@@ -112,17 +112,29 @@ public static class Native {
         } finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    /// Context switches over ms, summed over the threads alive at both ends, and how many of them switched at all.
+    /// Context switches over ms, summed over the threads alive at both ends, how many of them switched at all, and the most one thread switched.
     public static long[] WakeUps(int pid, int ms) {
         var before = Switches(pid);
         System.Threading.Thread.Sleep(ms);
         var after = Switches(pid);
-        long total = 0, woke = 0;
+        long total = 0, woke = 0, most = 0;
         foreach (var t in after) {
             long was;
-            if (before.TryGetValue(t.Key, out was) && t.Value > was) { total += t.Value - was; woke++; }
+            if (before.TryGetValue(t.Key, out was) && t.Value > was) { total += t.Value - was; woke++; most = Math.Max(most, t.Value - was); }
         }
-        return new long[] { total, woke };
+        return new long[] { total, woke, most };
+    }
+
+    /// Whether the process shows a board window: the composition board's, or the XAML board's (a WinUI window).
+    public static bool BoardShown(int pid) {
+        foreach (var cls in new[] { "TackCompositionBoard", "WinUIDesktopWin32WindowClass" }) {
+            IntPtr h = IntPtr.Zero;
+            while ((h = FindWindowExW(IntPtr.Zero, h, cls, null)) != IntPtr.Zero) {
+                uint owner; GetWindowThreadProcessId(h, out owner);
+                if (owner == pid && IsWindowVisible(h)) return true;
+            }
+        }
+        return false;
     }
 }
 }
