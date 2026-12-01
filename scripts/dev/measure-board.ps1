@@ -3,7 +3,8 @@
 # reveal, shown, and 10 s after the board let go of everything; and the
 # first, warm and cold reveals to their first commit. While shown, it also
 # counts the harness's wake-ups (context switches of all its threads) over
-# -WakeSeconds with nothing moving, and its CPU while 20 wheel notches are
+# -WakeSeconds with nothing moving, from -WakeAfterSeconds after the reveal
+# (once it has settled), and its CPU while 20 wheel notches are
 # posted to the board's input window (rows that scroll only). With -Hover it
 # rests the real pointer on the first print for 3 s (inside the board's own
 # window, then puts it back) and reads the memory while hovered. Medians of
@@ -20,6 +21,7 @@ param(
     [int]$IdleSeconds = 10,
     [int]$ReleasedSeconds = 10,
     [int]$WakeSeconds = 20,
+    [int]$WakeAfterSeconds = 5,
     [switch]$Hover
 )
 $ErrorActionPreference = "Stop"
@@ -153,7 +155,8 @@ for ($run = 1; $run -le $Runs; $run++) {
             $idle = MB $process.Id
             Send Reveal; WaitFor $log "prints kind=first"; Start-Sleep -Seconds 3
             $shown = MB $process.Id
-            # Nothing moves: every context switch here is a wake-up.
+            # Nothing moves once the reveal has settled: every context switch from here is a wake-up.
+            Start-Sleep -Milliseconds ([math]::Max(0, ($WakeAfterSeconds - 3) * 1000))
             $before = [TackBoardStats]::Activity($process.Id); Start-Sleep -Seconds $WakeSeconds
             $wakes = Wakes $before ([TackBoardStats]::Activity($process.Id))
             $inputWindow = [TackBoardStats]::FindWindowW("TackBoardInput", [NullString]::Value)
