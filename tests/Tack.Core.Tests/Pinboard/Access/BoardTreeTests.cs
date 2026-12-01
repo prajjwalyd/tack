@@ -108,4 +108,36 @@ public class BoardTreeTests
         Assert.Null(tree.Next("print/gone"));
         Assert.Null(tree.FirstChild(BoardTree.StatusKey));
     }
+
+    [Fact]
+    public void The_broom_follows_the_prints_and_says_how_many_it_clears()
+    {
+        var tree = BoardTree.Build([new AccessPrint(Shot("a"), 0)], tip: false, clear: 1);
+        var clear = tree.LastChild(BoardTree.BoardKey)!;
+        Assert.Equal(AccessPart.Clear, clear.Part);
+        Assert.Equal(AccessRole.Button, clear.Role);
+        Assert.Equal("Clear 1 unkept item", Name(clear));
+        Assert.Equal("TackPrintButton", BoardTree.ClassNameOf(AccessPart.Clear));
+        Assert.True(BoardTree.IsFocusable(AccessPart.Clear));
+        Assert.Equal("Clear 3 unkept items", Name(clear with { Count = 3 }));
+        Assert.Null(BoardTree.Build([], tip: false, clear: 0).Find(BoardTree.ClearKey));
+    }
+
+    [Fact]
+    public void Undo_follows_the_status_line_only_while_it_is_offered()
+    {
+        var tree = BoardTree.Build([], tip: true, clear: 0, undo: true);
+        Assert.Equal([AccessPart.Board, AccessPart.Status, AccessPart.Undo, AccessPart.Tip], tree.Top.Select(node => node.Part));
+        Assert.Equal("Undo", Name(tree.Find(BoardTree.UndoKey)!));
+        Assert.Equal("Button", BoardTree.ClassNameOf(AccessPart.Undo));
+        Assert.Null(Tree(true).Find(BoardTree.UndoKey));
+    }
+
+    [Fact]
+    public void Clear_s_words_count_items()
+    {
+        Assert.Equal("Cleared 1 item ·", ClearLabels.Shown(1));
+        Assert.Equal("Cleared 4 items. Undo available.", ClearLabels.Said(4));
+        Assert.Equal("Restored 4 items", ClearLabels.Restored(4));
+    }
 }

@@ -29,6 +29,9 @@ public enum BoardKey
 
     Tab,
 
-    /// <summary>Presses the tip's close button, while it has the focus.</summary>
+    /// <summary>Presses the focused button (the tip's close, the broom, Undo).</summary>
     Space,
+
+    /// <summary>With Ctrl: undoes a clear, while the notice offers it.</summary>
+    Z,
 }
