@@ -72,6 +72,7 @@ sealed unsafe class PrintVisual : IDisposable
         {
             Peel.Visual.Children.InsertAtTop(piece);
         }
+        Ring = new KeyboardRing(Peel.Visual, KeyboardRing.CardOutset, KeyboardRing.CardRadius);
         Card.Children.InsertAtTop(Peel.Visual);
         Slot.Children.InsertAtTop(Pin.Visual);
         Slot.Children.InsertAtTop(Caption.Visual);
@@ -106,6 +107,9 @@ sealed unsafe class PrintVisual : IDisposable
     public PinVisual Pin { get; }
 
     public CaptionSprite Caption { get; }
+
+    /// <summary>The keyboard's ring around the card, over everything on it.</summary>
+    public KeyboardRing Ring { get; }
 
     public bool Hovered { get; private set; }
 
@@ -146,6 +150,7 @@ sealed unsafe class PrintVisual : IDisposable
         _shadow.Resize(w, h);
         _lift.Resize(w, h);
         Badge.Place(w, h);
+        Ring.Fit(w, h);
         var inset = (float)BoardHits.ButtonInset;
         Keep.Visual.Offset = new Vector3(inset, inset, 0);
         Unpin.Visual.Offset = new Vector3((float)(w - inset - BoardHits.ButtonSize), inset, 0);
