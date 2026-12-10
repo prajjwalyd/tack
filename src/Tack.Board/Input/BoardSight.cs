@@ -52,6 +52,17 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
         return BoardHits.At(Row.Current, frame.StageX, Scroller.Position, x, y, buttons, pose);
     }
 
+    /// <summary>(<paramref name="x"/>, <paramref name="y"/>), logical px on the window, from the top left of <paramref name="item"/>'s slot.</summary>
+    public (double X, double Y) InSlot(PrintItem item, double x, double y)
+    {
+        if (Frame is not { } frame || Row.IndexOf(item) is var index && index < 0)
+        {
+            return (item.W / 2, item.H / 2);
+        }
+        var (left, top) = BoardHits.SlotOrigin(Row.Current, frame.StageX, Scroller.Position, index);
+        return (x - left, y - top);
+    }
+
     /// <summary>The print a hit is on, if any.</summary>
     public PrintItem? ItemOf(BoardHit hit) => hit.OnPrint && hit.Index < Row.Items.Count ? Row.Items[hit.Index] : null;
 

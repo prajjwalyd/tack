@@ -18,8 +18,9 @@ namespace Tack.Board.Input;
 /// data object for its file or folder (what Explorer drags: the file list,
 /// the shell's item list, its contents for apps that want them), a note's
 /// text or link as text too, and the thumbnail as the drag's picture, filling
-/// a <see cref="Side"/> px box and held by its centre, as in Tack 0.2. The
-/// shell's own drag source runs the drag loop.
+/// a <see cref="Side"/> px box and held by its centre, as in Tack 0.2; a
+/// note's card is held where it was grabbed, as XAML held it. The shell's own
+/// drag source runs the drag loop.
 /// </summary>
 static unsafe class DragOutData
 {
@@ -31,8 +32,12 @@ static unsafe class DragOutData
 
     static readonly Guid DataObjectHandler = new("B8C0BD9F-ED24-455C-83E6-D5390C4FE8C4");
 
-    /// <summary>Drags <paramref name="path"/> (the print's file) out from <paramref name="window"/> until it is dropped or given up; the effect.</summary>
-    public static uint Drag(nint window, string path, Print print, GraphicsDevices? devices, Decoded? card)
+    /// <summary>
+    /// Drags <paramref name="path"/> (the print's file) out from <paramref name="window"/>
+    /// until it is dropped or given up; the effect. A <paramref name="card"/> is
+    /// held at <paramref name="held"/>, its own px.
+    /// </summary>
+    public static uint Drag(nint window, string path, Print print, GraphicsDevices? devices, Decoded? card, (int X, int Y) held)
     {
         IShellItem* item = null;
         IDataObject* data = null;
@@ -52,7 +57,7 @@ static unsafe class DragOutData
             }
             if (card is not null)
             {
-                Picture(data, card);
+                Picture(data, card, held);
             }
             else if (print.Thumb is { } thumb && devices is not null)
             {
@@ -100,7 +105,7 @@ static unsafe class DragOutData
         {
             var (w, h) = Fit(thumb);
             using var picture = Wic.Bytes(devices.Imaging, thumb.Jpeg, w, h);
-            Picture(data, picture);
+            Picture(data, picture, (picture.Width / 2, picture.Height / 2));
         }
         catch (System.Runtime.InteropServices.COMException e)
         {
@@ -113,8 +118,8 @@ static unsafe class DragOutData
         ? (Side, Math.Max(1, (int)Math.Round(Side * (double)thumb.Height / Math.Max(1, thumb.Width))))
         : (Math.Max(1, (int)Math.Round(Side * (double)thumb.Width / Math.Max(1, thumb.Height))), Side);
 
-    /// <summary><paramref name="picture"/> under the pointer while it is dragged, held by its centre.</summary>
-    static void Picture(IDataObject* data, Decoded picture)
+    /// <summary><paramref name="picture"/> under the pointer while it is dragged, held at <paramref name="held"/> (kept on it).</summary>
+    static void Picture(IDataObject* data, Decoded picture, (int X, int Y) held)
     {
         IDragSourceHelper* helper = null;
         HBITMAP bitmap = default;
@@ -128,7 +133,7 @@ static unsafe class DragOutData
             var image = new SHDRAGIMAGE
             {
                 sizeDragImage = new SIZE(w, h),
-                ptOffset = new System.Drawing.Point(w / 2, h / 2),
+                ptOffset = new System.Drawing.Point(Math.Clamp(held.X, 0, w - 1), Math.Clamp(held.Y, 0, h - 1)),
                 hbmpDragImage = bitmap,
                 crColorKey = (COLORREF)0xFFFFFFFF,
             };

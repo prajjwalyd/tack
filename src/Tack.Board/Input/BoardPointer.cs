@@ -260,7 +260,7 @@ sealed class BoardPointer : IBoardPointer
             // The drag takes the pointer from here.
             _sight.Capture(false);
         }
-        _outcomes.Run(outcomes);
+        _outcomes.Run(outcomes, Hover.Pointer);
     }
 
     /// <summary>Brings the sinking look up to the machine's, and waits for whatever falls due next.</summary>
