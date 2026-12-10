@@ -108,4 +108,34 @@ public class TackSettingsTests
         Assert.Equal("Win+Alt+S", odd.ToggleChord().ToString());
         Assert.Null(odd.PinChord());
     }
+
+    [Theory]
+    [InlineData("Ctrl+C", "Win+Alt+C", "Win+Alt+S", "Win+Alt+C")]
+    [InlineData("Win+Alt+S", "control+c", "Win+Alt+S", "Win+Alt+C")]
+    [InlineData(" c + CoNtRoL ", "CTRL+C", "Win+Alt+S", "Win+Alt+C")]
+    [InlineData("Ctrl+C", "Ctrl+Alt+P", "Win+Alt+S", "Ctrl+Alt+P")]
+    [InlineData("Ctrl+Alt+T", "Ctrl+C", "Ctrl+Alt+T", "Win+Alt+C")]
+    [InlineData("", "Ctrl+C", "", "Win+Alt+C")]
+    [InlineData("Ctrl+C", "", "Win+Alt+S", "")]
+    public void Saved_copy_shortcuts_use_defaults_without_changing_the_saved_text(
+        string toggle, string pin, string expectedToggle, string expectedPin)
+    {
+        var settings = Read($$""" "toggleShortcut": "{{toggle}}", "pinShortcut": "{{pin}}" """);
+        Assert.Equal(expectedToggle, settings.ToggleChord().ToString());
+        Assert.Equal(expectedPin, settings.PinChord().ToString());
+        Assert.Equal(toggle, settings.ToggleShortcut);
+        Assert.Equal(pin, settings.PinShortcut);
+    }
+
+    [Theory]
+    [InlineData("Ctrl+Shift+C")]
+    [InlineData("Ctrl+Alt+C")]
+    [InlineData("Win+Ctrl+C")]
+    [InlineData("Win+Alt+C")]
+    public void Saved_chords_with_other_modifiers_stay_usable(string chord)
+    {
+        var settings = new TackSettings { ToggleShortcut = chord, PinShortcut = chord };
+        Assert.Equal(chord, settings.ToggleChord().ToString());
+        Assert.Equal(chord, settings.PinChord().ToString());
+    }
 }

@@ -5,6 +5,64 @@ namespace Tack.Core.Tests.Shortcuts;
 /// <summary>Checking a pair of shortcuts before they are registered, and what the Shortcuts section says about one.</summary>
 public class ShortcutPlanTests
 {
+    [Theory]
+    [InlineData("Ctrl+C")]
+    [InlineData("ctrl+c")]
+    [InlineData("CTRL+c")]
+    [InlineData("Control+C")]
+    [InlineData(" c + CoNtRoL ")]
+    public void Copy_is_reserved_for_either_action(string chord)
+    {
+        var pin = ShortcutPlan.For(Chord.DefaultToggle, chord);
+        Assert.False(pin.CanTry);
+        Assert.Equal(new ShortcutState("Ctrl+C", ShortcutStatus.Reserved), pin.Answer.Pin);
+        Assert.Equal(ShortcutStatus.Ok, pin.Answer.Toggle.Status);
+        Assert.Equal("Ctrl+C is reserved for copying. Please choose a different shortcut.",
+            ShortcutState.Describe(pin.Answer.Pin));
+
+        var toggle = ShortcutPlan.For(chord, Chord.DefaultPin);
+        Assert.False(toggle.CanTry);
+        Assert.Equal(new ShortcutState("Ctrl+C", ShortcutStatus.Reserved), toggle.Answer.Toggle);
+        Assert.Equal(ShortcutStatus.Ok, toggle.Answer.Pin.Status);
+        Assert.Equal("Ctrl+C is reserved for copying. Please choose a different shortcut.",
+            ShortcutState.Describe(toggle.Answer.Toggle));
+    }
+
+    [Fact]
+    public void Both_on_copy_stay_reserved_instead_of_becoming_duplicates()
+    {
+        var plan = ShortcutPlan.For("Ctrl+C", "control+c");
+        Assert.False(plan.CanTry);
+        Assert.Equal(ShortcutStatus.Reserved, plan.Answer.Toggle.Status);
+        Assert.Equal(ShortcutStatus.Reserved, plan.Answer.Pin.Status);
+    }
+
+    [Theory]
+    [InlineData("Ctrl+Shift+C")]
+    [InlineData("Ctrl+Alt+C")]
+    [InlineData("Win+Ctrl+C")]
+    [InlineData("Win+Alt+C")]
+    [InlineData("Ctrl+V")]
+    public void Other_chords_are_allowed_for_either_action(string chord)
+    {
+        var pin = ShortcutPlan.For("", chord);
+        Assert.True(pin.CanTry);
+        Assert.Equal(ShortcutStatus.Ok, pin.Answer.Pin.Status);
+
+        var toggle = ShortcutPlan.For(chord, "");
+        Assert.True(toggle.CanTry);
+        Assert.Equal(ShortcutStatus.Ok, toggle.Answer.Toggle.Status);
+    }
+
+    [Fact]
+    public void The_default_pair_may_be_tried()
+    {
+        var plan = ShortcutPlan.For(Chord.DefaultToggle, Chord.DefaultPin);
+        Assert.True(plan.CanTry);
+        Assert.Equal(new ShortcutState(Chord.DefaultToggle, ShortcutStatus.Ok), plan.Answer.Toggle);
+        Assert.Equal(new ShortcutState(Chord.DefaultPin, ShortcutStatus.Ok), plan.Answer.Pin);
+    }
+
     [Fact]
     public void Two_good_chords_are_tidied_and_may_be_tried()
     {
