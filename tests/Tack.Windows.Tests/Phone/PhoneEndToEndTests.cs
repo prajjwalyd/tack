@@ -32,7 +32,7 @@ public sealed class PhoneEndToEndTests : IDisposable
     {
         var status = new NetBirdStatus(Me, "my-pc.netbird.test", [new Peer(Phone, "pixel.netbird.test", "phone-key")]);
         var peers = new PeerBook(status, () => Task.FromResult<NetBirdStatus?>(status), TimeProvider.System);
-        var files = new PhoneFiles("<html>"u8.ToArray(), "js"u8.ToArray(), "css"u8.ToArray(), [0x89]);
+        var files = new PhoneFiles("<html>"u8.ToArray(), "js"u8.ToArray(), "board js"u8.ToArray(), "css"u8.ToArray(), [0x89]);
         var routes = new PhoneRoutes(_host, files, peers, new PinLimits(TimeProvider.System), _streams);
         _listener = PhoneListener.Start(
             Me, PhoneAddress.Port, ip => peers.FindAsync(ip, fresh: false), routes.HandleAsync, PhoneRoutes.Csp);

@@ -5,8 +5,9 @@ namespace Tack.Services.Phone;
 /// <summary>The phone page's files (Assets/Phone), embedded in the app and served unchanged.</summary>
 static class PhonePageFiles
 {
-    /// <summary>Reads the four files. Throws when one is missing from the app, which a build never leaves out.</summary>
-    public static PhoneFiles Read() => new(Read("index.html"), Read("phone.js"), Read("phone.css"), Read("icon.png"));
+    /// <summary>Reads the five files. Throws when one is missing from the app, which a build never leaves out.</summary>
+    public static PhoneFiles Read() =>
+        new(Read("index.html"), Read("phone.js"), Read("board.js"), Read("phone.css"), Read("icon.png"));
 
     static byte[] Read(string name)
     {

@@ -83,6 +83,8 @@ public sealed class PhoneRoutes
                 return PhoneResponse.Bytes(200, "text/html; charset=utf-8", _files.Page);
             case "/phone.js":
                 return PhoneResponse.Bytes(200, "text/javascript; charset=utf-8", _files.Script);
+            case "/board.js":
+                return PhoneResponse.Bytes(200, "text/javascript; charset=utf-8", _files.BoardScript);
             case "/phone.css":
                 return PhoneResponse.Bytes(200, "text/css; charset=utf-8", _files.Style);
             case "/icon.png":
