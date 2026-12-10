@@ -19,19 +19,14 @@ internal sealed class PointerLook(
     Func<bool> snippingToolInFront,
     EdgeStrips? strips)
 {
-    (bool Left, bool Right) _previous;
+    /// <summary>When the board that is down goes up.</summary>
+    readonly ShownWatch _shown = new();
 
-    /// <summary>
-    /// The left button went down over the board and is still held: a press, a
-    /// long press or the start of a drag. Never tuck under it.
-    /// </summary>
-    bool _pressInside;
+    /// <summary>Another app's window came to the front since the last look.</summary>
+    bool _foreground;
 
-    TimeSpan? _awaySince;
-    TimeSpan? _lastFullScreenCheck;
-
-    /// <summary>The last look did not watch the buttons.</summary>
-    bool _unwatched;
+    /// <summary>A full-screen app was asked about since the pointer reached the edge.</summary>
+    bool _asked;
 
     /// <summary>Looks in a row that could not read the pointer.</summary>
     uint _unreadable;
@@ -39,25 +34,39 @@ internal sealed class PointerLook(
     /// <summary>What the strips said. Null strips (they could not be made) mean the tucked poller looks slowly.</summary>
     public EdgeWatch Edge { get; } = new();
 
+    /// <summary>What woke the poller: the strips' word on the edge, or another window come to the front.</summary>
+    public void Hear(EdgeEvent edgeEvent, TimeSpan now)
+    {
+        if (edgeEvent == EdgeEvent.Foreground)
+        {
+            _foreground = true;
+            return;
+        }
+        Edge.Hear(edgeEvent, now);
+    }
+
     /// <summary>One look at the pointer at <paramref name="now"/>, on the monotonic clock.</summary>
     public Decision Tick(TimeSpan now)
     {
         bool shown, edgeReveal;
         lock (gate)
         {
-            if (!view.Shown)
-            {
-                view.DragIn = false;
-            }
             (shown, edgeReveal) = (view.Shown, settings().EdgeReveal);
         }
+        var foreground = _foreground;
+        _foreground = false;
         // The strips are there for a tucked board and edge reveal on, no more.
         if (strips != null)
         {
             strips.Enabled = !shown && edgeReveal;
             Edge.Listen(strips.Enabled);
         }
-        if (!shown && !edgeReveal)
+        if (shown)
+        {
+            return Shown(now, foreground);
+        }
+        _shown.Forget();
+        if (!edgeReveal)
         {
             Forget();
             return Decision.Park;
@@ -67,7 +76,7 @@ internal sealed class PointerLook(
         {
             // Not (0, 0), which would read as the top edge.
             Forget();
-            if (!shown && strips != null)
+            if (strips != null)
             {
                 // The strips say when it is back.
                 return Decision.Park;
@@ -77,75 +86,99 @@ internal sealed class PointerLook(
                 _unreadable <= EdgeTiming.UnreadableRetries ? EdgeTiming.PollUnreadable : EdgeTiming.PollUnreadableSlow);
         }
         _unreadable = 0;
-        var buttons = (Left: Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON), Right: Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON));
-        if (_unwatched)
-        {
-            // Buttons held since an unwatched stretch were not pressed just now.
-            _unwatched = false;
-            _previous = buttons;
-        }
-        var pressed = (Left: buttons.Left && !_previous.Left, Right: buttons.Right && !_previous.Right);
-        _previous = buttons;
-        if (!buttons.Left)
-        {
-            _pressInside = false;
-        }
-
-        // Not under the lock: WindowFromPoint may send the window under the
-        // pointer a message and wait for its answer.
-        var onTaskbar = (pressed.Left || pressed.Right) && Pointer.OnTaskbar(point.X, point.Y);
-        Rect? zone = shown ? null : EdgeZone.At(point.X, point.Y);
-        var fullScreen = AskFullScreen(now, shown || zone?.Contains(point.X, point.Y) == true);
-
+        var free = !Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON) && !Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON);
+        var zone = EdgeZone.At(point.X, point.Y);
+        var fullScreen = AskFullScreen(zone.Contains(point.X, point.Y), foreground);
         lock (gate)
         {
-            var current = settings();
-            if (fullScreen is { } f)
+            if (view.Shown)
             {
-                view.Fullscreen = f.FullScreen;
-                view.Snipping = f.Snipping;
+                // Came down meanwhile: looked at as a board that is down.
+                return Decision.After(TimeSpan.Zero);
             }
-            var decision = view.Shown
-                ? Shown(now, point, buttons.Left, pressed, onTaskbar, current)
-                : Tucked(now, point, buttons, zone, current);
-            if (decision.Action == EdgeAction.Tuck)
+            Take(fullScreen);
+            return Tucked(now, point, free, zone, settings());
+        }
+    }
+
+    /// <summary>
+    /// One look at a board that is down. Nothing polls it: it is looked at when
+    /// something happened (the board says the pointer left, another window
+    /// came to the front, a hold let go, a reveal) and at the time the last
+    /// look named. Full screen is asked each time. A pointer that cannot be
+    /// read (another desktop has the input) counts as off the board.
+    /// </summary>
+    Decision Shown(TimeSpan now, bool foreground)
+    {
+        Edge.Reset();
+        var point = Pointer.Position();
+        // Not on the taskbar: a click on the tray icon toggles the board itself
+        // when the button comes up, and tucking here on the way down would make
+        // it bounce straight back. Not under the lock: WindowFromPoint may send
+        // the window under the pointer a message and wait for its answer.
+        var clicked = foreground && point is { } at
+            && (Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON) || Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON))
+            && !Pointer.OnTaskbar(at.X, at.Y);
+        var fullScreen = Monitors.FullScreenAppInFront();
+        (bool, bool) asked = (fullScreen, fullScreen && snippingToolInFront());
+        lock (gate)
+        {
+            if (!view.Shown)
             {
-                _awaySince = null;
+                return Decision.After(TimeSpan.Zero);
             }
-            return decision;
+            Take(asked);
+            var onBoard = point is { } p && view.Hit(p.X, p.Y);
+            if (_shown.TuckAt(view, now, onBoard, clicked, settings().Reveal.LeaveDelay()) is not { } tuck)
+            {
+                return Decision.Park;
+            }
+            if (tuck > now)
+            {
+                return Decision.After(tuck - now);
+            }
+            DevTrace.Write($"tuck: {(ShownWatch.FullScreenTucks(view) ? "full screen" : clicked ? "a click outside" : "the pointer left")}");
+            return new Decision(EdgeAction.Tuck, null);
         }
     }
 
     /// <summary>
     /// Whether a full-screen app is in front, and it is Snipping Tool's own
-    /// overlay; null when not asked this time. Only a board that is down (a
-    /// full-screen app tucks it) or the pointer at the edge (where it would
-    /// reveal) needs to know.
+    /// overlay; null when not asked this time. Asked when the pointer reaches
+    /// the edge, where it would reveal, and again whenever another window
+    /// comes to the front while it is there.
     /// </summary>
-    (bool FullScreen, bool Snipping)? AskFullScreen(TimeSpan now, bool wanted)
+    (bool FullScreen, bool Snipping)? AskFullScreen(bool atEdge, bool foreground)
     {
-        if (!wanted)
+        if (!atEdge)
         {
             // So the edge asks at once when the pointer gets there.
-            _lastFullScreenCheck = null;
+            _asked = false;
             return null;
         }
-        if (_lastFullScreenCheck is { } last && now - last < EdgeTiming.FullScreenCheck)
+        if (_asked && !foreground)
         {
             return null;
         }
-        _lastFullScreenCheck = now;
+        _asked = true;
         var fullScreen = Monitors.FullScreenAppInFront();
         return (fullScreen, fullScreen && snippingToolInFront());
     }
 
-    Decision Tucked(TimeSpan now, (int X, int Y) point, (bool Left, bool Right) buttons, Rect? zone, TackSettings current)
+    /// <summary>Keeps what was asked in the view; under the lock.</summary>
+    void Take((bool FullScreen, bool Snipping)? asked)
+    {
+        if (asked is { } f)
+        {
+            view.Fullscreen = f.FullScreen;
+            view.Snipping = f.Snipping;
+        }
+    }
+
+    Decision Tucked(TimeSpan now, (int X, int Y) point, bool free, Rect zone, TackSettings current)
     {
         var dwell = current.Reveal.Dwell();
-        _awaySince = null;
-        _pressInside = false;
-        view.DragIn = false;
-        var atTop = (zone ?? EdgeZone.At(point.X, point.Y)).Contains(point.X, point.Y);
+        var atTop = zone.Contains(point.X, point.Y);
         if (!atTop)
         {
             view.EdgeArmed = true;
@@ -155,18 +188,9 @@ internal sealed class PointerLook(
         {
             Edge.Reset();
         }
-        else
+        else if (Edge.Rested(now, point, free, dwell) is Rest.Edge or Rest.Drag)
         {
-            switch (Edge.Rested(now, point, !buttons.Left && !buttons.Right, dwell))
-            {
-                case Rest.Edge:
-                    action = EdgeAction.Reveal;
-                    break;
-                case Rest.Drag:
-                    view.DragIn = true;
-                    action = EdgeAction.Reveal;
-                    break;
-            }
+            action = EdgeAction.Reveal;
         }
         if (action == EdgeAction.Reveal)
         {
@@ -176,72 +200,11 @@ internal sealed class PointerLook(
         return new Decision(action, EdgeTiming.TuckedWait(strips != null, next));
     }
 
-    Decision Shown(
-        TimeSpan now, (int X, int Y) point, bool left, (bool Left, bool Right) pressed, bool onTaskbar, TackSettings current)
-    {
-        Edge.Reset();
-        if (!left)
-        {
-            // Dropped (or let go elsewhere): from now on it leaves like any reveal from the edge.
-            view.DragIn = false;
-        }
-        var overBoard = view.Hit(point.X, point.Y);
-        var inZone = BoardZone.Leave(view)?.Contains(point.X, point.Y) == true;
-        if (inZone)
-        {
-            view.Entered = true;
-            // Visited: from now on it leaves like any other reveal.
-            view.StayOpen = false;
-        }
-        else if ((!view.Entered && view.Reason == RevealReason.Edge) || view.DragIn)
-        {
-            // Fresh from the edge, or carrying something to the board: the
-            // whole strip along the top counts.
-            inZone = BoardZone.FreshStrip(view).Contains(point.X, point.Y);
-        }
-
-        var held = view.Dragging != null || view.MenuOpen;
-        if (pressed.Left && overBoard)
-        {
-            _pressInside = true;
-        }
-        // Not the taskbar: a click on the tray icon toggles the board itself
-        // when the button comes up, and tucking here on the way down would make
-        // it bounce straight back. Nor in Settings, which counts as outside the
-        // board but is what holds it down.
-        var clickedOutside = (pressed.Left || pressed.Right) && !overBoard && !onTaskbar && !view.SettingsHeld;
-
-        var peeking = !view.Entered && view.PeekUntil is { } until && now < until;
-        // Settings has the focus: the board stays down (no leave, no peek end)
-        // for as long as it does.
-        var busy = held || _pressInside || view.StayOpen || peeking || view.SettingsHeld;
-
-        var action = EdgeAction.None;
-        if (!held && (clickedOutside || BoardZone.FullScreenTucks(view)))
-        {
-            DevTrace.Write($"tuck: {(clickedOutside ? "a click outside" : "full screen")} "
-                + $"(left {pressed.Left}, right {pressed.Right}, at {point.X}, {point.Y})");
-            action = EdgeAction.Tuck;
-        }
-        else if (inZone || busy)
-        {
-            _awaySince = null;
-        }
-        else if (now - (_awaySince ??= now) >= current.Reveal.LeaveDelay())
-        {
-            action = EdgeAction.Tuck;
-        }
-        return new Decision(action, EdgeTiming.Poll);
-    }
-
     /// <summary>Nothing is being watched: forget what a watch builds up.</summary>
     void Forget()
     {
         Edge.Reset();
-        _awaySince = null;
-        _pressInside = false;
         // Asked afresh when there is a reason to again.
-        _lastFullScreenCheck = null;
-        _unwatched = true;
+        _asked = false;
     }
 }

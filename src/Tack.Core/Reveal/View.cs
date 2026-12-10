@@ -3,9 +3,9 @@ using Tack.Core.Geometry;
 namespace Tack.Core.Reveal;
 
 /// <summary>
-/// The board on screen: whether it is revealed, why, where its window is and
-/// where the pointer may go before it tucks away. Plain state shared by the
-/// pointer poller, the board window and the reveal logic, under the app's lock.
+/// The board on screen: whether it is revealed, why, where its window is,
+/// where it takes the pointer and what holds it down. Plain state shared by
+/// the pointer poller, the board window and the reveal logic, under the app's lock.
 /// </summary>
 public sealed class View
 {
@@ -37,12 +37,6 @@ public sealed class View
 
     public (int W, int H) WindowSize { get; set; }
 
-    /// <summary>Top of the monitor (not the work area): the leave zone reaches up to it.</summary>
-    public int MonitorTop { get; set; }
-
-    /// <summary>Monitor DPI / 96.</summary>
-    public double Scale { get; set; } = 1.0;
-
     /// <summary>The board, relative to the window, physical px.</summary>
     public Rect? BoardRect { get; set; }
 
@@ -51,9 +45,6 @@ public sealed class View
 
     /// <summary>Id of the print being dragged out, if any.</summary>
     public string? Dragging { get; set; }
-
-    /// <summary>Revealed for something carried to the top edge from another app, so it can be dropped on.</summary>
-    public bool DragIn { get; set; }
 
     public bool MenuOpen { get; set; }
 

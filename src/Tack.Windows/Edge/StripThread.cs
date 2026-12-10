@@ -91,18 +91,23 @@ internal sealed unsafe class StripThread
     /// Windows said something that may have left the strips lost: they are
     /// looked at, made again if they no longer match the monitors or a window
     /// is no longer as it was made, and put back on top when another window
-    /// came to the front.
+    /// came to the front. The poller hears of that too.
     /// </summary>
     public void Heard(EdgeNotice notice)
     {
         Relayout();
-        if (StripUpkeep.Raises(notice, notice == EdgeNotice.ForegroundChanged && Monitors.FullScreenAppInFront()))
+        if (notice != EdgeNotice.ForegroundChanged)
+        {
+            return;
+        }
+        if (StripUpkeep.Raises(notice, Monitors.FullScreenAppInFront()))
         {
             foreach (var strip in _strips)
             {
                 strip.Raise();
             }
         }
+        Emit(EdgeEvent.Foreground);
     }
 
     void Loop()

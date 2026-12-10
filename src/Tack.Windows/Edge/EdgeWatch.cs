@@ -108,7 +108,8 @@ internal sealed class EdgeWatch
     /// edge it looks every <see cref="EdgeTiming.Poll"/>, and at the end of the
     /// dwell, to the millisecond. A board just tucked under the pointer (not
     /// <paramref name="armed"/>) looks slowly for it to leave, as no strip may
-    /// have seen it come; a full-screen app is asked about every so often.
+    /// have seen it come. In front of a full-screen app it waits to be told:
+    /// that is asked again when another window comes to the front.
     /// </summary>
     public TimeSpan? NextLook(TimeSpan now, TimeSpan dwell, bool armed, bool fullScreen)
     {
@@ -116,13 +117,9 @@ internal sealed class EdgeWatch
         {
             return EdgeTiming.PollSlow;
         }
-        if (!Arrived && DragSince is null)
+        if ((!Arrived && DragSince is null) || fullScreen)
         {
             return null;
-        }
-        if (fullScreen)
-        {
-            return EdgeTiming.FullScreenCheck;
         }
         TimeSpan? atEdge = !Arrived ? null
             : _rest is { } rest ? Min(Remaining(dwell, now - rest.Since), EdgeTiming.Poll)

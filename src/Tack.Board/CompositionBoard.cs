@@ -62,7 +62,7 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>A measurement of a reveal ("commit kind=cold ms=12.3"), for development tools.</summary>
     public event Action<string>? Measured;
 
-    /// <summary>The pointer left the board (and its lift margin): the app may tuck it.</summary>
+    /// <summary>The pointer, or something carried from another app, left the board (and its lift margin): the app may tuck it.</summary>
     public event Action? PointerLeft;
 
     /// <summary>A short message from the board itself ("Can't pin that image"); it shows under the board too.</summary>
@@ -241,6 +241,7 @@ public sealed class CompositionBoard : IDisposable
             }
         };
         input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
+        input.DragLeft += () => PointerLeft?.Invoke();
         _parts.Gusts.Follow(input.Pointer.Hover);
         _parts.Clearing.Lay = _layout.Lay;
         input.Said += text =>

@@ -44,7 +44,12 @@ public sealed class BoardActions(
         }
     }
 
-    public void SetTip(Rect? rect) => tip.Set(rect);
+    /// <summary>The tip shows or closes; closed, it no longer keeps the board down, so the poller looks again.</summary>
+    public void SetTip(Rect? rect)
+    {
+        tip.Set(rect);
+        reveal.WakePoller();
+    }
 
     public Task CopyAsync(string id) => commands.CopyAsync(id);
 

@@ -11,17 +11,22 @@ namespace Tack.Windows.Edge;
 /// Decides when the board comes down from the top edge and when it tucks away.
 /// Tucked, nothing is polled: the edge strips tell when the pointer reaches the
 /// middle of the top edge, or something carried from another app does, and the
-/// poller's thread sleeps in between. Shown, it polls rather than hooking the
-/// mouse, which would add latency to every app on the system. Wake-ups per second:
+/// poller's thread sleeps in between. Shown, nothing is polled either: the
+/// board says when the pointer leaves it, the strips' thread when another
+/// window comes to the front, and the app when something holding the board
+/// down lets go (<see cref="Wake"/>); the poller looks then, and once more
+/// when the leave delay or a peek runs out (<see cref="ShownWatch"/>). No
+/// mouse hook, which would add latency to every app on the system. Wake-ups
+/// per second:
 /// <list type="bullet">
 /// <item>tucked: 0, edge reveal on or off;</item>
 /// <item>tucked, the pointer at the edge, until it leaves or the board comes down:
 /// 40, fewer than that while the reveal dwell is about to end;</item>
 /// <item>tucked, something carried to the edge: 1 or 2, until its dwell ends;</item>
 /// <item>tucked just now under the pointer at the edge: 10, until it leaves;</item>
-/// <item>shown: 40;</item>
-/// <item>tucked, the strips could not be made: 10;</item>
-/// <item>the pointer unreadable (a UAC prompt): 1 for three seconds, then 0.1.</item>
+/// <item>shown: 0, but for a look or two after each of those events;</item>
+/// <item>tucked, the strips could not be made: 10, and with the pointer
+/// unreadable (a UAC prompt) 1 for three seconds, then 0.1.</item>
 /// </list>
 /// Every event is raised on the poller's own thread, outside the lock.
 /// </summary>
@@ -58,9 +63,10 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
     }
 
     /// <summary>
-    /// The board just came down, or edge reveal came on or off: the poller looks
-    /// at once rather than at its next (perhaps parked) look, so the edge strips
-    /// follow the board and the setting. Safe from any thread.
+    /// Something the poller decides by changed: the board came down or went up,
+    /// the pointer left it, a hold on it let go, or edge reveal came on or off.
+    /// The poller looks at once rather than at its next (perhaps parked) look.
+    /// Safe from any thread.
     /// </summary>
     public void Wake() => Hear(null);
 
@@ -114,7 +120,7 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
             {
                 if (heard is { } edgeEvent)
                 {
-                    look.Edge.Hear(edgeEvent, Now);
+                    look.Hear(edgeEvent, Now);
                 }
             }
             else if (_heard.IsCompleted)

@@ -19,10 +19,14 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     public nint KeyboardWindow => _board?.KeyboardWindow ?? 0;
 
-    /// <summary>The board, once the services it acts through are made.</summary>
-    public void Start(CompositionBoard board)
+    /// <summary>
+    /// The board, once the services it acts through are made. The pointer
+    /// leaving it calls <paramref name="pointerLeft"/>, for the edge poller to look again.
+    /// </summary>
+    public void Start(CompositionBoard board, Action pointerLeft)
     {
         _board = board;
+        board.PointerLeft += pointerLeft;
         board.Measured += line => DevTrace.Write($"board: {line}");
     }
 

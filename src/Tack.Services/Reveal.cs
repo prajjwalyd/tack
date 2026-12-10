@@ -38,7 +38,7 @@ public sealed class Reveal
     /// <summary>The keyboard: a shortcut reveal or clear takes it; every tuck gives it back.</summary>
     public BoardFocus Focus { get; }
 
-    /// <summary>The edge poller, woken on each reveal so it starts following the pointer.</summary>
+    /// <summary>The edge poller, woken on each reveal and tuck: it looks at the board only when told.</summary>
     public void Attach(EdgePoller poller) => _poller = poller;
 
     /// <summary>The show-or-hide shortcut or a click on the tray icon: down if it is up, up if it is down.</summary>
@@ -59,7 +59,11 @@ public sealed class Reveal
         }
     }
 
-    /// <summary>The edge poller's settings changed (edge reveal on or off): it looks at them again.</summary>
+    /// <summary>
+    /// Something the edge poller decides by changed: edge reveal came on or
+    /// off, the pointer left the board, or something that held the board down
+    /// let go (its menu closed, the tip closed). It looks again.
+    /// </summary>
     public void WakePoller() => _poller?.Wake();
 
     /// <summary>
@@ -135,6 +139,8 @@ public sealed class Reveal
                 if (reason == RevealReason.New && (view.WindowPos != place.Position || view.WindowSize != place.Size))
                 {
                     MoveTo(view, place);
+                    // Moved from under the pointer, perhaps.
+                    _poller?.Wake();
                 }
                 return;
             }
@@ -177,6 +183,8 @@ public sealed class Reveal
             generation = tucked;
         }
         DevTrace.Write($"reveal: tuck, generation {generation}");
+        // The strips come back for the edge.
+        _poller?.Wake();
         _ui.Post(() =>
         {
             Focus.GiveBack();
@@ -202,6 +210,7 @@ public sealed class Reveal
     /// <summary>
     /// Settings holds the board down while it has the keyboard focus, so a change
     /// shows live; holding brings a tucked board down unless something is full screen.
+    /// Letting go, the poller looks again.
     /// </summary>
     public void HoldForSettings(bool on)
     {
@@ -209,6 +218,7 @@ public sealed class Reveal
         {
             if (!_state.View.HoldForSettings(on))
             {
+                _poller?.Wake();
                 return;
             }
         }
@@ -243,8 +253,6 @@ public sealed class Reveal
         view.Entered = false;
         view.WindowPos = place.Position;
         view.WindowSize = place.Size;
-        view.MonitorTop = place.MonitorTop;
-        view.Scale = place.Scale;
     }
 
     bool Current(ulong generation)

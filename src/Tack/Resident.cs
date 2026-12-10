@@ -77,7 +77,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         linked = new FileDrops(state, prints, unpinning, reveal, notices);
         // The board hears every change from here on; it makes its windows only when revealed.
         board.Start(new CompositionBoard(ui, BoardActionsFor(state, saves, feed, ui, prints, unpinning, reveal, pinning, drops, linked),
-            feed, new BoardOptions(Grace: DevSwitches.Grace(paths))));
+            feed, new BoardOptions(Grace: DevSwitches.Grace(paths))), reveal.WakePoller);
 
         TackSettings settings;
         lock (state.Gate)
@@ -132,7 +132,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
             prints,
             unpinning,
             commands,
-            new PrintMenu(state, commands, prints, unpinning, ui, _host!.Handle),
+            new PrintMenu(state, commands, prints, unpinning, reveal, ui, _host!.Handle),
             new DragOutFlow(state, saves, unpinning, feed),
             pinning,
             drops,

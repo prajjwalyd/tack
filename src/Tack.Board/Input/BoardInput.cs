@@ -70,6 +70,13 @@ sealed unsafe class BoardInput : IDisposable
         remove => _drop.Covered -= value;
     }
 
+    /// <summary>A drag from another app left the board, or was given up over it.</summary>
+    public event Action? DragLeft
+    {
+        add => _drop.Left += value;
+        remove => _drop.Left -= value;
+    }
+
     /// <summary>A new frame: the pointer and drops come through its input window.</summary>
     public void Attach(BoardFrame frame)
     {

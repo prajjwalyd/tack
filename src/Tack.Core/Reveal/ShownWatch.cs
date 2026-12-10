@@ -1,0 +1,91 @@
+namespace Tack.Core.Reveal;
+
+/// <summary>
+/// When a board that is down goes back up. Nothing polls for it: it is asked
+/// at a look Windows prompts (the board says the pointer left it, another
+/// window comes to the front, something that held the board lets go) and at
+/// the time it named last. Pure, over the view, so the rules are tested
+/// without a pointer. Times are on the monotonic clock.
+/// <list type="bullet">
+/// <item>A click elsewhere that brings another window to the front tucks at
+/// once, as does a full-screen app (<see cref="FullScreenTucks"/>), unless a
+/// print is being dragged out or its menu is open.</item>
+/// <item>The pointer on the board (its region: the board, its lift margin, the
+/// tip, the notice while it offers Undo) keeps it down, and so does a drag
+/// out, the menu, Settings holding it, or a reveal by the shortcut or the tray
+/// the pointer has not visited yet.</item>
+/// <item>A new print's peek keeps it down until the peek ends, unless the
+/// pointer has been on the board since.</item>
+/// <item>Otherwise it goes up the leave delay after the last of those ended.</item>
+/// </list>
+/// </summary>
+public sealed class ShownWatch
+{
+    /// <summary>Since when nothing has kept the board down; null while something does.</summary>
+    TimeSpan? _away;
+
+    /// <summary>
+    /// A full-screen app in front sends the board back up: the edge's and a new
+    /// capture's board, though Snipping Tool's overlay only the edge's, since a
+    /// new capture's board may well come down while that overlay is still
+    /// fading out. A full-screen app also wins over the Settings hold, whoever
+    /// revealed the board (but not Snipping Tool's own overlay).
+    /// </summary>
+    public static bool FullScreenTucks(View view)
+    {
+        if (!view.Fullscreen)
+        {
+            return false;
+        }
+        var byReason = view.Reason switch
+        {
+            RevealReason.Edge => true,
+            RevealReason.New => !view.Snipping,
+            _ => false,
+        };
+        return byReason || (view.SettingsHeld && !view.Snipping);
+    }
+
+    /// <summary>
+    /// One look at a board that is down: when it goes up unless something
+    /// changes first, which is also when to look again, or null to wait until
+    /// something does. A time not after <paramref name="now"/> means now.
+    /// <paramref name="onBoard"/>: the pointer is on the board's region now.
+    /// <paramref name="clicked"/>: a mouse button brought another window to the
+    /// front, off the taskbar. Marks the board visited when the pointer is on it.
+    /// </summary>
+    public TimeSpan? TuckAt(View view, TimeSpan now, bool onBoard, bool clicked, TimeSpan leaveDelay)
+    {
+        var held = view.Dragging != null || view.MenuOpen;
+        // Not in Settings, which counts as outside the board but is what holds it down.
+        var clickedOutside = clicked && !onBoard && !view.SettingsHeld;
+        if (!held && (clickedOutside || FullScreenTucks(view)))
+        {
+            return now;
+        }
+        if (onBoard)
+        {
+            view.Entered = true;
+            // Visited: from now on it leaves like any other reveal.
+            view.StayOpen = false;
+        }
+        if (onBoard || held || view.StayOpen || view.SettingsHeld)
+        {
+            _away = null;
+            return null;
+        }
+        if (!view.Entered && view.PeekUntil is { } until && now < until)
+        {
+            _away = until;
+        }
+        else if (_away is not { } since || since > now)
+        {
+            // Nothing held it a moment ago, or a peek that no longer counts did.
+            _away = now;
+        }
+        return _away + leaveDelay;
+    }
+
+    /// <summary>The board went up: the next reveal starts afresh.</summary>
+    public void Forget() => _away = null;
+}
