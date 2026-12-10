@@ -23,6 +23,9 @@ const MAX_SIDE = 2560;
 // The states in which the PC may yet tell this page something: the stream stays
 // open in them, and the browser opens it again by itself after a drop.
 const LISTENING = ["ready", "waiting", "down"];
+// After the PC turns the stream away, it opens again no sooner than this, so
+// the board and the stream can never disagree in a tight loop.
+const REOPEN_MS = 2000;
 // A request with no answer by then counts as unreachable (a dead tunnel
 // often just hangs); a photo upload gets longer.
 const GET_TIMEOUT_MS = 6000;
@@ -40,6 +43,7 @@ let prints = [];
 let turn = 0; // which refresh is the latest; older answers are dropped
 let source = null; // the stream of changes, while the page is in view
 let bowedOut = false; // a newer page took the stream's place: wait to be looked at again
+let reopen = 0; // the stream waiting out REOPEN_MS after it was turned away
 let view = ""; // which card or grid is on screen
 let shown = ""; // what the grid was built from
 
@@ -123,7 +127,7 @@ async function refresh() {
 // Holds the stream open while the page is in view. Every "change" (and every
 // open, which may follow a drop) is a cue to look at the board again.
 function listen() {
-  if (source || bowedOut || document.visibilityState !== "visible") return;
+  if (source || reopen || bowedOut || document.visibilityState !== "visible") return;
   const stream = (source = new EventSource("/api/events"));
   stream.onopen = stream.onmessage = () => refresh();
   // Taking the place back would only push the newer page out in turn.
@@ -136,6 +140,10 @@ function listen() {
     if (stream.readyState === EventSource.CLOSED) {
       // Turned away (no longer allowed, or not asking yet): the board says why.
       source = null;
+      reopen = setTimeout(() => {
+        reopen = 0;
+        if (LISTENING.includes(mode)) listen();
+      }, REOPEN_MS);
       refresh();
     } else if (mode !== "down") {
       // Dropped. While the browser opens it again, see whether the PC is still there.
@@ -145,6 +153,8 @@ function listen() {
 }
 
 function hush() {
+  clearTimeout(reopen);
+  reopen = 0;
   if (source) source.close();
   source = null;
 }
