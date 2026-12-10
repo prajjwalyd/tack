@@ -152,8 +152,16 @@ Chrome or Edge).
   Windows has something for it: a message, input, or an APC. Timers are
   one-shot (`IUiTimer`: a debounce, a delay, the board's grace) and never
   repeat on their own; motion runs in the compositor, not in Tack. A
-  tucked Tack wakes for nothing. The one exception today is the edge
-  poller, which follows the pointer while the board is down.
+  tucked Tack wakes for nothing, and neither does a board that is down
+  and left alone: the board's input window says when the pointer leaves
+  it (`WM_MOUSELEAVE`), an out-of-context `EVENT_SYSTEM_FOREGROUND` hook
+  when another window comes to the front (a click elsewhere, or a
+  full-screen app), and the app when something holding the board down
+  lets go; the edge poller looks once then, and once more when the leave
+  delay runs out. The pointer is followed only while it rests on the top
+  edge, for the reveal's dwell. The edge strips look after themselves the
+  same way, on display, session, power and foreground notifications
+  (`StripWatch`).
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or
