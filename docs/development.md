@@ -79,9 +79,11 @@ rest of the screen:
   `-Runs` (3), on synthetic homes of 0, 8 and 45 prints: memory tucked and
   never revealed, shown, and tucked 10 s after the board let go of
   everything (`TACK_DEBUG_GRACE_MS` shortens the grace for a build run
-  with `TACK_HOME`), wake-ups per thread over 60 s tucked and shown, the
-  cold and warm reveal to the first pixel (one screen pixel inside the
-  board), and Settings from start to visible. Everything is read from
+  with `TACK_HOME`), wake-ups per thread and the CPU time over 60 s
+  tucked and shown (flagged when the mouse or keyboard was used
+  meanwhile: measure that run again), the cold and warm reveal to the
+  first pixel (one screen pixel inside the board), and Settings from
+  start to visible. Everything is read from
   outside with `NtQuerySystemInformation`, so measuring never wakes Tack,
   and each build runs under `TACK_HOME` and a `TACK_DEV_INSTANCE` of its
   own, so it runs beside the installed Tack.
