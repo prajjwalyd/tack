@@ -12,6 +12,7 @@ public class ViewTests
     {
         var view = Shown();
         view.Tip = new Rect(1, 2, 3, 4);
+        view.Strip = new Rect(960, 0, 960, 2);
         view.EdgeArmed = true;
         view.SettingsHeld = true;
 
@@ -19,6 +20,7 @@ public class ViewTests
         Assert.False(view.Shown || view.StayOpen || view.EdgeArmed || view.SettingsHeld);
         Assert.Null(view.PeekUntil);
         Assert.Null(view.Tip);
+        Assert.Null(view.Strip);
         // Already tucked: nothing happens, and the generation holds still.
         Assert.Null(view.Tuck());
         Assert.Equal(5UL, view.Generation);

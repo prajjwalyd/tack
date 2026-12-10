@@ -21,6 +21,9 @@ public sealed record Placement((int X, int Y) Position, (int W, int H) Size, dou
     /// </summary>
     public Rect? Approach { get; init; }
 
+    /// <summary>After an edge reveal, the strip of the edge it came from (screen px); null otherwise.</summary>
+    public Rect? Strip { get; init; }
+
     /// <summary>On the monitor holding the point, or the nearest one.</summary>
     public static Placement At(int x, int y)
     {

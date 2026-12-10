@@ -50,6 +50,13 @@ public sealed class View
     /// </summary>
     public Rect? Approach { get; set; }
 
+    /// <summary>
+    /// Fresh from the edge, the strip the pointer rested on (screen px), which
+    /// counts as on the way for as long as the way does, even where it lies
+    /// above the board's window (a taskbar docked at the top).
+    /// </summary>
+    public Rect? Strip { get; set; }
+
     /// <summary>Id of the print being dragged out, if any.</summary>
     public string? Dragging { get; set; }
 
@@ -81,7 +88,7 @@ public sealed class View
         PeekUntil = null;
         EdgeArmed = false;
         Tip = null;
-        Approach = null;
+        (Approach, Strip) = (null, null);
         SettingsHeld = false;
         return Generation;
     }
@@ -102,7 +109,7 @@ public sealed class View
     {
         Entered = true;
         StayOpen = false;
-        Approach = null;
+        (Approach, Strip) = (null, null);
     }
 
     /// <summary>
@@ -126,6 +133,9 @@ public sealed class View
 
     /// <summary>Whether the point (screen coordinates) is on the way from the edge to the board, while that counts.</summary>
     public bool OnApproach(int x, int y) => Approach is { } r && OnScreen(r).Contains(x, y);
+
+    /// <summary>Whether the point (screen coordinates) is on the strip the board came down from, while the way counts.</summary>
+    public bool OnStrip(int x, int y) => Strip?.Contains(x, y) == true;
 
     Rect OnScreen(Rect r) => r with { X = WindowPos.X + r.X, Y = WindowPos.Y + r.Y };
 }

@@ -12,10 +12,11 @@ namespace Tack.Core.Reveal;
 /// once, as does a full-screen app (<see cref="FullScreenTucks"/>), unless a
 /// print is being dragged out or its menu is open.</item>
 /// <item>The pointer on the board (its region: the board, its lift margin, the
-/// tip, the notice while it offers Undo), and not on another window over it, keeps it down, and so does the
-/// pointer on its way from the edge until it reaches the board
-/// (<see cref="EdgeApproach"/>), a drag out, the menu, Settings holding it,
-/// or a reveal by the shortcut or the tray the pointer has not visited yet.</item>
+/// tip, the notice while it offers Undo), and not on another window over it,
+/// keeps it down, and so does the pointer on its way from the edge until it
+/// reaches the board (<see cref="EdgeApproach"/>) or on the strip it came
+/// from, a drag out, the menu, Settings holding it, or a reveal by the
+/// shortcut or the tray the pointer has not visited yet.</item>
 /// <item>A new print's peek keeps it down until the peek ends, unless the
 /// pointer has been on the board since.</item>
 /// <item>Otherwise it goes up the leave delay after the last of those ended.</item>
@@ -66,8 +67,8 @@ public sealed class ShownWatch
     {
         var seen = covered ? null : pointer;
         var onBoard = seen is { } p && view.Hit(p.X, p.Y);
-        // Fresh from the edge, still on the way to the board.
-        var onTheWay = !onBoard && seen is { } q && view.OnApproach(q.X, q.Y);
+        // Fresh from the edge, still on the way to the board, or on the strip it came from.
+        var onTheWay = !onBoard && (seen is { } q && view.OnApproach(q.X, q.Y) || pointer is { } e && view.OnStrip(e.X, e.Y));
         var held = view.Dragging != null || view.MenuOpen;
         // Not in Settings, which counts as outside the board but is what holds it down.
         var clickedOutside = clicked && !onBoard && !view.SettingsHeld;
@@ -79,10 +80,12 @@ public sealed class ShownWatch
         {
             view.Visit();
         }
-        if (onBoard || onTheWay || held || view.StayOpen || view.SettingsHeld)
+        var kept = held || view.StayOpen || view.SettingsHeld;
+        if (onBoard || onTheWay || kept)
         {
             _away = null;
-            return null;
+            // On the strip above the board's window, which cannot say when the pointer leaves it: looked at again.
+            return covered && !kept ? now + leaveDelay : null;
         }
         if (!view.Entered && view.PeekUntil is { } until && now < until)
         {

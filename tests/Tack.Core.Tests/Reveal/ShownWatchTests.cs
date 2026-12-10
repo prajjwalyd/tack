@@ -193,4 +193,23 @@ public class ShownWatchTests
         // The board's window is not shown yet, or another is over the way: it goes up unless that changes.
         Assert.Equal(s_t0 + Ms(100) + s_delay, watch.TuckAt(view, s_t0 + Ms(100), s_byTheEdge, false, s_delay, covered: true));
     }
+
+    [Fact]
+    public void Under_a_taskbar_docked_at_the_top_the_strip_above_the_board_window_counts_as_on_the_way()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        // The window starts under the taskbar, so the way does not reach the strip at the top of the monitor.
+        (view.Approach, view.Strip) = (s_approach with { Y = 48 }, new Rect(960, 0, 960, 2));
+        (int, int) onStrip = (1300, 1);
+
+        // On the taskbar there, under no window of the app's: kept down, looked at again.
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, onStrip, false, s_delay, covered: true));
+        Assert.Equal(s_t0 + s_delay * 2, watch.TuckAt(view, s_t0 + s_delay, onStrip, false, s_delay, covered: true));
+        // Gone along the taskbar: up after the delay.
+        Assert.Equal(s_t0 + s_delay * 3, watch.TuckAt(view, s_t0 + s_delay * 2, (300, 1), false, s_delay, covered: true));
+        // A visit ends it, as it ends the way.
+        view.Visit();
+        Assert.Null(view.Strip);
+        Assert.False(view.OnStrip(1300, 1));
+    }
 }

@@ -148,7 +148,7 @@ public sealed class Reveal
     public void FromEdge(Rect strip)
     {
         var place = Placement.At(strip.X, strip.Y);
-        Show(RevealReason.Edge, place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale) }, TimeSpan.Zero);
+        Show(RevealReason.Edge, place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale), Strip = strip }, TimeSpan.Zero);
     }
 
     /// <summary>
@@ -297,7 +297,7 @@ public sealed class Reveal
         view.Entered = false;
         view.WindowPos = place.Position;
         view.WindowSize = place.Size;
-        view.Approach = place.Approach;
+        (view.Approach, view.Strip) = (place.Approach, place.Strip);
     }
 
     bool Current(ulong generation)
