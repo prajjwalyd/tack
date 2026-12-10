@@ -22,11 +22,11 @@ namespace Tack.Board.Hosting;
 /// shadow included, reach the apps below, and Windows says once when the
 /// pointer leaves (<c>WM_MOUSELEAVE</c>), with no polling; the board says when
 /// the pointer reaches it, so the app knows it was visited. A press on the way
-/// from the edge only tucks the board, as a click elsewhere would. It is never activated by a
-/// click; it takes the keyboard only when the app makes it the foreground
-/// window (the show-or-hide shortcut), and says when another window is then
-/// activated. UI Automation asks it for the board's
-/// tree. Drops are taken here too. UI thread only.
+/// from the edge only tucks the board, as a click elsewhere would, and the
+/// wheel there does nothing. It is never activated by a click; it takes the
+/// keyboard only when the app makes it the foreground window (the shortcut),
+/// and says when another window is then activated. UI Automation asks it for
+/// the board's tree. Drops are taken here too. UI thread only.
 /// </summary>
 sealed unsafe class InputWindow : IDisposable
 {
@@ -275,7 +275,7 @@ sealed unsafe class InputWindow : IDisposable
             case PInvoke.WM_LBUTTONUP or PInvoke.WM_RBUTTONUP or PInvoke.WM_MBUTTONUP:
                 _pointer.Released(ButtonOf(message), X(lParam), Y(lParam));
                 return true;
-            case PInvoke.WM_MOUSEWHEEL or PInvoke.WM_MOUSEHWHEEL:
+            case PInvoke.WM_MOUSEWHEEL or PInvoke.WM_MOUSEHWHEEL when Client(Hwnd, lParam) is var at && _region.OnBoard(at.X, at.Y):
                 Wheel(wParam, message == PInvoke.WM_MOUSEHWHEEL);
                 return true;
             case PInvoke.WM_CAPTURECHANGED when lParam.Value != Handle:

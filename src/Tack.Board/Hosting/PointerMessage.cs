@@ -15,6 +15,14 @@ static unsafe class PointerMessage
 
     public static int Y(LPARAM at) => (short)((at.Value >> 16) & 0xFFFF);
 
+    /// <summary>Where a wheel message, which is in screen px, points on <paramref name="window"/>.</summary>
+    public static System.Drawing.Point Client(HWND window, LPARAM screen)
+    {
+        var at = new System.Drawing.Point(X(screen), Y(screen));
+        PInvoke.ScreenToClient(window, ref at);
+        return at;
+    }
+
     public static PointerButton ButtonOf(uint message) => message switch
     {
         PInvoke.WM_LBUTTONDOWN or PInvoke.WM_LBUTTONUP => PointerButton.Left,
