@@ -48,6 +48,21 @@ public sealed class EventsRouteTests
         Assert.Null(await Pages.NextAsync(events));
     }
 
+    [Fact]
+    public async Task A_waiting_device_is_refused_when_allowed_devices_fill_every_place()
+    {
+        var bench = new PhoneBench();
+        bench.Host.Waiting[PixelKey] = Pages.LongWait;
+        var allowed = Enumerable.Range(0, PageStreams.Most)
+            .Select(n => bench.Streams.Open($"device-{n}", null, Pages.Listens)!).ToList();
+
+        var response = await bench.Get("/api/events");
+
+        Assert.Equal(403, response.Status);
+        Assert.Null(response.Events);
+        allowed.ForEach(p => p.Dispose());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

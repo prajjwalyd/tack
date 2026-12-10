@@ -6,12 +6,14 @@ namespace Tack.Core.Phone.Serving;
 /// <summary>
 /// The phone pages listening to one server (GET /api/events): each holds a
 /// stream, woken by a change to the board's prints or to its own device's
-/// standing (<see cref="PageStream"/> says what each device hears). At most <see cref="PerDevice"/>
-/// are open for a device and <see cref="Most"/> in all; a new one past either
-/// ends the oldest, so a page that comes back (its old connection perhaps
-/// dead without a word) always gets in, and a device holding its two ends
-/// only its own by opening more. Disposing ends them all: the server
-/// stopped. Safe on any thread.
+/// standing (<see cref="PageStream"/> says what each device hears). At most
+/// <see cref="PerDevice"/> are open for a device and <see cref="Most"/> in
+/// all. A new one past a device's own two ends its oldest, so a page that
+/// comes back (its old connection perhaps dead without a word) always gets
+/// in. Past the most in all, the oldest stream of a device still waiting for
+/// the user's answer goes first; a device that waits never ends an allowed
+/// device's stream, and is refused instead when only those are left.
+/// Disposing ends them all: the server stopped. Safe on any thread.
 /// </summary>
 public sealed class PageStreams : IDisposable
 {
@@ -40,9 +42,10 @@ public sealed class PageStreams : IDisposable
     /// which asks <paramref name="listening"/> before each event. For a device
     /// waiting for the user's answer, <paramref name="waitLeft"/> is how long
     /// until its request lapses, and the stream ends then; null for an
-    /// allowed device. One that opens after the server stopped has already ended.
+    /// allowed device. One that opens after the server stopped has already
+    /// ended. Null when a waiting device would push out an allowed one.
     /// </summary>
-    public IEventStream Open(string key, TimeSpan? waitLeft, Func<Task<Listening>> listening)
+    public IEventStream? Open(string key, TimeSpan? waitLeft, Func<Task<Listening>> listening)
     {
         var stream = new PageStream(this, key, listening, waitLeft, _time);
         lock (_lock)
@@ -59,7 +62,15 @@ public sealed class PageStreams : IDisposable
             }
             if (_open.Count > Most)
             {
-                EndAt(0);
+                var waiting = _open.FindIndex(s => s.Waiting);
+                if (waiting == _open.Count - 1)
+                {
+                    // Only the newcomer waits: it does not get in.
+                    _open.RemoveAt(waiting);
+                    stream.End();
+                    return null;
+                }
+                EndAt(waiting < 0 ? 0 : waiting);
             }
             DevTrace.Write($"phone: a page listens for changes ({_open.Count} in all)");
         }

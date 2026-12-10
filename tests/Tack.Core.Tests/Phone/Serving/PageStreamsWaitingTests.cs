@@ -11,7 +11,7 @@ public sealed class PageStreamsWaitingTests
     {
         var listening = Listening.Waiting;
         using var streams = new PageStreams(TimeProvider.System);
-        using var page = streams.Open("pixel", LongWait, () => Task.FromResult(listening));
+        using var page = streams.Open("pixel", LongWait, () => Task.FromResult(listening))!;
 
         streams.PrintsChanged();
         Assert.False(await SendsAsync(page));
@@ -30,7 +30,7 @@ public sealed class PageStreamsWaitingTests
     {
         var listening = Listening.Waiting;
         using var streams = new PageStreams(TimeProvider.System);
-        using var page = streams.Open("pixel", LongWait, () => Task.FromResult(listening));
+        using var page = streams.Open("pixel", LongWait, () => Task.FromResult(listening))!;
 
         listening = Listening.No;
         streams.StandingChanged("pixel");
@@ -42,7 +42,7 @@ public sealed class PageStreamsWaitingTests
     public async Task A_waiting_device_s_stream_ends_when_its_wait_lapses()
     {
         using var streams = new PageStreams(TimeProvider.System);
-        using var page = streams.Open("pixel", TimeSpan.FromMilliseconds(50), () => Task.FromResult(Listening.Waiting));
+        using var page = streams.Open("pixel", TimeSpan.FromMilliseconds(50), () => Task.FromResult(Listening.Waiting))!;
 
         // A second past the lapse, so the gate has let it go too.
         Assert.False(await SendsAsync(page));
@@ -54,7 +54,7 @@ public sealed class PageStreamsWaitingTests
     {
         var listening = Listening.Waiting;
         using var streams = new PageStreams(TimeProvider.System);
-        using var page = streams.Open("pixel", TimeSpan.FromMilliseconds(50), () => Task.FromResult(listening));
+        using var page = streams.Open("pixel", TimeSpan.FromMilliseconds(50), () => Task.FromResult(listening))!;
 
         listening = Listening.Allowed;
         streams.StandingChanged("pixel");

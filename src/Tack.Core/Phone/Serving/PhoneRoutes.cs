@@ -174,7 +174,9 @@ public sealed class PhoneRoutes
         {
             return PhoneResponse.Empty(403);
         }
-        return PhoneResponse.Stream(_streams.Open(peer.Key, waitLeft, () => ListeningAsync(peer)));
+        return _streams.Open(peer.Key, waitLeft, () => ListeningAsync(peer)) is { } stream
+            ? PhoneResponse.Stream(stream)
+            : PhoneResponse.Empty(403);
     }
 
     /// <summary>
