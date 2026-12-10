@@ -42,7 +42,6 @@ sealed unsafe class InputWindow : IDisposable
     readonly IBoardPointer _pointer;
     readonly WindowInput _input;
     readonly InputRegion _region;
-    bool _tracking;
 
     /// <summary>The pointer is on the board itself (or the tip), not only on its way there.</summary>
     bool _onBoard;
@@ -92,12 +91,17 @@ sealed unsafe class InputWindow : IDisposable
         _region.Approach(place.Approach);
         PInvoke.SetWindowPos(Hwnd, HWND.HWND_TOPMOST, place.Position.X, place.Position.Y, place.Size.W, place.Size.H,
             SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+        _region.Track();
     }
+
+    /// <summary>The way from the edge takes the pointer too, or, null, no longer: given on every reveal, shown anew or not.</summary>
+    public void Way(Rect? approach) => _region.Approach(approach);
 
     public void Hide()
     {
         PInvoke.ShowWindow(Hwnd, SHOW_WINDOW_CMD.SW_HIDE);
-        (_tracking, _onBoard) = (false, false);
+        _region.Untrack();
+        _onBoard = false;
     }
 
     /// <summary>Only <paramref name="area"/> (physical px, relative to the window), and <paramref name="also"/> if given, take the pointer, with the way from the edge while that lasts.</summary>
@@ -169,11 +173,9 @@ sealed unsafe class InputWindow : IDisposable
 
     void Moved(LPARAM at)
     {
-        if (!_tracking)
+        if (!_region.Tracking)
         {
-            // One request per visit: Windows says once when the pointer leaves the region.
-            var track = new TRACKMOUSEEVENT { cbSize = (uint)sizeof(TRACKMOUSEEVENT), dwFlags = TRACKMOUSEEVENT_FLAGS.TME_LEAVE, hwndTrack = Hwnd };
-            _tracking = PInvoke.TrackMouseEvent(ref track);
+            _region.Track();
         }
         if (!_onBoard && _region.OnBoard(X(at), Y(at)))
         {
@@ -187,7 +189,8 @@ sealed unsafe class InputWindow : IDisposable
 
     void Left()
     {
-        (_tracking, _onBoard) = (false, false);
+        _region.Untrack();
+        _onBoard = false;
         _pointer.Left();
     }
 

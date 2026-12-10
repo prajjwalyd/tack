@@ -167,4 +167,30 @@ public class ShownWatchTests
         watch.Forget();
         Assert.Equal(s_t0 + Ms(9500) + s_delay, watch.TuckAt(view, s_t0 + Ms(9500), s_off, false, s_delay));
     }
+
+    [Fact]
+    public void A_window_over_the_board_takes_the_pointer_off_it_whatever_the_coordinates_say()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, s_on, false, s_delay, covered: true));
+        Assert.False(view.Entered, "not visited: the pointer is on the window over the board");
+        // Out from under it before the delay is up, on the board: kept down, with nothing to look at until the board says the pointer left.
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(100), s_on, false, s_delay));
+        Assert.True(view.Entered);
+        // Under it again, until the delay is up.
+        Assert.Equal(s_t0 + Ms(200) + s_delay, watch.TuckAt(view, s_t0 + Ms(200), s_on, false, s_delay, covered: true));
+        Assert.True(watch.TuckAt(view, s_t0 + Ms(200) + s_delay, s_on, false, s_delay, covered: true) <= s_t0 + Ms(200) + s_delay);
+    }
+
+    [Fact]
+    public void The_way_from_the_edge_counts_only_while_the_board_window_is_under_the_pointer()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        view.Approach = s_approach;
+
+        Assert.Null(watch.TuckAt(view, s_t0, s_byTheEdge, false, s_delay));
+        // The board's window is not shown yet, or another is over the way: it goes up unless that changes.
+        Assert.Equal(s_t0 + Ms(100) + s_delay, watch.TuckAt(view, s_t0 + Ms(100), s_byTheEdge, false, s_delay, covered: true));
+    }
 }

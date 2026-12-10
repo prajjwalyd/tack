@@ -130,6 +130,8 @@ internal sealed class PointerLook(
         var clicked = foreground && point is { } at
             && (Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON) || Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON))
             && !Pointer.OnTaskbar(at.X, at.Y);
+        // Over the board by its coordinates, but under another window there (or the board's not shown yet): not on it.
+        var covered = point is not { } on || !Pointer.OnOwnWindow(on.X, on.Y);
         var fullScreen = Monitors.FullScreenAppInFront();
         (bool, bool) asked = (fullScreen, fullScreen && snippingToolInFront());
         lock (gate)
@@ -139,7 +141,7 @@ internal sealed class PointerLook(
                 return Decision.After(TimeSpan.Zero);
             }
             Take(asked);
-            if (_shown.TuckAt(view, now, point, clicked, settings().Reveal.LeaveDelay()) is not { } tuck)
+            if (_shown.TuckAt(view, now, point, clicked, settings().Reveal.LeaveDelay(), covered) is not { } tuck)
             {
                 return Decision.Park;
             }

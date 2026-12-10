@@ -149,3 +149,4 @@ SendMessage
 CW_USEDEFAULT
 WM_ACTIVATE
 WA_INACTIVE
+IsWindowVisible

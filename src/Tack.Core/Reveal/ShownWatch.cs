@@ -12,7 +12,7 @@ namespace Tack.Core.Reveal;
 /// once, as does a full-screen app (<see cref="FullScreenTucks"/>), unless a
 /// print is being dragged out or its menu is open.</item>
 /// <item>The pointer on the board (its region: the board, its lift margin, the
-/// tip, the notice while it offers Undo) keeps it down, and so does the
+/// tip, the notice while it offers Undo), and not on another window over it, keeps it down, and so does the
 /// pointer on its way from the edge until it reaches the board
 /// (<see cref="EdgeApproach"/>), a drag out, the menu, Settings holding it,
 /// or a reveal by the shortcut or the tray the pointer has not visited yet.</item>
@@ -54,14 +54,20 @@ public sealed class ShownWatch
     /// something does. A time not after <paramref name="now"/> means now.
     /// <paramref name="pointer"/>: where the pointer is (screen px), null when
     /// it cannot be read. <paramref name="clicked"/>: a mouse button brought
-    /// another window to the front, off the taskbar. Marks the board visited,
-    /// and the way from the edge gone, when the pointer is on the board.
+    /// another window to the front, off the taskbar. <paramref name="covered"/>:
+    /// the window under the pointer is not one of the app's, so the pointer is
+    /// on neither the board nor its way there, whatever the coordinates say (a
+    /// window over the board, or the board's window not shown yet), as the
+    /// board's window, which says when the pointer leaves it, would have it.
+    /// Marks the board visited, and the way from the edge gone, when the
+    /// pointer is on the board.
     /// </summary>
-    public TimeSpan? TuckAt(View view, TimeSpan now, (int X, int Y)? pointer, bool clicked, TimeSpan leaveDelay)
+    public TimeSpan? TuckAt(View view, TimeSpan now, (int X, int Y)? pointer, bool clicked, TimeSpan leaveDelay, bool covered = false)
     {
-        var onBoard = pointer is { } p && view.Hit(p.X, p.Y);
+        var seen = covered ? null : pointer;
+        var onBoard = seen is { } p && view.Hit(p.X, p.Y);
         // Fresh from the edge, still on the way to the board.
-        var onTheWay = !onBoard && pointer is { } q && view.OnApproach(q.X, q.Y);
+        var onTheWay = !onBoard && seen is { } q && view.OnApproach(q.X, q.Y);
         var held = view.Dragging != null || view.MenuOpen;
         // Not in Settings, which counts as outside the board but is what holds it down.
         var clickedOutside = clicked && !onBoard && !view.SettingsHeld;

@@ -24,6 +24,14 @@ public static unsafe class Pointer
     /// <summary>The key or mouse button is held right now.</summary>
     internal static bool KeyDown(VIRTUAL_KEY key) => (PInvoke.GetAsyncKeyState((int)key) & 0x8000) != 0;
 
+    /// <summary>A window of this app (the board's, its menu, Settings) is under the point, not another app's.</summary>
+    public static bool OnOwnWindow(int x, int y)
+    {
+        var hwnd = PInvoke.WindowFromPoint(new System.Drawing.Point(x, y));
+        uint process = 0;
+        return !hwnd.IsNull && PInvoke.GetWindowThreadProcessId(hwnd, &process) != 0 && process == (uint)Environment.ProcessId;
+    }
+
     /// <summary>The taskbar (on any monitor) or the notification area's overflow is under the point.</summary>
     public static bool OnTaskbar(int x, int y)
     {

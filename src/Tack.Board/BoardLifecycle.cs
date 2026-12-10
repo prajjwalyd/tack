@@ -59,7 +59,7 @@ sealed class BoardLifecycle
     /// <summary>Lays the row and the frame out for the place.</summary>
     public Action<BoardFrame, bool> Lay { get; set; } = (_, _) => { };
 
-    /// <summary>The board comes down.</summary>
+    /// <summary>The board comes down, taking the pointer on the way from the edge too if the place has one.</summary>
     public void Reveal()
     {
         if (_paint.Graphics is { Lost: true })
@@ -67,6 +67,8 @@ sealed class BoardLifecycle
             Do(_life.DeviceLost());
         }
         Do(_life.Reveal());
+        // Brought down again while it folds, the window is not shown anew: the way is given here as well.
+        _board.Frame?.Input.Way(Place?.Approach);
     }
 
     public void Tuck() => Do(_life.Tuck());
