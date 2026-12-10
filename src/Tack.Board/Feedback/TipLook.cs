@@ -64,7 +64,6 @@ sealed unsafe class TipLook : IDisposable
         Visual = compositor.CreateContainerVisual();
         Visual.Size = new Vector2((float)Width, (float)Height);
         Visual.CenterPoint = new Vector3((float)(Width / 2), (float)PinY, 0);
-        Motion.Keyframer.EnableTranslation(Visual);
         if (!contrast)
         {
             foreach (var art in new[] { ShadowArt.Rest, ShadowArt.Lift })

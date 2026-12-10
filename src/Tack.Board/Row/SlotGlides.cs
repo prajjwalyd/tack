@@ -7,10 +7,10 @@ namespace Tack.Board.Row;
 
 /// <summary>
 /// Puts each print's slot in its place in the row, gliding it there on the
-/// layout spring, as the XAML board's slot glides: the slot moves to its new
+/// layout spring, as the XAML board's slot glides: the slot rests at its new
 /// place at once, so the pointer finds it exactly where it will rest, and its
-/// translation starts at the distance back to where it was seen and glides
-/// to 0. A glide that is retargeted carries on from where it is. UI thread only.
+/// offset starts the distance back to where it was seen and glides to the
+/// new place. A glide that is retargeted carries on from where it is. UI thread only.
 /// </summary>
 sealed class SlotGlides(Keyframer keyframer)
 {

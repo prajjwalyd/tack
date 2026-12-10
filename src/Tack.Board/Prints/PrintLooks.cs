@@ -247,7 +247,7 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
     }
 
     /// <summary>Puts a channel at <paramref name="value"/> straight on the visual, for a layer no motion is running on.</summary>
-    public static void Put(Visual visual, Channel channel, double value)
+    void Put(Visual visual, Channel channel, double value)
     {
         var v = (float)value;
         switch (channel)
@@ -256,8 +256,7 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
                 visual.Opacity = v;
                 break;
             case Channel.X or Channel.Y:
-                visual.Properties.TryGetVector3("Translation", out var at);
-                visual.Properties.InsertVector3("Translation", channel == Channel.X ? at with { X = v } : at with { Y = v });
+                Keyframer.Put(visual, channel, value);
                 break;
             case Channel.Scale:
                 visual.Scale = new System.Numerics.Vector3(v, v, 1);

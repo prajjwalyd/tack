@@ -78,7 +78,7 @@ sealed class DropCue
         Area.Children.InsertAtTop(_lines);
         _rimTop = _compositor.CreateSpriteVisual();
         Area.Children.InsertAtTop(_rimTop);
-        _label = new DropLabel(_compositor);
+        _label = new DropLabel(_compositor, _kit.Keyframer);
         Area.Children.InsertAtTop(_label.Visual);
         scene.Board.Children.InsertBelow(Area, scene.Veil);
         Settle();

@@ -23,9 +23,9 @@ sealed class HangLayers
 
     public HangLayers(Compositor compositor, ContainerVisual slot, ContainerVisual card)
     {
-        Drop = Layer(compositor);
-        Swing = Layer(compositor);
-        Gusts = [.. Enumerable.Range(0, GustLayers).Select(_ => Layer(compositor))];
+        Drop = compositor.CreateContainerVisual();
+        Swing = compositor.CreateContainerVisual();
+        Gusts = [.. Enumerable.Range(0, GustLayers).Select(_ => compositor.CreateContainerVisual())];
         slot.Children.InsertAtTop(Drop);
         Drop.Children.InsertAtTop(Swing);
         ContainerVisual parent = Swing;
@@ -56,12 +56,5 @@ sealed class HangLayers
             layer.Size = size;
             layer.CenterPoint = pin;
         }
-    }
-
-    static ContainerVisual Layer(Compositor compositor)
-    {
-        var layer = compositor.CreateContainerVisual();
-        Motion.Keyframer.EnableTranslation(layer);
-        return layer;
     }
 }

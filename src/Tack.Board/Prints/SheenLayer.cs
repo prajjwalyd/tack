@@ -26,11 +26,13 @@ sealed class SheenLayer
     readonly CompositionLinearGradientBrush _band;
     readonly RectangleClip _clip;
     readonly CompositionColorBrush _cover;
+    readonly Motion.Keyframer _keyframer;
     double _w;
     double _h;
 
-    public SheenLayer(Compositor compositor)
+    public SheenLayer(Compositor compositor, Motion.Keyframer keyframer)
     {
+        _keyframer = keyframer;
         Box = compositor.CreateContainerVisual();
         _clip = compositor.CreateRectangleClip();
         Box.Clip = _clip;
@@ -45,7 +47,6 @@ sealed class SheenLayer
         Band = compositor.CreateSpriteVisual();
         Band.Brush = _band;
         Band.Opacity = 0;
-        Motion.Keyframer.EnableTranslation(Band);
         Box.Children.InsertAtTop(Band);
     }
 
@@ -58,7 +59,7 @@ sealed class SheenLayer
     /// <summary>The photo box's empty colour, which the cover is.</summary>
     public void Paint(Rgba empty) => _cover.Color = empty.ToColor();
 
-    /// <summary>The band: its opacity, and its translation following the pointer.</summary>
+    /// <summary>The band: its opacity, and its X and Y following the pointer.</summary>
     public SpriteVisual Band { get; }
 
     /// <summary>Over the photo at <paramref name="photo"/> (none for a note), in the card's px.</summary>
@@ -75,7 +76,7 @@ sealed class SheenLayer
         (_clip.Right, _clip.Bottom) = (box.W, box.H);
         var size = new Vector2((float)(_w * SheenSize), (float)(_h * SheenSize));
         Band.Size = size;
-        Band.Offset = new Vector3((float)(-_w * (SheenSize - 1) / 2), (float)(-_h * (SheenSize - 1) / 2), 0);
+        _keyframer.Place(Band, -_w * (SheenSize - 1) / 2, -_h * (SheenSize - 1) / 2);
         AngledGradient.Aim(_band, SheenAngle, size.X, size.Y);
     }
 

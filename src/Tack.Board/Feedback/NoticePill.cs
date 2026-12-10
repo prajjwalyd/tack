@@ -205,7 +205,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         }
         if (_look is null)
         {
-            _look = new NoticeLook(frame.Compositor);
+            _look = new NoticeLook(frame.Compositor, frame.Keyframer);
             frame.Scene.Overlay.Children.InsertAtTop(_look.Visual);
         }
         var look = _look;
