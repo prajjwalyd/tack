@@ -37,6 +37,7 @@ sealed unsafe class NoticeLook : IDisposable
     readonly SpriteVisual _sprite;
     readonly (SpriteVisual Sprite, DropShadow Shadow, float Alpha, float Inset)[] _shadows;
     readonly CompositionColorBrush _barBrush;
+    readonly CompositionRoundedRectangleGeometry _barShape;
     CompositionDrawingSurface? _surface;
 
     public NoticeLook(Compositor compositor)
@@ -54,6 +55,10 @@ sealed unsafe class NoticeLook : IDisposable
         _barBrush = compositor.CreateColorBrush();
         Bar = compositor.CreateSpriteVisual();
         Bar.Brush = _barBrush;
+        // Round ends of 1 px, as XAML's Rectangle (RadiusX 1): they shrink with the bar, as XAML's did.
+        _barShape = compositor.CreateRoundedRectangleGeometry();
+        _barShape.CornerRadius = Vector2.One;
+        Bar.Clip = compositor.CreateGeometricClip(_barShape);
         Visual.Children.InsertAtTop(Bar);
         Visual.IsVisible = false;
     }
@@ -120,7 +125,7 @@ sealed unsafe class NoticeLook : IDisposable
             Undo.Visual.Offset = new Vector3(at, 0);
             UndoRect = new Core.Geometry.LogicalRect(Visual.Offset.X + at.X, Top + at.Y, undoWidth, UndoLook.Height);
             _barBrush.Color = UndoLook.Ink(theme).ToColor();
-            Bar.Size = new Vector2(Math.Max(0, width - 24), 2);
+            Bar.Size = _barShape.Size = new Vector2(Math.Max(0, width - 24), 2);
             Bar.Offset = new Vector3(12, Height - 1 - 2, 0);
             Bar.Scale = Vector3.One;
         }
