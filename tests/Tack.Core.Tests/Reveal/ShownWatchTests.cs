@@ -1,3 +1,4 @@
+using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 
 namespace Tack.Core.Tests.Reveal;
@@ -7,45 +8,54 @@ public class ShownWatchTests
     static readonly TimeSpan s_t0 = TimeSpan.FromSeconds(100);
     static readonly TimeSpan s_delay = Ms(250);
 
+    /// <summary>A narrow board in the middle of a window at the screen's top-left, and the way to it from a wider strip.</summary>
+    static readonly Rect s_board = new(1100, 0, 680, 400);
+    static readonly Rect s_approach = new(960, 0, 960, 400);
+    static readonly (int, int)? s_on = (1400, 200);
+    static readonly (int, int)? s_off = (300, 900);
+
+    /// <summary>By the edge beside the board, where the pointer rested to reveal it.</summary>
+    static readonly (int, int)? s_byTheEdge = (1000, 0);
+
     static TimeSpan Ms(int n) => TimeSpan.FromMilliseconds(n);
 
-    static View Down(RevealReason reason = RevealReason.Edge) => new() { Shown = true, Reason = reason };
+    static View Down(RevealReason reason = RevealReason.Edge) => new() { Shown = true, Reason = reason, BoardRect = s_board };
 
     [Fact]
     public void The_pointer_off_the_board_tucks_it_the_leave_delay_later_and_on_it_keeps_it_down()
     {
         var (watch, view) = (new ShownWatch(), Down());
-        Assert.Null(watch.TuckAt(view, s_t0, onBoard: true, clicked: false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0, s_on, clicked: false, s_delay));
         Assert.True(view.Entered);
         // Left: the time named is the next look; at it, the board goes.
-        Assert.Equal(s_t0 + Ms(900) + s_delay, watch.TuckAt(view, s_t0 + Ms(900), false, false, s_delay));
-        Assert.Equal(s_t0 + Ms(900) + s_delay, watch.TuckAt(view, s_t0 + Ms(1000), false, false, s_delay));
-        Assert.True(watch.TuckAt(view, s_t0 + Ms(1150), false, false, s_delay) <= s_t0 + Ms(1150));
+        Assert.Equal(s_t0 + Ms(900) + s_delay, watch.TuckAt(view, s_t0 + Ms(900), s_off, false, s_delay));
+        Assert.Equal(s_t0 + Ms(900) + s_delay, watch.TuckAt(view, s_t0 + Ms(1000), s_off, false, s_delay));
+        Assert.True(watch.TuckAt(view, s_t0 + Ms(1150), s_off, false, s_delay) <= s_t0 + Ms(1150));
         // Back on it in time: nothing until it leaves again, and the delay starts over.
-        Assert.Null(watch.TuckAt(view, s_t0 + Ms(1100), true, false, s_delay));
-        Assert.Equal(s_t0 + Ms(2000) + s_delay, watch.TuckAt(view, s_t0 + Ms(2000), false, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(1100), s_on, false, s_delay));
+        Assert.Equal(s_t0 + Ms(2000) + s_delay, watch.TuckAt(view, s_t0 + Ms(2000), s_off, false, s_delay));
     }
 
     [Fact]
     public void A_click_that_brought_another_window_forward_tucks_at_once_unless_something_holds_the_board()
     {
         var watch = new ShownWatch();
-        Assert.Equal(s_t0, watch.TuckAt(new View { Shown = true, Reason = RevealReason.Hotkey, StayOpen = true }, s_t0, false, clicked: true, s_delay));
-        Assert.Null(watch.TuckAt(new View { Shown = true, MenuOpen = true }, s_t0, false, true, s_delay));
-        Assert.Null(watch.TuckAt(new View { Shown = true, Dragging = "a" }, s_t0, false, true, s_delay));
+        Assert.Equal(s_t0, watch.TuckAt(new View { Shown = true, Reason = RevealReason.Hotkey, StayOpen = true }, s_t0, s_off, clicked: true, s_delay));
+        Assert.Null(watch.TuckAt(new View { Shown = true, MenuOpen = true }, s_t0, s_off, true, s_delay));
+        Assert.Null(watch.TuckAt(new View { Shown = true, Dragging = "a" }, s_t0, s_off, true, s_delay));
         // Settings is what holds the board down, though it lies outside it.
-        Assert.Null(watch.TuckAt(new View { Shown = true, Reason = RevealReason.Settings, SettingsHeld = true }, s_t0, false, true, s_delay));
+        Assert.Null(watch.TuckAt(new View { Shown = true, Reason = RevealReason.Settings, SettingsHeld = true }, s_t0, s_off, true, s_delay));
         // On the board, the click was the board's own.
-        Assert.Null(watch.TuckAt(Down(), s_t0, true, true, s_delay));
+        Assert.Null(watch.TuckAt(Down(), s_t0, s_on, true, s_delay));
     }
 
     [Fact]
     public void A_full_screen_app_tucks_at_once_but_not_under_a_drag_out_or_the_menu()
     {
         var watch = new ShownWatch();
-        Assert.Equal(s_t0, watch.TuckAt(new View { Shown = true, Fullscreen = true }, s_t0, true, false, s_delay));
-        Assert.Null(watch.TuckAt(new View { Shown = true, Fullscreen = true, Dragging = "a" }, s_t0, true, false, s_delay));
-        Assert.Null(watch.TuckAt(new View { Shown = true, Fullscreen = true, MenuOpen = true }, s_t0, false, false, s_delay));
+        Assert.Equal(s_t0, watch.TuckAt(new View { Shown = true, Fullscreen = true, BoardRect = s_board }, s_t0, s_on, false, s_delay));
+        Assert.Null(watch.TuckAt(new View { Shown = true, Fullscreen = true, Dragging = "a", BoardRect = s_board }, s_t0, s_on, false, s_delay));
+        Assert.Null(watch.TuckAt(new View { Shown = true, Fullscreen = true, MenuOpen = true }, s_t0, s_off, false, s_delay));
     }
 
     [Theory]
@@ -70,42 +80,91 @@ public class ShownWatchTests
     [Fact]
     public void A_shortcut_or_tray_reveal_stays_until_the_pointer_has_been_on_the_board()
     {
-        var (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.Tray, StayOpen = true });
-        Assert.Null(watch.TuckAt(view, s_t0, false, false, s_delay));
-        Assert.Null(watch.TuckAt(view, s_t0 + Ms(5000), true, false, s_delay));
+        var (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.Tray, StayOpen = true, BoardRect = s_board });
+        Assert.Null(watch.TuckAt(view, s_t0, s_off, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(5000), s_on, false, s_delay));
         Assert.False(view.StayOpen);
-        Assert.Equal(s_t0 + Ms(6000) + s_delay, watch.TuckAt(view, s_t0 + Ms(6000), false, false, s_delay));
+        Assert.Equal(s_t0 + Ms(6000) + s_delay, watch.TuckAt(view, s_t0 + Ms(6000), s_off, false, s_delay));
     }
 
     [Fact]
     public void A_peek_keeps_the_board_down_to_its_end_unless_the_pointer_came_and_went()
     {
-        var (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.New, PeekUntil = s_t0 + Ms(3000) });
-        Assert.Equal(s_t0 + Ms(3000) + s_delay, watch.TuckAt(view, s_t0, false, false, s_delay));
-        Assert.True(watch.TuckAt(view, s_t0 + Ms(3250), false, false, s_delay) <= s_t0 + Ms(3250));
+        var (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.New, PeekUntil = s_t0 + Ms(3000), BoardRect = s_board });
+        Assert.Equal(s_t0 + Ms(3000) + s_delay, watch.TuckAt(view, s_t0, s_off, false, s_delay));
+        Assert.True(watch.TuckAt(view, s_t0 + Ms(3250), s_off, false, s_delay) <= s_t0 + Ms(3250));
 
-        (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.New, PeekUntil = s_t0 + Ms(3000) });
-        Assert.Equal(s_t0 + Ms(3000) + s_delay, watch.TuckAt(view, s_t0, false, false, s_delay));
-        Assert.Null(watch.TuckAt(view, s_t0 + Ms(500), true, false, s_delay));
+        (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.New, PeekUntil = s_t0 + Ms(3000), BoardRect = s_board });
+        Assert.Equal(s_t0 + Ms(3000) + s_delay, watch.TuckAt(view, s_t0, s_off, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(500), s_on, false, s_delay));
         // Visited: leaving tucks it like any other reveal, the peek's end no longer counts.
-        Assert.Equal(s_t0 + Ms(800) + s_delay, watch.TuckAt(view, s_t0 + Ms(800), false, false, s_delay));
+        Assert.Equal(s_t0 + Ms(800) + s_delay, watch.TuckAt(view, s_t0 + Ms(800), s_off, false, s_delay));
+    }
+
+    [Fact]
+    public void Fresh_from_the_edge_the_way_to_the_board_keeps_it_down_until_the_pointer_reaches_the_board()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        view.Approach = s_approach;
+        // Still by the edge beside a narrow board, for as long as it likes.
+        Assert.Null(watch.TuckAt(view, s_t0, s_byTheEdge, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(60000), (1000, 380), false, s_delay));
+        Assert.False(view.Entered);
+        // Off the way and the board: the leave delay, as off the board.
+        Assert.Equal(s_t0 + Ms(61000) + s_delay, watch.TuckAt(view, s_t0 + Ms(61000), s_off, false, s_delay));
+        // Back on it in time, then onto the board: the way is gone, the board alone counts.
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(61100), s_byTheEdge, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(62000), s_on, false, s_delay));
+        Assert.True(view.Entered);
+        Assert.Null(view.Approach);
+        Assert.Equal(s_t0 + Ms(63000) + s_delay, watch.TuckAt(view, s_t0 + Ms(63000), s_byTheEdge, false, s_delay));
+    }
+
+    [Fact]
+    public void A_visit_the_board_told_of_counts_though_no_look_saw_the_pointer_there()
+    {
+        // The shortcut's board: the pointer came onto it and left before anything looked.
+        var (watch, view) = (new ShownWatch(), Down(RevealReason.Hotkey));
+        view.StayOpen = true;
+        view.Approach = s_approach;
+        view.Visit();
+        Assert.Null(view.Approach);
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, s_off, false, s_delay));
+    }
+
+    [Fact]
+    public void The_way_from_the_edge_ends_with_the_tuck()
+    {
+        var view = Down();
+        view.Approach = s_approach;
+        view.Tuck();
+        Assert.Null(view.Approach);
+        Assert.False(view.OnApproach(1000, 0));
+    }
+
+    [Fact]
+    public void A_pointer_that_cannot_be_read_counts_as_off_the_board_and_the_way()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        view.Approach = s_approach;
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, null, false, s_delay));
     }
 
     [Fact]
     public void A_hold_letting_go_starts_the_leave_delay_from_then()
     {
         var (watch, view) = (new ShownWatch(), Down());
-        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, false, false, s_delay));
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, s_off, false, s_delay));
         view.MenuOpen = true;
-        Assert.Null(watch.TuckAt(view, s_t0 + Ms(100), false, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(100), s_off, false, s_delay));
         view.MenuOpen = false;
-        Assert.Equal(s_t0 + Ms(4000) + s_delay, watch.TuckAt(view, s_t0 + Ms(4000), false, false, s_delay));
+        Assert.Equal(s_t0 + Ms(4000) + s_delay, watch.TuckAt(view, s_t0 + Ms(4000), s_off, false, s_delay));
         view.SettingsHeld = true;
-        Assert.Null(watch.TuckAt(view, s_t0 + Ms(4100), false, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(4100), s_off, false, s_delay));
         view.SettingsHeld = false;
-        Assert.Equal(s_t0 + Ms(9000) + s_delay, watch.TuckAt(view, s_t0 + Ms(9000), false, false, s_delay));
+        Assert.Equal(s_t0 + Ms(9000) + s_delay, watch.TuckAt(view, s_t0 + Ms(9000), s_off, false, s_delay));
         // A new reveal starts afresh.
         watch.Forget();
-        Assert.Equal(s_t0 + Ms(9500) + s_delay, watch.TuckAt(view, s_t0 + Ms(9500), false, false, s_delay));
+        Assert.Equal(s_t0 + Ms(9500) + s_delay, watch.TuckAt(view, s_t0 + Ms(9500), s_off, false, s_delay));
     }
 }

@@ -65,6 +65,12 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>The pointer, or something carried from another app, left the board (and its lift margin): the app may tuck it.</summary>
     public event Action? PointerLeft;
 
+    /// <summary>The pointer came onto the board (its lift margin, the tip) from off it: the app may mark it visited.</summary>
+    public event Action? PointerArrived;
+
+    /// <summary>A press beside the board on the pointer's way from the edge (it goes no further): the app tucks it.</summary>
+    public event Action? PressedBeside;
+
     /// <summary>A short message from the board itself ("Can't pin that image"); it shows under the board too.</summary>
     public event Action<string>? Said;
 
@@ -235,12 +241,11 @@ public sealed class CompositionBoard : IDisposable
         _parts.Tip.Moved += () =>
         {
             input.Sight.Tip = _parts.Tip.Area is null ? null : _parts.Tip;
-            if (_board.Frame is { } frame)
-            {
-                frame.Tip = _parts.Tip.Area;
-            }
+            _board.Frame?.Tip = _parts.Tip.Area;
         };
         input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
+        input.Pointer.PointerArrived += () => PointerArrived?.Invoke();
+        input.Pointer.BesidePressed += () => PressedBeside?.Invoke();
         input.DragLeft += () => PointerLeft?.Invoke();
         _parts.Gusts.Follow(input.Pointer.Hover);
         _parts.Clearing.Lay = _layout.Lay;

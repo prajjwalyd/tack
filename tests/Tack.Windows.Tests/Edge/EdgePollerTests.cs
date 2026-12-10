@@ -17,7 +17,7 @@ public sealed class EdgePollerTests
         var settings = new TackSettings { EdgeReveal = false };
         var asked = 0;
         var poller = new EdgePoller(gate, new View(), () => settings, () => false);
-        poller.RevealRequested += () => asked++;
+        poller.RevealRequested += _ => asked++;
         poller.TuckRequested += () => asked++;
         poller.Start();
         poller.Wake();

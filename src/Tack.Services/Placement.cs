@@ -1,3 +1,5 @@
+using Tack.Core.Geometry;
+using Tack.Core.Reveal;
 using Tack.Windows.Display;
 using Tack.Windows.Input;
 
@@ -13,6 +15,13 @@ namespace Tack.Services;
 /// <param name="Scale">The monitor's DPI over 96.</param>
 public sealed record Placement((int X, int Y) Position, (int W, int H) Size, int MonitorTop, double Scale)
 {
+    /// <summary>
+    /// After an edge reveal, the way from the strip of the edge to the board
+    /// (<see cref="EdgeApproach"/>), relative to the window: the board takes
+    /// the pointer there too until the pointer reaches it. Null otherwise.
+    /// </summary>
+    public Rect? Approach { get; init; }
+
     /// <summary>On the monitor holding the point, or the nearest one.</summary>
     public static Placement At(int x, int y)
     {

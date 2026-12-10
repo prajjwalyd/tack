@@ -2,18 +2,19 @@ namespace Tack.Core.Reveal;
 
 /// <summary>
 /// When a board that is down goes back up. Nothing polls for it: it is asked
-/// at a look Windows prompts (the board says the pointer left it, another
-/// window comes to the front, something that held the board lets go) and at
-/// the time it named last. Pure, over the view, so the rules are tested
+/// at a look Windows prompts (the board says the pointer reached it or left
+/// it, another window comes to the front, something that held the board lets
+/// go) and at the time it named last. Pure, over the view, so the rules are tested
 /// without a pointer. Times are on the monotonic clock.
 /// <list type="bullet">
 /// <item>A click elsewhere that brings another window to the front tucks at
 /// once, as does a full-screen app (<see cref="FullScreenTucks"/>), unless a
 /// print is being dragged out or its menu is open.</item>
 /// <item>The pointer on the board (its region: the board, its lift margin, the
-/// tip, the notice while it offers Undo) keeps it down, and so does a drag
-/// out, the menu, Settings holding it, or a reveal by the shortcut or the tray
-/// the pointer has not visited yet.</item>
+/// tip, the notice while it offers Undo) keeps it down, and so does the
+/// pointer on its way from the edge until it reaches the board
+/// (<see cref="EdgeApproach"/>), a drag out, the menu, Settings holding it,
+/// or a reveal by the shortcut or the tray the pointer has not visited yet.</item>
 /// <item>A new print's peek keeps it down until the peek ends, unless the
 /// pointer has been on the board since.</item>
 /// <item>Otherwise it goes up the leave delay after the last of those ended.</item>
@@ -50,12 +51,16 @@ public sealed class ShownWatch
     /// One look at a board that is down: when it goes up unless something
     /// changes first, which is also when to look again, or null to wait until
     /// something does. A time not after <paramref name="now"/> means now.
-    /// <paramref name="onBoard"/>: the pointer is on the board's region now.
-    /// <paramref name="clicked"/>: a mouse button brought another window to the
-    /// front, off the taskbar. Marks the board visited when the pointer is on it.
+    /// <paramref name="pointer"/>: where the pointer is (screen px), null when
+    /// it cannot be read. <paramref name="clicked"/>: a mouse button brought
+    /// another window to the front, off the taskbar. Marks the board visited,
+    /// and the way from the edge gone, when the pointer is on the board.
     /// </summary>
-    public TimeSpan? TuckAt(View view, TimeSpan now, bool onBoard, bool clicked, TimeSpan leaveDelay)
+    public TimeSpan? TuckAt(View view, TimeSpan now, (int X, int Y)? pointer, bool clicked, TimeSpan leaveDelay)
     {
+        var onBoard = pointer is { } p && view.Hit(p.X, p.Y);
+        // Fresh from the edge, still on the way to the board.
+        var onTheWay = !onBoard && pointer is { } q && view.OnApproach(q.X, q.Y);
         var held = view.Dragging != null || view.MenuOpen;
         // Not in Settings, which counts as outside the board but is what holds it down.
         var clickedOutside = clicked && !onBoard && !view.SettingsHeld;
@@ -65,11 +70,9 @@ public sealed class ShownWatch
         }
         if (onBoard)
         {
-            view.Entered = true;
-            // Visited: from now on it leaves like any other reveal.
-            view.StayOpen = false;
+            view.Visit();
         }
-        if (onBoard || held || view.StayOpen || view.SettingsHeld)
+        if (onBoard || onTheWay || held || view.StayOpen || view.SettingsHeld)
         {
             _away = null;
             return null;

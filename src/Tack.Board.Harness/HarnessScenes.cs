@@ -5,6 +5,8 @@ using Tack.Core.Reveal;
 using Tack.Core.Threading;
 using Tack.Services;
 using Tack.Services.Pinboard;
+using Tack.Windows.Display;
+using Tack.Windows.Edge;
 using Tack.Windows.Imaging;
 
 namespace Tack.Board.Harness;
@@ -30,8 +32,16 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
 
     public void Reveal(RevealReason reason)
     {
-        board.Reveal(BoardPlace.UnderPointer());
+        var place = BoardPlace.UnderPointer();
+        board.Reveal(reason == RevealReason.Edge ? FromEdge(place) : place);
         app.Feed.RaiseRevealed(reason, look.MotionScale);
+    }
+
+    /// <summary>As the app comes down from the edge: with the way from the middle strip of that monitor's edge to the board.</summary>
+    static BoardPlace FromEdge(BoardPlace place)
+    {
+        var strip = EdgeZone.Of(Monitors.At(place.Position.X, place.Position.Y).Bounds, EdgeZone.Thickness);
+        return place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale) };
     }
 
     public void Tuck() => app.Feed.RaiseTucking();

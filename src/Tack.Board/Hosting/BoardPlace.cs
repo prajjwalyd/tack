@@ -1,3 +1,4 @@
+using Tack.Core.Geometry;
 using Tack.Windows.Display;
 using Tack.Windows.Input;
 
@@ -13,6 +14,13 @@ namespace Tack.Board.Hosting;
 /// <param name="Scale">The monitor's DPI over 96.</param>
 public sealed record BoardPlace((int X, int Y) Position, (int W, int H) Size, int MonitorTop, double Scale)
 {
+    /// <summary>
+    /// After an edge reveal, the way from the strip of the edge to the board,
+    /// relative to the window: the input window takes the pointer there too
+    /// until the pointer reaches the board. Null otherwise.
+    /// </summary>
+    public Rect? Approach { get; init; }
+
     /// <summary>On the monitor holding the point, or the nearest one.</summary>
     public static BoardPlace At(int x, int y)
     {

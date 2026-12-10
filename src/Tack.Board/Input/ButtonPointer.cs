@@ -76,6 +76,10 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         board.Left();
     }
 
+    public void Arrived() => board.Arrived();
+
+    public void PressedBeside() => board.PressedBeside();
+
     public void CaptureLost()
     {
         _pressed = null;

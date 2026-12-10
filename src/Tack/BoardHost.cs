@@ -21,12 +21,16 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     /// <summary>
     /// The board, once the services it acts through are made. The pointer
-    /// leaving it calls <paramref name="pointerLeft"/>, for the edge poller to look again.
+    /// reaching the board marks it visited, leaving it has the edge poller look
+    /// again, and a press beside it on the pointer's way from the edge tucks
+    /// it, as a click elsewhere does.
     /// </summary>
-    public void Start(CompositionBoard board, Action pointerLeft)
+    public void Start(CompositionBoard board, Reveal reveal)
     {
         _board = board;
-        board.PointerLeft += pointerLeft;
+        board.PointerArrived += reveal.Visited;
+        board.PointerLeft += reveal.WakePoller;
+        board.PressedBeside += reveal.Tuck;
         board.Measured += line => DevTrace.Write($"board: {line}");
     }
 
@@ -41,5 +45,5 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     public void Dispose() => _board?.Dispose();
 
-    static BoardPlace Place(Placement place) => new(place.Position, place.Size, place.MonitorTop, place.Scale);
+    static BoardPlace Place(Placement place) => new(place.Position, place.Size, place.MonitorTop, place.Scale) { Approach = place.Approach };
 }

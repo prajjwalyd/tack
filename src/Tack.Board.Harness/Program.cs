@@ -39,7 +39,7 @@ static class Program
             HarnessLog.Write($"home: {options.Prints} prints in {home}");
             return 0;
         }
-        s_reason = options.Tray ? RevealReason.Tray : RevealReason.Hotkey;
+        s_reason = options.Edge ? RevealReason.Edge : options.Tray ? RevealReason.Tray : RevealReason.Hotkey;
         var (prints, settings) = Load(options);
         HarnessLog.Write($"ready: {prints.Count} prints, idle");
         var ui = new SystemUiQueue();
@@ -52,6 +52,8 @@ static class Program
         var scenes = new HarnessScenes(board, actions, look, ui);
         board.Measured += line => HarnessLog.Write(line);
         board.PointerLeft += () => HarnessLog.Write("pointer left");
+        board.PointerArrived += () => HarnessLog.Write("pointer arrived");
+        board.PressedBeside += () => HarnessLog.Write("pressed beside");
         board.Said += text => HarnessLog.Write($"said: {text}");
         board.Announced += text => HarnessLog.Write($"announced: {text}");
         IUiTimer? shot = options.Shot is { } file ? ui.CreateTimer(Settle, () => Picture(board, file, quit: true)) : null;

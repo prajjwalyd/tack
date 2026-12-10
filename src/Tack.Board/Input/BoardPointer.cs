@@ -45,6 +45,16 @@ sealed class BoardPointer : IBoardPointer
     /// <summary>The pointer left the board: the app may tuck it.</summary>
     public event Action? PointerLeft;
 
+    /// <summary>The pointer came onto the board: the app may mark it visited.</summary>
+    public event Action? PointerArrived;
+
+    /// <summary>A press beside the board on the pointer's way from the edge: the app tucks it.</summary>
+    public event Action? BesidePressed;
+
+    public void Arrived() => PointerArrived?.Invoke();
+
+    public void PressedBeside() => BesidePressed?.Invoke();
+
     public HoverLook Hover { get; }
 
     public void Moved(int px, int py)

@@ -128,8 +128,7 @@ internal sealed class PointerLook(
                 return Decision.After(TimeSpan.Zero);
             }
             Take(asked);
-            var onBoard = point is { } p && view.Hit(p.X, p.Y);
-            if (_shown.TuckAt(view, now, onBoard, clicked, settings().Reveal.LeaveDelay()) is not { } tuck)
+            if (_shown.TuckAt(view, now, point, clicked, settings().Reveal.LeaveDelay()) is not { } tuck)
             {
                 return Decision.Park;
             }
@@ -194,7 +193,7 @@ internal sealed class PointerLook(
         }
         if (action == EdgeAction.Reveal)
         {
-            return new Decision(action, EdgeTiming.Poll);
+            return new Decision(action, EdgeTiming.Poll) { From = zone };
         }
         var next = Edge.NextLook(now, dwell, view.EdgeArmed, view.Fullscreen);
         return new Decision(action, EdgeTiming.TuckedWait(strips != null, next));

@@ -43,6 +43,13 @@ public sealed class View
     /// <summary>The one-time tip hanging under the board, relative to the window. Clickable like the board.</summary>
     public Rect? Tip { get; set; }
 
+    /// <summary>
+    /// Fresh from the edge, the way from the strip the pointer rested on to the
+    /// board (<see cref="EdgeApproach"/>), relative to the window: it keeps the
+    /// board down as the board does, until the pointer reaches the board.
+    /// </summary>
+    public Rect? Approach { get; set; }
+
     /// <summary>Id of the print being dragged out, if any.</summary>
     public string? Dragging { get; set; }
 
@@ -74,8 +81,20 @@ public sealed class View
         PeekUntil = null;
         EdgeArmed = false;
         Tip = null;
+        Approach = null;
         SettingsHeld = false;
         return Generation;
+    }
+
+    /// <summary>
+    /// The pointer came onto the board: visited, it leaves like any other
+    /// reveal, and the way from the edge no longer counts.
+    /// </summary>
+    public void Visit()
+    {
+        Entered = true;
+        StayOpen = false;
+        Approach = null;
     }
 
     /// <summary>
@@ -96,6 +115,9 @@ public sealed class View
     /// <summary>Whether the point (screen coordinates) is on the board or its tip: where the window takes clicks.</summary>
     public bool Hit(int x, int y) =>
         BoardOnScreen()?.Contains(x, y) == true || TipOnScreen()?.Contains(x, y) == true;
+
+    /// <summary>Whether the point (screen coordinates) is on the way from the edge to the board, while that counts.</summary>
+    public bool OnApproach(int x, int y) => Approach is { } r && OnScreen(r).Contains(x, y);
 
     /// <summary>The board and its tip together, in screen coordinates.</summary>
     public Rect? ZoneOnScreen() => (BoardOnScreen(), TipOnScreen()) switch

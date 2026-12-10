@@ -1,4 +1,5 @@
 using Tack.Core.Diagnostics;
+using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Core.Settings;
 using Tack.Core.Threading;
@@ -67,6 +68,20 @@ public sealed class Reveal
     public void WakePoller() => _poller?.Wake();
 
     /// <summary>
+    /// The board says the pointer came onto it: it was visited, so from now on
+    /// leaving it tucks it like any reveal, and the way from the edge no
+    /// longer counts. The poller looks again.
+    /// </summary>
+    public void Visited()
+    {
+        lock (_state.Gate)
+        {
+            _state.View.Visit();
+        }
+        _poller?.Wake();
+    }
+
+    /// <summary>
     /// Whether a new print or a notice may bring the board down now: nothing
     /// full screen holds it back. May take up to a second; off the UI thread.
     /// </summary>
@@ -106,6 +121,17 @@ public sealed class Reveal
 
     /// <summary>Brings the board down on the monitor under the pointer, from any thread.</summary>
     public void Show(RevealReason reason) => Show(reason, Placement.UnderPointer(), TimeSpan.Zero);
+
+    /// <summary>
+    /// The pointer rested on <paramref name="strip"/> of the top edge (screen
+    /// px): the board comes down on that monitor, and stays down while the
+    /// pointer is on its way from there to the board (<see cref="EdgeApproach"/>).
+    /// </summary>
+    public void FromEdge(Rect strip)
+    {
+        var place = Placement.At(strip.X, strip.Y);
+        Show(RevealReason.Edge, place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale) }, TimeSpan.Zero);
+    }
 
     /// <summary>
     /// Brings the board down at <paramref name="place"/>, with no full-screen check.
@@ -253,6 +279,7 @@ public sealed class Reveal
         view.Entered = false;
         view.WindowPos = place.Position;
         view.WindowSize = place.Size;
+        view.Approach = place.Approach;
     }
 
     bool Current(ulong generation)

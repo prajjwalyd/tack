@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Tack.Core.Diagnostics;
+using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Core.Settings;
 
@@ -45,8 +46,8 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
     /// <summary>The monotonic clock the poller reads <see cref="View.PeekUntil"/> against.</summary>
     public static TimeSpan Now => Stopwatch.GetElapsedTime(0);
 
-    /// <summary>The pointer rested on the top edge: reveal with <see cref="RevealReason.Edge"/>.</summary>
-    public event Action? RevealRequested;
+    /// <summary>The pointer rested on the top edge: reveal with <see cref="RevealReason.Edge"/>. Says which strip of the edge (screen px).</summary>
+    public event Action<Rect>? RevealRequested;
 
     /// <summary>A click outside, a full-screen app, or the pointer gone past the leave delay: tuck.</summary>
     public event Action? TuckRequested;
@@ -136,7 +137,7 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
         switch (decision.Action)
         {
             case EdgeAction.Reveal:
-                RevealRequested?.Invoke();
+                RevealRequested?.Invoke(decision.From);
                 break;
             case EdgeAction.Tuck:
                 TuckRequested?.Invoke();

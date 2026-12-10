@@ -77,7 +77,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         linked = new FileDrops(state, prints, unpinning, reveal, notices);
         // The board hears every change from here on; it makes its windows only when revealed.
         board.Start(new CompositionBoard(ui, BoardActionsFor(state, saves, feed, ui, prints, unpinning, reveal, pinning, drops, linked),
-            feed, new BoardOptions(Grace: DevSwitches.Grace(paths))), reveal.WakePoller);
+            feed, new BoardOptions(Grace: DevSwitches.Grace(paths))), reveal);
 
         TackSettings settings;
         lock (state.Gate)
@@ -144,7 +144,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
     static EdgePoller StartPoller(AppState state, Reveal reveal)
     {
         var poller = new EdgePoller(state.Gate, state.View, () => state.Settings, SnippingTool.InFront);
-        poller.RevealRequested += () => reveal.Show(Core.Reveal.RevealReason.Edge);
+        poller.RevealRequested += reveal.FromEdge;
         poller.TuckRequested += () =>
         {
             DevTrace.Write("reveal: the poller asks for a tuck");
