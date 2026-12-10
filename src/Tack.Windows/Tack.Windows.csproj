@@ -6,9 +6,10 @@
     <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- CsWinRT's source generator makes the COM vtables for what this library hands WinRT (a file's
-         IStorageItem[] for the clipboard): under WinUI the app's project made them, Tack.exe has no WinUI. -->
-    <CsWinRTAotOptimizerEnabled>true</CsWinRTAotOptimizerEnabled>
+    <!-- CsWinRT's source generator finds what this library hands WinRT (a file's IStorageItem[] for
+         the clipboard) and makes its COM vtables, which Tack.exe, with no dynamic code, cannot make
+         at run time. Auto looks at the calls; true (the default) made none for this library. -->
+    <CsWinRTAotOptimizerEnabled>Auto</CsWinRTAotOptimizerEnabled>
     <!-- Tack ships for 64-bit Windows only; x64 and ARM64 share these struct layouts. -->
     <CsWin32PlatformTarget>x64</CsWin32PlatformTarget>
   </PropertyGroup>
