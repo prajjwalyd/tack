@@ -116,6 +116,21 @@ public sealed class PhoneEndToEndTests : IDisposable
     }
 
     [Fact]
+    public async Task A_page_pushed_out_by_a_newer_one_is_told_bye_then_closed()
+    {
+        await SendAsync(Phone, Board);
+        _host.Answer("phone-key", allow: true);
+        using var oldest = await OpenAsync(Phone, Events);
+        await PhoneClient.ReadUntilAsync(oldest, "\r\n\r\n");
+        using var second = await OpenAsync(Phone, Events);
+        await PhoneClient.ReadUntilAsync(second, "\r\n\r\n");
+
+        using var third = await OpenAsync(Phone, Events);
+
+        Assert.Equal("event: bye\ndata: bye\n\n", Encoding.UTF8.GetString(await PhoneClient.ReadToEndAsync(oldest)));
+    }
+
+    [Fact]
     public async Task A_phone_that_has_not_asked_cannot_listen_and_is_not_asked_about()
     {
         var reply = await SendAsync(Phone, Events);

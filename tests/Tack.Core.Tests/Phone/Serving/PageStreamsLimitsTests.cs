@@ -17,10 +17,11 @@ public sealed class PageStreamsLimitsTests
 
         streams.PrintsChanged();
 
+        Assert.Equal(PageEvents.Bye, await first.NextAsync(Cancel));
         Assert.Null(await first.NextAsync(Cancel));
-        Assert.Equal(ChangeEvent.Bytes, await other.NextAsync(Cancel));
-        Assert.Equal(ChangeEvent.Bytes, await second.NextAsync(Cancel));
-        Assert.Equal(ChangeEvent.Bytes, await third.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await other.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await second.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await third.NextAsync(Cancel));
     }
 
     [Fact]
@@ -31,10 +32,11 @@ public sealed class PageStreamsLimitsTests
 
         streams.PrintsChanged();
 
+        Assert.Equal(PageEvents.Bye, await pages[0].NextAsync(Cancel));
         Assert.Null(await pages[0].NextAsync(Cancel));
         foreach (var page in pages.Skip(1))
         {
-            Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+            Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
         }
         pages.ForEach(p => p.Dispose());
     }
@@ -49,7 +51,7 @@ public sealed class PageStreamsLimitsTests
 
         streams.PrintsChanged();
 
-        Assert.Equal(ChangeEvent.Bytes, await first.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await first.NextAsync(Cancel));
     }
 
     [Fact]
@@ -62,10 +64,11 @@ public sealed class PageStreamsLimitsTests
         using var last = streams.Open("latecomer", null, Listens)!;
         streams.PrintsChanged();
 
+        Assert.Equal(PageEvents.Bye, await waiting.NextAsync(Cancel));
         Assert.Null(await waiting.NextAsync(Cancel));
         foreach (var page in allowed.Append(last))
         {
-            Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+            Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
         }
         allowed.ForEach(p => p.Dispose());
     }
@@ -82,7 +85,7 @@ public sealed class PageStreamsLimitsTests
         Assert.Null(refused);
         foreach (var page in allowed)
         {
-            Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+            Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
         }
         allowed.ForEach(p => p.Dispose());
     }
@@ -97,6 +100,7 @@ public sealed class PageStreamsLimitsTests
         using var newer = streams.Open("asking-too", LongWait, () => Task.FromResult(Listening.Waiting));
 
         Assert.NotNull(newer);
+        Assert.Equal(PageEvents.Bye, await older.NextAsync(Cancel));
         Assert.Null(await older.NextAsync(Cancel));
         allowed.ForEach(p => p.Dispose());
     }

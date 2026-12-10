@@ -18,11 +18,11 @@ public sealed class PageStreamsWaitingTests
 
         listening = Listening.Allowed;
         streams.StandingChanged("pixel");
-        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
 
         // Allowed now: it hears the prints too.
         streams.PrintsChanged();
-        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
     }
 
     [Fact]
@@ -58,10 +58,10 @@ public sealed class PageStreamsWaitingTests
 
         listening = Listening.Allowed;
         streams.StandingChanged("pixel");
-        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
 
         await Task.Delay(TimeSpan.FromSeconds(1.5), Cancel);
         streams.PrintsChanged();
-        Assert.Equal(ChangeEvent.Bytes, await NextAsync(page));
+        Assert.Equal(PageEvents.Change, await NextAsync(page));
     }
 }

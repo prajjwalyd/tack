@@ -4,7 +4,8 @@
 //                         403 {state: "waiting", code} | {state: "denied" | "busy"}
 //                         anything else: the PC can't be reached
 //   GET  /api/events      a stream (Server-Sent Events) saying "change" whenever the
-//                         board, or the answer this phone waits for, may have changed;
+//                         board, or the answer this phone waits for, may have changed,
+//                         and "bye" when a newer page took its place;
 //                         403 unless this phone is allowed or waiting for an answer
 //   POST /api/ask         ask the PC again after a denial
 //   GET  /api/thumb/<id>, /api/print/<id>  a print's pictures (addressed by content, so cached)
@@ -38,6 +39,7 @@ let etag = ""; // the board last drawn, so an unchanged one costs nothing
 let prints = [];
 let turn = 0; // which refresh is the latest; older answers are dropped
 let source = null; // the stream of changes, while the page is in view
+let bowedOut = false; // a newer page took the stream's place: wait to be looked at again
 let view = ""; // which card or grid is on screen
 let shown = ""; // what the grid was built from
 
@@ -121,9 +123,14 @@ async function refresh() {
 // Holds the stream open while the page is in view. Every "change" (and every
 // open, which may follow a drop) is a cue to look at the board again.
 function listen() {
-  if (source || document.visibilityState !== "visible") return;
+  if (source || bowedOut || document.visibilityState !== "visible") return;
   const stream = (source = new EventSource("/api/events"));
   stream.onopen = stream.onmessage = () => refresh();
+  // Taking the place back would only push the newer page out in turn.
+  stream.addEventListener("bye", () => {
+    bowedOut = true;
+    hush();
+  });
   stream.onerror = () => {
     if (stream !== source) return;
     if (stream.readyState === EventSource.CLOSED) {
@@ -382,5 +389,9 @@ render();
 refresh();
 // Out of view the stream closes, so the PC holds nothing for a phone in a
 // pocket. Back in view, or with a network again, look at once.
-document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? refresh() : hush()));
-window.addEventListener("online", refresh);
+function lookAgain() {
+  bowedOut = false;
+  refresh();
+}
+document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? lookAgain() : hush()));
+window.addEventListener("online", lookAgain);

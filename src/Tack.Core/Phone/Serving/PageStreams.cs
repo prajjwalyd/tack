@@ -10,7 +10,8 @@ namespace Tack.Core.Phone.Serving;
 /// <see cref="PerDevice"/> are open for a device and <see cref="Most"/> in
 /// all. A new one past a device's own two ends its oldest, so a page that
 /// comes back (its old connection perhaps dead without a word) always gets
-/// in. Past the most in all, the oldest stream of a device still waiting for
+/// in, and the one it ends is told "bye", so its page does not take the
+/// place back and start a tug of war. Past the most in all, the oldest stream of a device still waiting for
 /// the user's answer goes first; a device that waits never ends an allowed
 /// device's stream, and is refused instead when only those are left.
 /// Disposing ends them all: the server stopped. Safe on any thread.
@@ -131,11 +132,11 @@ public sealed class PageStreams : IDisposable
         }
     }
 
-    /// <summary>Ends the stream at <paramref name="index"/>. Under the lock.</summary>
+    /// <summary>Ends the stream at <paramref name="index"/> for a newer one, saying so. Under the lock.</summary>
     void EndAt(int index)
     {
         DevTrace.Write("phone: an older page listening is let go for a newer one");
-        _open[index].End();
+        _open[index].End(farewell: true);
         _open.RemoveAt(index);
     }
 }

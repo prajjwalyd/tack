@@ -20,7 +20,7 @@ public sealed class EventsRouteTests
         bench.Streams.PrintsChanged();
 
         Assert.Equal((200, "text/event-stream"), (response.Status, response.ContentType));
-        Assert.Equal(ChangeEvent.Bytes, await events.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await events.NextAsync(Cancel));
     }
 
     [Fact]
@@ -123,10 +123,10 @@ public sealed class EventsRouteTests
         bench.Host.Waiting.Remove(PixelKey);
         bench.Host.Allowed.Add(PixelKey);
         bench.Streams.StandingChanged(PixelKey);
-        Assert.Equal(ChangeEvent.Bytes, await events.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await events.NextAsync(Cancel));
 
         bench.Streams.PrintsChanged();
-        Assert.Equal(ChangeEvent.Bytes, await events.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await events.NextAsync(Cancel));
     }
 
     [Fact]

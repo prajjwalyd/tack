@@ -9,7 +9,11 @@ public sealed class PageStreamsTests
 {
     [Fact]
     public void A_change_is_one_message_that_says_change() =>
-        Assert.Equal("data: change\n\n", Encoding.UTF8.GetString(ChangeEvent.Bytes));
+        Assert.Equal("data: change\n\n", Encoding.UTF8.GetString(PageEvents.Change));
+
+    [Fact]
+    public void A_bye_is_an_event_of_its_own() =>
+        Assert.Equal("event: bye\ndata: bye\n\n", Encoding.UTF8.GetString(PageEvents.Bye));
 
     [Fact]
     public async Task A_change_reaches_every_page()
@@ -20,8 +24,8 @@ public sealed class PageStreamsTests
 
         streams.PrintsChanged();
 
-        Assert.Equal(ChangeEvent.Bytes, await pixel.NextAsync(Cancel));
-        Assert.Equal(ChangeEvent.Bytes, await laptop.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await pixel.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await laptop.NextAsync(Cancel));
     }
 
     [Fact]
@@ -34,7 +38,7 @@ public sealed class PageStreamsTests
         streams.PrintsChanged();
         streams.PrintsChanged();
 
-        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
         Assert.False(await SendsAsync(page));
     }
 
@@ -67,10 +71,10 @@ public sealed class PageStreamsTests
         using var page = streams.Open("pixel", null, Listens)!;
 
         streams.PrintsChanged();
-        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
 
         streams.StandingChanged("pixel");
-        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
     }
 
     [Fact]

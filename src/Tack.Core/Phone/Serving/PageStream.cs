@@ -33,6 +33,9 @@ internal sealed class PageStream : IEventStream
 
     int _pending;
 
+    /// <summary>1 while a "bye" is owed: the stream was ended for a newer one.</summary>
+    int _farewell;
+
     /// <summary>Ends the stream when the device's wait lapses; null once it is allowed, or never waited.</summary>
     ITimer? _lapse;
 
@@ -69,14 +72,14 @@ internal sealed class PageStream : IEventStream
             {
                 case Listening.Allowed:
                     Interlocked.Exchange(ref _lapse, null)?.Dispose();
-                    return ChangeEvent.Bytes;
+                    return PageEvents.Change;
                 case Listening.Waiting when (changed & Standing) != 0:
-                    return ChangeEvent.Bytes;
+                    return PageEvents.Change;
                 case Listening.No:
                     return null;
             }
         }
-        return null;
+        return Interlocked.Exchange(ref _farewell, 0) == 1 ? PageEvents.Bye : null;
     }
 
     /// <summary>The board's prints changed.</summary>
@@ -85,9 +88,17 @@ internal sealed class PageStream : IEventStream
     /// <summary>The device was answered, allowed or removed.</summary>
     public void StandingChanged() => Wake(Standing);
 
-    /// <summary>Ends the stream: a change not yet sent is dropped.</summary>
-    public void End()
+    /// <summary>
+    /// Ends the stream: a change not yet sent is dropped. With
+    /// <paramref name="farewell"/>, a newer page took its place, and it is
+    /// told so ("bye") before it ends.
+    /// </summary>
+    public void End(bool farewell = false)
     {
+        if (farewell)
+        {
+            Volatile.Write(ref _farewell, 1);
+        }
         Interlocked.Exchange(ref _lapse, null)?.Dispose();
         _wakes.Writer.TryComplete();
         _wakes.Reader.TryRead(out _);
