@@ -83,7 +83,8 @@ Who gets in, layer by layer:
    answer). A connection from anything else is closed before Tack reads a
    byte of it. WireGuard ties each address to a device's key, so the sender
    is who NetBird says it is, and Tack checks that again, against a list at
-   most 10 seconds old, before it answers an API request.
+   most 10 seconds old, before it answers an API request and before each
+   word it sends down the page's stream (below).
 4. **Nothing of the board reaches a device you have not allowed.** The first
    time a device asks, Settings opens at its phone page showing "pixel wants
    to use your board" with the device's name and address in NetBird and a
@@ -106,13 +107,28 @@ Who gets in, layer by layer:
    (`X-Tack`) that Tack's own page adds and another site's page cannot add
    to a request without a permission check this server never grants.
    Without it, a request is served only to a device you already allowed and
-   never asks. The page itself loads nothing but its own files.
+   never asks. The one exception is the page's stream of changes, which a
+   browser opens without extra headers: it never asks either, and goes only
+   to a device you allowed or one waiting for your answer. The page itself
+   loads nothing but its own files.
 6. **What a device can send is limited:** JPEG, PNG or text only, 20 MB at
    most, 30 pins a minute per device, two at once. The server is strict
    about the rest as well: a request's head is at most 16 KB, a body is read
    only for a pin and only up to its limit, every read and write has a time
    limit, a connection carries one request, at most 16 are open at once, and
    a picture that claims to be huge is refused before it is decoded.
+
+The page does not ask for the board every few seconds. While it is on
+screen it holds one connection open (`/api/events`), and Tack writes the
+word "change" down it when the board changes, or when you answer or remove
+a device. The word carries nothing of the board: the page then asks for the
+board as before, with every check above. A device may hold two of these at
+once and all devices together eight; a newer one ends the oldest. The page
+closes its connection when it goes out of view, and Tack closes them all
+when the switch goes off or Tack quits. Tack sends nothing else on it, and
+it is the one connection without a time limit: after 10 quiet minutes
+Windows' own TCP keep-alive checks, with an empty packet, that the phone is
+still there.
 
 The connection is plain HTTP inside NetBird's tunnel. WireGuard encrypts it
 from your phone to your PC, so your carrier or a café's Wi-Fi sees only
