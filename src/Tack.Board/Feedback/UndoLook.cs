@@ -23,7 +23,8 @@ sealed unsafe class UndoLook : IDisposable
     const float Right = 14;
     const float Round = 4;
 
-    static readonly TextStyle Type = new("Segoe UI Variable Text", 12.5f, 400, Height, 0);
+    /// <summary>A Button's words sit on a line of the font's own height, not on a fixed one.</summary>
+    static readonly TextStyle Type = new("Segoe UI Variable Text", 12.5f, 400, Height, 0, TextStyle.FontBaseline);
 
     readonly CompositionSurfaceBrush _brush;
     readonly KeyboardRing _ring;
