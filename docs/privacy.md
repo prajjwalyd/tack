@@ -82,9 +82,11 @@ Who gets in, layer by layer:
    in Program Files only, which Windows names, and given 5 seconds to
    answer). A connection from anything else is closed before Tack reads a
    byte of it. WireGuard ties each address to a device's key, so the sender
-   is who NetBird says it is, and Tack checks that again, against a list at
-   most 10 seconds old, before it answers an API request and before each
-   word it sends down the page's stream (below).
+   is who NetBird says it is, and Tack checks that again before it answers
+   an API request and before each word it sends down the page's stream
+   (below). Once its list of peers is 10 seconds old, the next check asks
+   NetBird again; checks that come while it is asking use the list it has,
+   and if NetBird does not answer, Tack keeps the last list it got.
 4. **Nothing of the board reaches a device you have not allowed.** The first
    time a device asks, Settings opens at its phone page showing "pixel wants
    to use your board" with the device's name and address in NetBird and a
