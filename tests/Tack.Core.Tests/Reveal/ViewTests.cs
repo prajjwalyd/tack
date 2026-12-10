@@ -25,6 +25,29 @@ public class ViewTests
     }
 
     [Fact]
+    public void Losing_the_keyboard_tucks_a_board_the_shortcut_brought_down_unless_visited_or_held()
+    {
+        Assert.True(Shown().LosingKeyboardTucks);
+
+        var visited = Shown();
+        visited.Visit();
+        Assert.False(visited.LosingKeyboardTucks);
+        Assert.False(new View { Shown = true }.LosingKeyboardTucks, "not held open: the pointer rules decide");
+        var dragged = Shown();
+        dragged.Dragging = "a";
+        Assert.False(dragged.LosingKeyboardTucks);
+        var menu = Shown();
+        menu.MenuOpen = true;
+        Assert.False(menu.LosingKeyboardTucks);
+        var settings = Shown();
+        settings.SettingsHeld = true;
+        Assert.False(settings.LosingKeyboardTucks);
+        var tucked = Shown();
+        tucked.Tuck();
+        Assert.False(tucked.LosingKeyboardTucks);
+    }
+
+    [Fact]
     public void Holding_a_board_that_is_down_only_sets_the_flag()
     {
         var view = Shown();

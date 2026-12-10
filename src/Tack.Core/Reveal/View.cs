@@ -87,6 +87,14 @@ public sealed class View
     }
 
     /// <summary>
+    /// The board lost the keyboard it took for a shortcut's reveal (another
+    /// window was activated): it goes up, as on a click elsewhere, while the
+    /// pointer has not visited it and nothing holds it (a drag out, the menu,
+    /// Settings).
+    /// </summary>
+    public bool LosingKeyboardTucks => Shown && StayOpen && Dragging == null && !MenuOpen && !SettingsHeld;
+
+    /// <summary>
     /// The pointer came onto the board: visited, it leaves like any other
     /// reveal, and the way from the edge no longer counts.
     /// </summary>

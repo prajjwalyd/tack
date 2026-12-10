@@ -116,17 +116,21 @@ internal sealed unsafe class StripThread
         {
             _failed.Clear();
         }
+        var raises = StripUpkeep.Raises(notice);
+        if (raises)
+        {
+            // The poller first, while the button of a click that brought another window forward is still down.
+            Emit(notice == EdgeNotice.ForegroundChanged ? EdgeEvent.Foreground : EdgeEvent.FullScreen);
+        }
         Relayout();
-        if (!StripUpkeep.Raises(notice))
+        if (raises)
         {
-            return;
+            // None is left on a monitor where a full-screen app is in front.
+            foreach (var strip in _strips)
+            {
+                strip.Raise();
+            }
         }
-        // None is left on a monitor where a full-screen app is in front.
-        foreach (var strip in _strips)
-        {
-            strip.Raise();
-        }
-        Emit(notice == EdgeNotice.ForegroundChanged ? EdgeEvent.Foreground : EdgeEvent.FullScreen);
     }
 
     void Loop()

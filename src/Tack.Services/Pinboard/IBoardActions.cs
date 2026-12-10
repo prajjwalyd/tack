@@ -67,6 +67,9 @@ public interface IBoardActions
     /// <summary>The window takes the keyboard, for keyboard navigation or a user-requested Undo. Whether it has it.</summary>
     bool TakeFocus();
 
+    /// <summary>The window that took the keyboard (<see cref="TakeFocus"/>) lost it: another window was activated.</summary>
+    void KeyboardLost();
+
     /// <summary>The keyboard goes back to the window that had it.</summary>
     void ReleaseFocus();
 

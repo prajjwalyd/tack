@@ -90,6 +90,8 @@ public sealed class BoardActions(
         return reveal.Focus.Take();
     }
 
+    public void KeyboardLost() => reveal.KeyboardLost();
+
     public void ReleaseFocus() => reveal.Focus.GiveBack();
 
     public void Hide() => reveal.Tuck();

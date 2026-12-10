@@ -24,7 +24,8 @@ namespace Tack.Board.Hosting;
 /// the pointer reaches it, so the app knows it was visited. A press on the way
 /// from the edge only tucks the board, as a click elsewhere would. It is never activated by a
 /// click; it takes the keyboard only when the app makes it the foreground
-/// window (the show-or-hide shortcut). UI Automation asks it for the board's
+/// window (the show-or-hide shortcut), and says when another window is then
+/// activated. UI Automation asks it for the board's
 /// tree. Drops are taken here too. UI thread only.
 /// </summary>
 sealed unsafe class InputWindow : IDisposable
@@ -275,6 +276,9 @@ sealed unsafe class InputWindow : IDisposable
                 return _input.Keys.KeyDown((int)wParam.Value, ((lParam.Value >> 30) & 1) != 0);
             case PInvoke.WM_SETFOCUS or PInvoke.WM_KILLFOCUS:
                 _input.Keys.FocusChanged(message == PInvoke.WM_SETFOCUS);
+                return false;
+            case PInvoke.WM_ACTIVATE when (wParam.Value & 0xFFFF) == PInvoke.WA_INACTIVE:
+                _input.Keys.Deactivated();
                 return false;
             default:
                 return false;

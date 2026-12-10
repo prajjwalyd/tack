@@ -68,6 +68,24 @@ public sealed class Reveal
     public void WakePoller() => _poller?.Wake();
 
     /// <summary>
+    /// The board says its window lost the keyboard it took: another window
+    /// was activated, by a click elsewhere or from the keyboard. A board the
+    /// pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>).
+    /// </summary>
+    public void KeyboardLost()
+    {
+        lock (_state.Gate)
+        {
+            if (!_state.View.LosingKeyboardTucks)
+            {
+                return;
+            }
+        }
+        DevTrace.Write("tuck: the board lost the keyboard");
+        Tuck();
+    }
+
+    /// <summary>
     /// The board says the pointer came onto it: it was visited, so from now on
     /// leaving it tucks it like any reveal, and the way from the edge no
     /// longer counts. The poller looks again.
