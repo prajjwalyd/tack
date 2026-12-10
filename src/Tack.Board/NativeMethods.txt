@@ -34,6 +34,8 @@ IDC_ARROW
 IDWriteFactory
 IDWriteTextFormat
 IDWriteTextLayout1
+IDWriteTextFormat3
+DWRITE_FONT_AXIS_TAG
 IDXGIDevice
 IDXGIDevice3
 IWICBitmapScaler
