@@ -43,6 +43,7 @@ sealed class BoardFrame : IDisposable
     int _unkept;
     Rect? _tip;
     bool _undoable;
+    bool _whole;
     double _undoWidth;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
@@ -187,16 +188,35 @@ sealed class BoardFrame : IDisposable
         _cork.Resize(before, Width, glideMs);
         Hint.Fit(Width);
         Broom.Fit(Width);
-        var s = place.Scale;
-        var left = Math.Max(0, (int)Math.Floor((StageX - ReachSides) * s));
-        var right = Math.Min(place.Size.W, (int)Math.Ceiling((StageX + Width + ReachSides) * s));
-        Window.SetRegion(new Rect(left, 0, right - left, (int)Math.Ceiling(ReachDown * s)));
+        DrawRegion();
         Input.SetRegion(PointerRect, _tip);
         TipBroom();
     }
 
     /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see; a side going off goes <paramref name="offInMs"/> from now.</summary>
     public void Fades(bool overflows, ScrollEdges edges, double offInMs = 0) => _fades.Follow(Width, overflows, edges, offInMs);
+
+    /// <summary>
+    /// Draws the whole window while <paramref name="whole"/> (a flight in the
+    /// air, seen all the way from where it was taken), else the board and
+    /// what reaches past it.
+    /// </summary>
+    public void DrawWhole(bool whole)
+    {
+        if (_whole != whole)
+        {
+            _whole = whole;
+            DrawRegion();
+        }
+    }
+
+    void DrawRegion()
+    {
+        var s = Place.Scale;
+        var left = Math.Max(0, (int)Math.Floor((StageX - ReachSides) * s));
+        var right = Math.Min(Place.Size.W, (int)Math.Ceiling((StageX + Width + ReachSides) * s));
+        Window.SetRegion(_whole ? new Rect(0, 0, Place.Size.W, Place.Size.H) : new Rect(left, 0, right - left, (int)Math.Ceiling(ReachDown * s)));
+    }
 
     /// <summary>Paints the chrome and the veil in the theme, with the user's frame.</summary>
     public void Paint(BoardTheme theme, Frame frame)
