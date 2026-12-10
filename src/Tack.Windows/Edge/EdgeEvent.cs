@@ -15,4 +15,7 @@ internal enum EdgeEvent
 
     /// <summary>Another app's window came to the front: a click outside a board that is down, or a full-screen app, perhaps.</summary>
     Foreground,
+
+    /// <summary>The shell says a full-screen app opened or closed, with or without anything new in front.</summary>
+    FullScreen,
 }

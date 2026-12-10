@@ -16,7 +16,8 @@ namespace Tack.Windows.Edge;
 /// says (<see cref="StripWatch"/>): made again when the displays change, when
 /// Windows moves or hides one, and after an unlock, a wake or the display
 /// coming back on, should they no longer be as made; put back on top when
-/// another window comes to the front, unless it is full screen.
+/// another window comes to the front or a full-screen app closes, unless one
+/// is full screen.
 /// </para>
 /// </summary>
 internal sealed class EdgeStrips : IDisposable
@@ -24,6 +25,7 @@ internal sealed class EdgeStrips : IDisposable
     readonly Thread _thread;
     readonly uint _threadId;
     bool _enabled;
+    bool _hearsFullScreen;
     bool _disposed;
 
     EdgeStrips(Thread thread, uint threadId) => (_thread, _threadId) = (thread, threadId);
@@ -54,6 +56,20 @@ internal sealed class EdgeStrips : IDisposable
             {
                 _enabled = value;
                 PInvoke.PostThreadMessage(_threadId, StripThread.EnableMessage, value ? 1u : 0u, 0);
+            }
+        }
+    }
+
+    /// <summary>The shell says when a full-screen app opens or closes (<see cref="FullScreenBar"/>), or, false, no longer.</summary>
+    public bool HearsFullScreen
+    {
+        get => _hearsFullScreen;
+        set
+        {
+            if (value != _hearsFullScreen)
+            {
+                _hearsFullScreen = value;
+                PInvoke.PostThreadMessage(_threadId, StripThread.FullScreenMessage, value ? 1u : 0u, 0);
             }
         }
     }

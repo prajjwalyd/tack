@@ -3,8 +3,9 @@ namespace Tack.Core.Reveal;
 /// <summary>
 /// When a board that is down goes back up. Nothing polls for it: it is asked
 /// at a look Windows prompts (the board says the pointer reached it or left
-/// it, another window comes to the front, something that held the board lets
-/// go) and at the time it named last. Pure, over the view, so the rules are tested
+/// it, another window comes to the front, the shell says a full-screen app
+/// opened or closed, something that held the board lets go) and at
+/// the time it named last. Pure, over the view, so the rules are tested
 /// without a pointer. Times are on the monotonic clock.
 /// <list type="bullet">
 /// <item>A click elsewhere that brings another window to the front tucks at

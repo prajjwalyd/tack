@@ -23,4 +23,7 @@ public enum EdgeNotice
 
     /// <summary>Another app's window came to the front: a topmost one may now lie over a strip.</summary>
     ForegroundChanged,
+
+    /// <summary>The shell says a full-screen app opened or closed, though nothing new came to the front (a video going full screen and back).</summary>
+    FullScreenChanged,
 }

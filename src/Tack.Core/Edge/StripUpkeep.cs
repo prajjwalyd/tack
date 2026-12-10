@@ -13,10 +13,11 @@ public static class StripUpkeep
 {
     /// <summary>
     /// Whether the strips go back above every other topmost window: when
-    /// another window came to the front, unless a full-screen app is in front,
-    /// which a strip on top would sit over.
+    /// another window came to the front or a full-screen app opened or closed,
+    /// unless a full-screen app is in front, which a strip on top would sit over.
     /// </summary>
-    public static bool Raises(EdgeNotice notice, bool fullScreen) => notice == EdgeNotice.ForegroundChanged && !fullScreen;
+    public static bool Raises(EdgeNotice notice, bool fullScreen) =>
+        (notice is EdgeNotice.ForegroundChanged or EdgeNotice.FullScreenChanged) && !fullScreen;
 
     /// <summary>
     /// Whether the strips must be made again: they are not one for each of

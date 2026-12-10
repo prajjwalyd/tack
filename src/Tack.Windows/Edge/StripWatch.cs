@@ -14,11 +14,13 @@ namespace Tack.Windows.Edge;
 /// <summary>
 /// Hears, on the strips' thread, what can leave a strip lost while the board
 /// sits tucked for days (<see cref="EdgeNotice"/>): the displays changing, the
-/// session coming back, the PC waking, the display coming back on, and
-/// another window coming to the front. A hidden top-level window of its own
-/// hears the broadcasts and notifications, so they are heard even while there
-/// is no strip at all; an out-of-context hook hears the foreground. Nothing
-/// here polls or waits on a timer.
+/// session coming back, the PC waking, the display coming back on, another
+/// window coming to the front, and a full-screen app opening or closing. A
+/// hidden top-level window of its own hears the broadcasts and notifications,
+/// so they are heard even while there is no strip at all; an out-of-context
+/// hook hears the foreground, and an appbar that asks for no room
+/// (<see cref="FullScreenBar"/>) the shell's word on full screen while edge
+/// reveal is on. Nothing here polls or waits on a timer.
 /// </summary>
 internal sealed unsafe class StripWatch : IDisposable
 {
@@ -31,10 +33,12 @@ internal sealed unsafe class StripWatch : IDisposable
     readonly HINSTANCE _instance;
     readonly HWINEVENTHOOK _foreground;
     readonly HPOWERNOTIFY _display;
+    readonly FullScreenBar _bar;
 
     StripWatch(HWND window, HINSTANCE instance)
     {
         (_window, _instance) = (window, instance);
+        _bar = new FullScreenBar(window);
         t_current = this;
         // Each is a help, not a must: without one, only that change goes unheard.
         if (!PInvoke.WTSRegisterSessionNotification(window, PInvoke.NOTIFY_FOR_THIS_SESSION))
@@ -86,9 +90,17 @@ internal sealed unsafe class StripWatch : IDisposable
     /// <summary>Looks again once the message in hand is done: never from inside a strip's own message.</summary>
     public void Post(EdgeNotice notice) => PInvoke.PostMessage(_window, PInvoke.WM_APP, (nuint)notice, 0);
 
+    /// <summary>The shell says when a full-screen app opens or closes (<see cref="FullScreenBar"/>), or no longer.</summary>
+    public bool HearsFullScreen
+    {
+        get => _bar.On;
+        set => _bar.On = value;
+    }
+
     public void Dispose()
     {
         t_current = null;
+        _bar.On = false;
         if (!_foreground.IsNull)
         {
             PInvoke.UnhookWinEvent(_foreground);
@@ -124,6 +136,7 @@ internal sealed unsafe class StripWatch : IDisposable
     static EdgeNotice? Notice(uint message, WPARAM wParam, LPARAM lParam) => message switch
     {
         PInvoke.WM_APP => (EdgeNotice)wParam.Value,
+        _ when FullScreenBar.Says(message, wParam) => EdgeNotice.FullScreenChanged,
         PInvoke.WM_DISPLAYCHANGE => EdgeNotice.DisplaysChanged,
         PInvoke.WM_WTSSESSION_CHANGE when wParam.Value is PInvoke.WTS_SESSION_UNLOCK or PInvoke.WTS_CONSOLE_CONNECT => EdgeNotice.SessionBack,
         PInvoke.WM_POWERBROADCAST when wParam.Value is PInvoke.PBT_APMRESUMEAUTOMATIC or PInvoke.PBT_APMRESUMESUSPEND => EdgeNotice.Resumed,

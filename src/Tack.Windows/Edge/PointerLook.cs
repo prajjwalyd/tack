@@ -25,6 +25,9 @@ internal sealed class PointerLook(
     /// <summary>Another app's window came to the front since the last look.</summary>
     bool _foreground;
 
+    /// <summary>The shell said a full-screen app opened or closed since the last look.</summary>
+    bool _fullScreen;
+
     /// <summary>A full-screen app was asked about since the pointer reached the edge.</summary>
     bool _asked;
 
@@ -34,15 +37,21 @@ internal sealed class PointerLook(
     /// <summary>What the strips said. Null strips (they could not be made) mean the tucked poller looks slowly.</summary>
     public EdgeWatch Edge { get; } = new();
 
-    /// <summary>What woke the poller: the strips' word on the edge, or another window come to the front.</summary>
+    /// <summary>What woke the poller: the strips' word on the edge, another window come to the front, or a full-screen app come or gone.</summary>
     public void Hear(EdgeEvent edgeEvent, TimeSpan now)
     {
-        if (edgeEvent == EdgeEvent.Foreground)
+        switch (edgeEvent)
         {
-            _foreground = true;
-            return;
+            case EdgeEvent.Foreground:
+                _foreground = true;
+                break;
+            case EdgeEvent.FullScreen:
+                _fullScreen = true;
+                break;
+            default:
+                Edge.Hear(edgeEvent, now);
+                break;
         }
-        Edge.Hear(edgeEvent, now);
     }
 
     /// <summary>One look at the pointer at <paramref name="now"/>, on the monotonic clock.</summary>
@@ -53,12 +62,14 @@ internal sealed class PointerLook(
         {
             (shown, edgeReveal) = (view.Shown, settings().EdgeReveal);
         }
-        var foreground = _foreground;
-        _foreground = false;
-        // The strips are there for a tucked board and edge reveal on, no more.
+        var (foreground, fullScreenChanged) = (_foreground, _fullScreen);
+        (_foreground, _fullScreen) = (false, false);
+        // The strips are there for a tucked board and edge reveal on, no more;
+        // full-screen apps are heard of while edge reveal is on.
         if (strips != null)
         {
             strips.Enabled = !shown && edgeReveal;
+            strips.HearsFullScreen = edgeReveal;
             Edge.Listen(strips.Enabled);
         }
         if (shown)
@@ -88,7 +99,7 @@ internal sealed class PointerLook(
         _unreadable = 0;
         var free = !Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON) && !Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON);
         var zone = EdgeZone.At(point.X, point.Y);
-        var fullScreen = AskFullScreen(zone.Contains(point.X, point.Y), foreground);
+        var fullScreen = AskFullScreen(zone.Contains(point.X, point.Y), foreground || fullScreenChanged);
         lock (gate)
         {
             if (view.Shown)
@@ -144,10 +155,11 @@ internal sealed class PointerLook(
     /// <summary>
     /// Whether a full-screen app is in front, and it is Snipping Tool's own
     /// overlay; null when not asked this time. Asked when the pointer reaches
-    /// the edge, where it would reveal, and again whenever another window
-    /// comes to the front while it is there.
+    /// the edge, where it would reveal, and again while it is there whenever
+    /// something <paramref name="changed"/>: another window came to the front,
+    /// or the shell said a full-screen app opened or closed.
     /// </summary>
-    (bool FullScreen, bool Snipping)? AskFullScreen(bool atEdge, bool foreground)
+    (bool FullScreen, bool Snipping)? AskFullScreen(bool atEdge, bool changed)
     {
         if (!atEdge)
         {
@@ -155,7 +167,7 @@ internal sealed class PointerLook(
             _asked = false;
             return null;
         }
-        if (_asked && !foreground)
+        if (_asked && !changed)
         {
             return null;
         }

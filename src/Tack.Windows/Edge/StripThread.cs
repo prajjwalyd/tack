@@ -24,6 +24,9 @@ internal sealed unsafe class StripThread
     /// <summary>From <see cref="EdgeStrips"/>: wParam 1 makes the strips, 0 takes them down.</summary>
     public static readonly uint EnableMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.Enable");
 
+    /// <summary>From <see cref="EdgeStrips"/>: wParam 1 hears full-screen apps open and close, 0 no longer.</summary>
+    public static readonly uint FullScreenMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.FullScreen");
+
     [ThreadStatic]
     static StripThread? t_current;
 
@@ -91,12 +94,13 @@ internal sealed unsafe class StripThread
     /// Windows said something that may have left the strips lost: they are
     /// looked at, made again if they no longer match the monitors or a window
     /// is no longer as it was made, and put back on top when another window
-    /// came to the front. The poller hears of that too.
+    /// came to the front or a full-screen app opened or closed. The poller
+    /// hears of those two as well.
     /// </summary>
     public void Heard(EdgeNotice notice)
     {
         Relayout();
-        if (notice != EdgeNotice.ForegroundChanged)
+        if (notice is not (EdgeNotice.ForegroundChanged or EdgeNotice.FullScreenChanged))
         {
             return;
         }
@@ -107,7 +111,7 @@ internal sealed unsafe class StripThread
                 strip.Raise();
             }
         }
-        Emit(EdgeEvent.Foreground);
+        Emit(notice == EdgeNotice.ForegroundChanged ? EdgeEvent.Foreground : EdgeEvent.FullScreen);
     }
 
     void Loop()
@@ -123,6 +127,10 @@ internal sealed unsafe class StripThread
             {
                 _enabled = msg.wParam.Value != 0;
                 Relayout();
+            }
+            else if (msg.message == FullScreenMessage)
+            {
+                _watch.HearsFullScreen = msg.wParam.Value != 0;
             }
         }
     }
