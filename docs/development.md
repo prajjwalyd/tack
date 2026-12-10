@@ -156,18 +156,24 @@ Chrome or Edge).
   repeat on their own; motion runs in the compositor, not in Tack. A
   tucked Tack wakes for nothing, and neither does a board that is down
   and left alone: the board's input window says when the pointer reaches
-  it and when it leaves (`WM_MOUSELEAVE`; fresh from the edge its region
-  also holds the way from the strip to the board, `EdgeApproach`), an
+  it and when it leaves (`WM_MOUSELEAVE`, asked for again whenever the
+  window shows or its region changes, so a pointer that never moved over
+  it is heard too; fresh from the edge its region also holds the way from
+  the strip to the board, `EdgeApproach`), the window that took the
+  keyboard for the shortcut says when another is activated, an
   out-of-context `EVENT_SYSTEM_FOREGROUND` hook says when another window
   comes to the front (a click elsewhere, or a full-screen app), an
   appbar that takes no room (`ABM_NEW` only, never `ABM_SETPOS`) hears
   the shell's `ABN_FULLSCREENAPP` while edge reveal is on, and the app
   says when something holding the board down lets go; the edge poller
-  looks once then, and once more when the leave delay runs out. The
+  looks once then, and once more when the leave delay runs out. It
+  counts the pointer on the board only while a window of Tack's is under
+  it (`WindowFromPoint`), so a window over the board is off it. The
   pointer is followed only while it rests on the top edge, for the
   reveal's dwell. The edge strips look after themselves the same way, on
   display, session, power, foreground and full-screen notifications
-  (`StripWatch`).
+  (`StripWatch`), with none on a monitor where a full-screen app is in
+  front.
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or
