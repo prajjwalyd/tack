@@ -35,6 +35,27 @@ static class PhoneClient
     }
 
     /// <summary>
+    /// What the server has sent by the time it includes <paramref name="text"/>,
+    /// or closed without it; the test fails if neither comes within <see cref="Patience"/>.
+    /// </summary>
+    public static async Task<string> ReadUntilAsync(Socket socket, string text)
+    {
+        using var deadline = new CancellationTokenSource(Patience);
+        var received = string.Empty;
+        var chunk = new byte[4096];
+        while (!received.Contains(text, StringComparison.Ordinal))
+        {
+            var read = await socket.ReceiveAsync(chunk, SocketFlags.None, deadline.Token);
+            if (read == 0)
+            {
+                break;
+            }
+            received += Encoding.UTF8.GetString(chunk, 0, read);
+        }
+        return received;
+    }
+
+    /// <summary>
     /// Everything the server sends until it closes; a reset or an abort ends it
     /// as a close does (a connection closed with the request unread can come
     /// back either way, by timing).

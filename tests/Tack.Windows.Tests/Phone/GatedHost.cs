@@ -50,6 +50,14 @@ sealed class GatedHost : IPhoneHost
         }
     }
 
+    public bool Waits(string key)
+    {
+        lock (_lock)
+        {
+            return _gate.Waits(key, Now);
+        }
+    }
+
     public Verdict Admit(Peer peer)
     {
         lock (_lock)

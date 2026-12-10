@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using System.Text;
 using Tack.Core.Phone.Http;
+using Tack.Core.Phone.Serving;
 
 namespace Tack.Windows.Phone;
 
@@ -8,12 +9,27 @@ namespace Tack.Windows.Phone;
 /// One connection carrying one request: its head read within the head
 /// timeout, its body (only when the route asks) within the body's, the
 /// response sent with a timeout on every write, then the socket shut down
-/// both ways and closed. A client that goes away or stalls just ends the
+/// both ways and closed. A stream of events is sent as they come, until it
+/// ends or the client goes. A client that goes away or stalls just ends the
 /// connection: reads and writes give up quietly rather than throw.
 /// </summary>
 sealed class PhoneConnection : IRequestBody, IDisposable
 {
     const int Chunk = 64 * 1024;
+
+    /// <summary>
+    /// How long a stream may be quiet before Windows' TCP keep-alive asks the
+    /// phone whether it is still there. A phone that vanished without a word
+    /// (out of range, its battery flat) holds only one of a few stream slots,
+    /// and its own page coming back ends that stream at once
+    /// (<see cref="PageStreams"/>), so finding it late costs nearly nothing.
+    /// The probes are the system's, never Tack's: Tack wakes only when the
+    /// connection is found dead. NetBird's tunnel needs no traffic to stay up.
+    /// </summary>
+    static readonly TimeSpan QuietFor = TimeSpan.FromMinutes(10);
+
+    /// <summary>Between the keep-alive's unanswered probes; Windows gives up after ten.</summary>
+    static readonly TimeSpan ProbeEvery = TimeSpan.FromSeconds(10);
 
     readonly Socket _socket;
     readonly NetworkStream _stream;
@@ -110,8 +126,9 @@ sealed class PhoneConnection : IRequestBody, IDisposable
     /// Sends <paramref name="response"/> with the headers every response carries.
     /// A file body is streamed from disk, exactly its Length bytes (fewer only if
     /// the file is cut short meanwhile, and then the client sees it was); a file
-    /// that cannot be opened is answered 404 instead. False when the client went
-    /// away or a write ran out of time.
+    /// that cannot be opened is answered 404 instead. A stream's events are sent
+    /// until it ends or the client goes, and the stream is disposed either way.
+    /// False when the client went away or a write ran out of time.
     /// </summary>
     public async Task<bool> SendAsync(PhoneResponse response, string csp)
     {
@@ -120,6 +137,7 @@ sealed class PhoneConnection : IRequestBody, IDisposable
         {
             response = PhoneResponse.Empty(404);
         }
+        using (response.Events)
         await using (file)
         {
             try
@@ -128,6 +146,10 @@ sealed class PhoneConnection : IRequestBody, IDisposable
                 if (file != null)
                 {
                     await CopyAsync(file, response.Length).ConfigureAwait(false);
+                }
+                else if (response.Events is { } events)
+                {
+                    await StreamAsync(events).ConfigureAwait(false);
                 }
                 else if (response.Body.Length > 0)
                 {
@@ -171,6 +193,46 @@ sealed class PhoneConnection : IRequestBody, IDisposable
             await WriteAsync(chunk.AsMemory(0, read)).ConfigureAwait(false);
             left -= read;
         }
+    }
+
+    /// <summary>
+    /// Writes each event as it comes, until the stream ends, a write fails or
+    /// the client goes: it sends nothing on a stream, so a read that ends
+    /// means it closed, failed, or broke the one-request rule.
+    /// </summary>
+    async Task StreamAsync(IEventStream events)
+    {
+        _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+        _socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, (int)QuietFor.TotalSeconds);
+        _socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, (int)ProbeEvery.TotalSeconds);
+        using var gone = new CancellationTokenSource();
+        var watch = WatchAsync(gone);
+        try
+        {
+            while (await events.NextAsync(gone.Token).ConfigureAwait(false) is { } bytes)
+            {
+                await WriteAsync(bytes).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await gone.CancelAsync().ConfigureAwait(false);
+            await watch.ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Cancels <paramref name="gone"/> when a read on the stream ends, or once it is cancelled.</summary>
+    async Task WatchAsync(CancellationTokenSource gone)
+    {
+        try
+        {
+            await _stream.ReadAsync(new byte[1], gone.Token).ConfigureAwait(false);
+        }
+        catch (Exception e) when (IsGone(e))
+        {
+            // Closed, failed, or the stream is over.
+        }
+        await gone.CancelAsync().ConfigureAwait(false);
     }
 
     async Task WriteAsync(ReadOnlyMemory<byte> bytes)

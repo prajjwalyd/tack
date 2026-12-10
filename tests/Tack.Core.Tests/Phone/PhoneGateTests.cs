@@ -103,6 +103,30 @@ public class PhoneGateTests
     }
 
     [Fact]
+    public void A_device_waits_from_its_ask_until_its_answer()
+    {
+        var (gate, settings) = (new PhoneGate(), new PhoneSettings());
+        Assert.False(gate.Waits(Pixel, 0));
+
+        gate.Check(settings, WhoIs(Pixel, "pixel"), "1", 0);
+        Assert.True(gate.Waits(Pixel, 1));
+        Assert.False(gate.Waits(Laptop, 1));
+
+        gate.Answer(Pixel, false, 2);
+        Assert.False(gate.Waits(Pixel, 3));
+    }
+
+    [Fact]
+    public void A_device_no_longer_waits_once_its_request_lapses()
+    {
+        var gate = new PhoneGate();
+        gate.Check(new PhoneSettings(), WhoIs(Pixel, "pixel"), "1", 0);
+
+        Assert.True(gate.Waits(Pixel, PhoneGate.PendingForMs - 1));
+        Assert.False(gate.Waits(Pixel, PhoneGate.PendingForMs));
+    }
+
+    [Fact]
     public void Answering_a_device_that_is_not_waiting_does_nothing() =>
         Assert.Null(new PhoneGate().Answer(Pixel, true, 0));
 }

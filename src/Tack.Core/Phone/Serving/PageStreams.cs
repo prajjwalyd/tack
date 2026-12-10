@@ -1,0 +1,108 @@
+using Tack.Core.Diagnostics;
+using Tack.Core.Phone.Http;
+
+namespace Tack.Core.Phone.Serving;
+
+/// <summary>
+/// The phone pages listening to one server (GET /api/events): each holds a
+/// stream, and every change wakes them all. At most <see cref="PerDevice"/>
+/// are open for a device and <see cref="Most"/> in all; a new one past either
+/// ends the oldest, so a page that comes back (its old connection perhaps
+/// dead without a word) always gets in, and a device holding its two ends
+/// only its own by opening more. Disposing ends them all: the server
+/// stopped. Safe on any thread.
+/// </summary>
+public sealed class PageStreams : IDisposable
+{
+    /// <summary>Streams one device may hold: a page in view, and one more in another window.</summary>
+    public const int PerDevice = 2;
+
+    /// <summary>
+    /// Streams open at once. Each holds a connection, so this stays well under
+    /// the listener's own limit and leaves room for the pages' other requests.
+    /// </summary>
+    public const int Most = 8;
+
+    readonly Lock _lock = new();
+
+    /// <summary>Oldest first.</summary>
+    readonly List<PageStream> _open = [];
+
+    bool _disposed;
+
+    /// <summary>
+    /// A stream for the device with WireGuard key <paramref name="key"/>,
+    /// which asks <paramref name="mayListen"/> before each event. One that
+    /// opens after the server stopped has already ended.
+    /// </summary>
+    public IEventStream Open(string key, Func<Task<bool>> mayListen)
+    {
+        var stream = new PageStream(this, key, mayListen);
+        lock (_lock)
+        {
+            if (_disposed)
+            {
+                stream.End();
+                return stream;
+            }
+            _open.Add(stream);
+            if (_open.Count(s => s.Key == key) > PerDevice)
+            {
+                EndAt(_open.FindIndex(s => s.Key == key));
+            }
+            if (_open.Count > Most)
+            {
+                EndAt(0);
+            }
+            DevTrace.Write($"phone: a page listens for changes ({_open.Count} in all)");
+        }
+        return stream;
+    }
+
+    /// <summary>The board, or a device's standing, changed: every page looks again.</summary>
+    public void Changed()
+    {
+        lock (_lock)
+        {
+            foreach (var stream in _open)
+            {
+                stream.Wake();
+            }
+        }
+    }
+
+    /// <summary>Ends every stream, and any opened from now on.</summary>
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            _disposed = true;
+            foreach (var stream in _open)
+            {
+                stream.End();
+            }
+            DevTrace.Write($"phone: the {_open.Count} pages listening are let go");
+            _open.Clear();
+        }
+    }
+
+    /// <summary>A stream's connection is done with it.</summary>
+    internal void Remove(PageStream stream)
+    {
+        lock (_lock)
+        {
+            if (_open.Remove(stream))
+            {
+                DevTrace.Write($"phone: a page stopped listening ({_open.Count} in all)");
+            }
+        }
+    }
+
+    /// <summary>Ends the stream at <paramref name="index"/>. Under the lock.</summary>
+    void EndAt(int index)
+    {
+        DevTrace.Write("phone: an older page listening is let go for a newer one");
+        _open[index].End();
+        _open.RemoveAt(index);
+    }
+}

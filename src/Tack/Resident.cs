@@ -114,7 +114,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         _screenshots.Watch(ScreenshotsFolder.Find());
         _captures.Start(_host);
         // Serves the board to the person's phone now if the switch was left on.
-        _phone.Start(new PhoneHost(state, saves, pinning, drops, _phone));
+        _phone.Start(new PhoneHost(state, saves, pinning, drops, _phone), feed);
         _poller = StartPoller(state, reveal);
         DevBoardShot.Start(state, reveal, restore.Done);
         DevSettingsOpen.Start(_host, _settings);

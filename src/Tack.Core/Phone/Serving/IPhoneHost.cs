@@ -14,6 +14,9 @@ public interface IPhoneHost
     /// <summary>Whether the user allowed the device with WireGuard key <paramref name="key"/>.</summary>
     bool Allows(string key);
 
+    /// <summary>Whether the device with WireGuard key <paramref name="key"/> waits for the user's answer, without asking.</summary>
+    bool Waits(string key);
+
     /// <summary>
     /// A request from the page on <paramref name="peer"/>: let in, made to wait
     /// (asking the user if it is the first request, with a fresh code), turned

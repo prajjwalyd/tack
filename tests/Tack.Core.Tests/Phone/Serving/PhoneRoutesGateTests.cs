@@ -111,7 +111,7 @@ public class PhoneRoutesGateTests
         var time = new ManualTime();
         var peers = new PeerBook(PhoneBench.Me, () => { looks++; return Task.FromResult<NetBirdStatus?>(moved); }, time);
         var host = new FakeHost();
-        var routes = new PhoneRoutes(host, PageFiles, peers, new(time));
+        var routes = new PhoneRoutes(host, PageFiles, peers, new(time), new());
         var from = new PeerMatch(PhoneBench.Me, Pixel);
 
         var before = await routes.HandleAsync(Request("GET", "/api/board", Ours), FakeBody.None, from);

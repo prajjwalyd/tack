@@ -60,6 +60,17 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
     /// <summary>Looks at the switch and NetBird again, in the background.</summary>
     public void Nudge() => _reconcile?.Nudge();
 
+    /// <summary>The board, or a device's standing, changed: the pages listening, if any, look again.</summary>
+    public void TellPages()
+    {
+        PhoneServer? server;
+        lock (_lock)
+        {
+            server = _server;
+        }
+        server?.TellPages();
+    }
+
     /// <summary>
     /// With the switch off, looks at NetBird in the background, so the page can
     /// say what turning it on needs; one look at a time. A change it finds is told.

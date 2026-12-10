@@ -4,6 +4,7 @@ using Tack.Core.Phone;
 using Tack.Core.Phone.Serving;
 using Tack.Core.Prints;
 using Tack.Core.Threading;
+using Tack.Services.Pinboard;
 
 namespace Tack.Services.Phone;
 
@@ -16,8 +17,10 @@ namespace Tack.Services.Phone;
 /// <remarks>
 /// NetBird is looked at when Tack starts with the switch on, when the switch
 /// flips, and, while it is on, when the network changes; nothing polls. The
-/// routes ask the gate from the server's connections, on the thread pool.
-/// <see cref="Changed"/> and <see cref="DeviceAsks"/> are raised on the UI thread.
+/// pages listening hear when the board's prints change, a device is answered
+/// or the allowed devices change. The routes ask the gate from the server's
+/// connections, on the thread pool. <see cref="Changed"/> and
+/// <see cref="DeviceAsks"/> are raised on the UI thread.
 /// </remarks>
 public sealed class PhoneLink : IPhoneLink, IDisposable
 {
@@ -29,6 +32,9 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
 
     /// <summary>The switch as last heard from the settings, to tell when it flips. UI thread only.</summary>
     bool _on;
+
+    /// <summary>The allowed devices as last heard, to tell the pages when they change. UI thread only.</summary>
+    IReadOnlyList<Device> _devices = [];
 
     /// <summary>The QR code for an address, made once per address. UI thread only.</summary>
     (string Address, QrMatrix? Qr)? _qr;
@@ -46,13 +52,20 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
 
     /// <summary>
     /// Starts following the switch, with <paramref name="host"/> for the routes,
-    /// and serves at once if the switch was left on. UI thread, once.
+    /// and serves at once if the switch was left on. The pages listening hear
+    /// of every change <paramref name="feed"/> tells the board about its
+    /// prints. UI thread, once.
     /// </summary>
-    public void Start(IPhoneHost host)
+    public void Start(IPhoneHost host, BoardFeed feed)
     {
         _serving.Start(host);
-        _on = _settings.Current.Phone.On;
+        (_on, _devices) = (_settings.Current.Phone.On, _settings.Current.Phone.Devices);
         _settings.Changed += OnSettingsChanged;
+        feed.PrintAdded += (_, _, _) => _serving.TellPages();
+        feed.PrintRemoved += (_, _) => _serving.TellPages();
+        feed.PrintUpdated += _ => _serving.TellPages();
+        feed.OrderChanged += _ => _serving.TellPages();
+        feed.Cleared += (_, _, _) => _serving.TellPages();
         if (_on)
         {
             _serving.Nudge();
@@ -97,8 +110,22 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         {
             _settings.Change(s => s with { Phone = s.Phone.Allow(key, name, (ulong)now) });
         }
+        if (name is not null)
+        {
+            // The device's page waits on its stream for this answer.
+            _serving.TellPages();
+        }
         RaiseChanged();
         return name is not null;
+    }
+
+    /// <summary>Whether the device with <paramref name="key"/> waits for the person's answer (<see cref="PhoneGate.Waits"/>). Any thread.</summary>
+    public bool Waits(string key)
+    {
+        lock (_lock)
+        {
+            return _gate.Waits(key, History.NowMs());
+        }
     }
 
     /// <summary>A request from the page on <paramref name="peer"/> (<see cref="PhoneGate.Check"/>). Any thread.</summary>
@@ -145,14 +172,23 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         }
     }
 
-    /// <summary>The switch flipped, from Settings or the tray: serve or stop to match.</summary>
+    /// <summary>
+    /// The switch flipped, from Settings or the tray: serve or stop to match.
+    /// A device allowed or removed: its pages look again, and a removed one's
+    /// stream ends.
+    /// </summary>
     void OnSettingsChanged()
     {
-        var on = _settings.Current.Phone.On;
-        if (on != _on)
+        var phone = _settings.Current.Phone;
+        if (phone.On != _on)
         {
-            _on = on;
+            _on = phone.On;
             _serving.Nudge();
+        }
+        if (!phone.Devices.SequenceEqual(_devices))
+        {
+            _devices = phone.Devices;
+            _serving.TellPages();
         }
     }
 

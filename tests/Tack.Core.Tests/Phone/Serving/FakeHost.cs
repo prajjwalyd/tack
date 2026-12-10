@@ -10,6 +10,9 @@ sealed class FakeHost : IPhoneHost
 {
     public HashSet<string> Allowed { get; } = [];
 
+    /// <summary>Devices waiting for the user's answer.</summary>
+    public HashSet<string> Waiting { get; } = [];
+
     /// <summary>What the gate says to a request from the page.</summary>
     public Verdict AdmitSays { get; set; } = Verdict.Allowed.Instance;
 
@@ -31,6 +34,8 @@ sealed class FakeHost : IPhoneHost
     public Task? ImagePinWaitsFor { get; set; }
 
     public bool Allows(string key) => Allowed.Contains(key);
+
+    public bool Waits(string key) => Waiting.Contains(key);
 
     public Verdict Admit(Peer peer)
     {

@@ -16,12 +16,16 @@ namespace Tack.Windows.Tests.Phone;
 public sealed class PhoneEndToEndTests : IDisposable
 {
     const string HostName = "my-pc.netbird.test:7717";
+    const string Board = "GET /api/board HTTP/1.1\r\nHost: " + HostName + "\r\nX-Tack: 1\r\n\r\n";
+    const string Events = "GET /api/events HTTP/1.1\r\nHost: " + HostName + "\r\n\r\n";
+    const string Change = "data: change\n\n";
 
     static readonly IPAddress Me = IPAddress.Parse("127.77.17.1");
     static readonly IPAddress Phone = IPAddress.Parse("127.77.17.2");
     static readonly IPAddress Stranger = IPAddress.Parse("127.77.17.3");
 
     readonly GatedHost _host = new();
+    readonly PageStreams _streams = new();
     readonly PhoneListener _listener;
 
     public PhoneEndToEndTests()
@@ -29,7 +33,7 @@ public sealed class PhoneEndToEndTests : IDisposable
         var status = new NetBirdStatus(Me, "my-pc.netbird.test", [new Peer(Phone, "pixel.netbird.test", "phone-key")]);
         var peers = new PeerBook(status, () => Task.FromResult<NetBirdStatus?>(status), TimeProvider.System);
         var files = new PhoneFiles("<html>"u8.ToArray(), "js"u8.ToArray(), "css"u8.ToArray(), [0x89]);
-        var routes = new PhoneRoutes(_host, files, peers, new PinLimits(TimeProvider.System));
+        var routes = new PhoneRoutes(_host, files, peers, new PinLimits(TimeProvider.System), _streams);
         _listener = PhoneListener.Start(
             Me, PhoneAddress.Port, ip => peers.FindAsync(ip, fresh: false), routes.HandleAsync, PhoneRoutes.Csp);
     }
@@ -48,28 +52,26 @@ public sealed class PhoneEndToEndTests : IDisposable
     [Fact]
     public async Task A_new_phone_is_asked_about_then_sees_the_board_once_allowed()
     {
-        var board = "GET /api/board HTTP/1.1\r\nHost: " + HostName + "\r\nX-Tack: 1\r\n\r\n";
-
-        var waiting = await SendAsync(Phone, board);
+        var waiting = await SendAsync(Phone, Board);
         Assert.StartsWith("HTTP/1.1 403 Forbidden\r\n", waiting);
         Assert.Contains("\"state\":\"waiting\"", waiting);
         Assert.Contains("\"code\":\"4821\"", waiting);
         Assert.Equal("pixel", Assert.Single(_host.Pending).Name);
 
         _host.Answer("phone-key", allow: true);
-        var shown = await SendAsync(Phone, board);
+        var shown = await SendAsync(Phone, Board);
         Assert.StartsWith("HTTP/1.1 200 OK\r\n", shown);
         Assert.EndsWith("{\"pc\":\"my-pc\",\"you\":\"pixel\",\"prints\":[]}", shown);
 
         var tag = Header(shown, "ETag");
-        var same = await SendAsync(Phone, board.Replace("\r\n\r\n", $"\r\nIf-None-Match: {tag}\r\n\r\n"));
+        var same = await SendAsync(Phone, Board.Replace("\r\n\r\n", $"\r\nIf-None-Match: {tag}\r\n\r\n"));
         Assert.StartsWith("HTTP/1.1 304 Not Modified\r\n", same);
     }
 
     [Fact]
     public async Task An_allowed_phone_pins_text()
     {
-        await SendAsync(Phone, "GET /api/board HTTP/1.1\r\nHost: " + HostName + "\r\nX-Tack: 1\r\n\r\n");
+        await SendAsync(Phone, Board);
         _host.Answer("phone-key", allow: true);
 
         var reply = await SendAsync(Phone,
@@ -97,12 +99,58 @@ public sealed class PhoneEndToEndTests : IDisposable
         Assert.Equal(string.Empty, reply);
     }
 
-    public void Dispose() => _listener.Dispose();
-
-    /// <summary>Sends <paramref name="request"/> from <paramref name="from"/> and reads the whole answer.</summary>
-    static async Task<string> SendAsync(IPAddress from, string request)
+    [Fact]
+    public async Task A_waiting_phone_hears_its_answer_then_each_change()
     {
-        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        await SendAsync(Phone, Board);
+        using var stream = await OpenAsync(Phone, Events);
+        var head = await PhoneClient.ReadUntilAsync(stream, "\r\n\r\n");
+        Assert.StartsWith("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n", head);
+
+        _host.Answer("phone-key", allow: true);
+        _streams.Changed();
+        Assert.Equal(Change, await PhoneClient.ReadUntilAsync(stream, Change));
+
+        _streams.Changed();
+        Assert.Equal(Change, await PhoneClient.ReadUntilAsync(stream, Change));
+    }
+
+    [Fact]
+    public async Task A_phone_that_has_not_asked_cannot_listen_and_is_not_asked_about()
+    {
+        var reply = await SendAsync(Phone, Events);
+
+        Assert.StartsWith("HTTP/1.1 403 Forbidden\r\n", reply);
+        Assert.Empty(_host.Pending);
+    }
+
+    [Fact]
+    public async Task A_stream_closes_cleanly_when_the_board_stops_being_served()
+    {
+        await SendAsync(Phone, Board);
+        _host.Answer("phone-key", allow: true);
+        using var stream = await OpenAsync(Phone, Events);
+        await PhoneClient.ReadUntilAsync(stream, "\r\n\r\n");
+
+        // As the server stops: the port closes, then the pages' streams end.
+        _listener.Dispose();
+        _streams.Dispose();
+
+        // A close, not a reset.
+        using var deadline = new CancellationTokenSource(PhoneClient.Patience);
+        Assert.Equal(0, await stream.ReceiveAsync(new byte[16], SocketFlags.None, deadline.Token));
+    }
+
+    public void Dispose()
+    {
+        _listener.Dispose();
+        _streams.Dispose();
+    }
+
+    /// <summary>A connection from <paramref name="from"/> on which <paramref name="request"/> was sent.</summary>
+    static async Task<Socket> OpenAsync(IPAddress from, string request)
+    {
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         socket.Bind(new IPEndPoint(from, 0));
         await socket.ConnectAsync(new IPEndPoint(Me, PhoneAddress.Port));
         try
@@ -113,6 +161,13 @@ public sealed class PhoneEndToEndTests : IDisposable
         {
             // Closed before the request went: a stranger.
         }
+        return socket;
+    }
+
+    /// <summary>Sends <paramref name="request"/> from <paramref name="from"/> and reads the whole answer.</summary>
+    static async Task<string> SendAsync(IPAddress from, string request)
+    {
+        using var socket = await OpenAsync(from, request);
         var answer = new MemoryStream();
         var buffer = new byte[4096];
         try

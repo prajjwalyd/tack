@@ -10,7 +10,10 @@ namespace Tack.Core.Phone.Serving;
 /// from this page (403), and API calls that act or may ask the user must carry
 /// X-Tack: 1, which another site open on the phone cannot add without a CORS
 /// preflight this server never answers. Without it, an API request is served
-/// only to a device already allowed, and never asks.
+/// only to a device already allowed, and never asks. The page's stream of
+/// changes (/api/events) cannot carry X-Tack, since EventSource adds no
+/// headers: it never asks, and goes to a device allowed or waiting for the
+/// answer it asked for, so the page hears that answer.
 /// </summary>
 public sealed class PhoneRoutes
 {
@@ -27,10 +30,11 @@ public sealed class PhoneRoutes
     readonly PhoneFiles _files;
     readonly PeerBook _peers;
     readonly PinRoute _pin;
+    readonly PageStreams _streams;
 
-    public PhoneRoutes(IPhoneHost host, PhoneFiles files, PeerBook peers, PinLimits limits)
+    public PhoneRoutes(IPhoneHost host, PhoneFiles files, PeerBook peers, PinLimits limits, PageStreams streams)
     {
-        (_host, _files, _peers) = (host, files, peers);
+        (_host, _files, _peers, _streams) = (host, files, peers, streams);
         _pin = new PinRoute(host, limits);
     }
 
@@ -91,6 +95,10 @@ public sealed class PhoneRoutes
                     ? BoardResponse.Of(_host.Prints(), PhoneAddress.PcName(from.Me), from.Peer.ShortName,
                         head.Header("If-None-Match"))
                     : Refusal(verdict, from);
+            case "/api/events":
+                return await MayListenAsync(from.Peer).ConfigureAwait(false)
+                    ? PhoneResponse.Stream(_streams.Open(from.Peer.Key, () => MayListenAsync(from.Peer)))
+                    : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(ThumbPrefix, StringComparison.Ordinal))
         {
@@ -141,8 +149,7 @@ public sealed class PhoneRoutes
     /// </summary>
     async Task<Verdict> GateAsync(Peer peer, bool ours)
     {
-        var current = await _peers.FindAsync(peer.Ip, fresh: true).ConfigureAwait(false);
-        if (current is null || current.Peer.Key != peer.Key)
+        if (!await StillThereAsync(peer).ConfigureAwait(false))
         {
             return Verdict.Refused.Instance;
         }
@@ -152,6 +159,18 @@ public sealed class PhoneRoutes
         }
         return _host.Allows(peer.Key) ? Verdict.Allowed.Instance : Verdict.Refused.Instance;
     }
+
+    /// <summary>
+    /// Whether <paramref name="peer"/> may hold a stream of changes, checked
+    /// as it opens and before each event: still at its address, and allowed
+    /// or waiting for an answer. Never asks.
+    /// </summary>
+    async Task<bool> MayListenAsync(Peer peer) =>
+        await StillThereAsync(peer).ConfigureAwait(false) && (_host.Allows(peer.Key) || _host.Waits(peer.Key));
+
+    /// <summary>Whether a fresh look at NetBird's peers still puts <paramref name="peer"/> at its address.</summary>
+    async Task<bool> StillThereAsync(Peer peer) =>
+        await _peers.FindAsync(peer.Ip, fresh: true).ConfigureAwait(false) is { } current && current.Peer.Key == peer.Key;
 
     /// <summary>Not (yet) allowed: what the page shows instead of the board.</summary>
     static PhoneResponse Refusal(Verdict verdict, PeerMatch from) =>

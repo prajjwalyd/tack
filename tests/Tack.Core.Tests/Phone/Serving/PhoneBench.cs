@@ -28,7 +28,7 @@ sealed class PhoneBench
     {
         Peers = new PeerBook(booked ?? Me, () => Task.FromResult<NetBirdStatus?>(null), Time);
         Limits = new PinLimits(Time);
-        Routes = new PhoneRoutes(Host, PageFiles, Peers, Limits);
+        Routes = new PhoneRoutes(Host, PageFiles, Peers, Limits, Streams);
     }
 
     public FakeHost Host { get; } = new();
@@ -38,6 +38,8 @@ sealed class PhoneBench
     public PeerBook Peers { get; }
 
     public PinLimits Limits { get; }
+
+    public PageStreams Streams { get; } = new();
 
     public PhoneRoutes Routes { get; }
 
