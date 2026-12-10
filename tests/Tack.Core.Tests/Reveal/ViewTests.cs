@@ -99,7 +99,6 @@ public class ViewTests
 
         Assert.True(view.Hit(115, 90));
         Assert.False(view.Hit(111, 90), "between the tip's edge and the board's, the window lets clicks through");
-        Assert.Equal(new Rect(110, 50, 20, 44), view.ZoneOnScreen());
     }
 
     [Fact]

@@ -45,5 +45,5 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     public void Dispose() => _board?.Dispose();
 
-    static BoardPlace Place(Placement place) => new(place.Position, place.Size, place.MonitorTop, place.Scale) { Approach = place.Approach };
+    static BoardPlace Place(Placement place) => new(place.Position, place.Size, place.Scale) { Approach = place.Approach };
 }

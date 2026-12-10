@@ -119,12 +119,5 @@ public sealed class View
     /// <summary>Whether the point (screen coordinates) is on the way from the edge to the board, while that counts.</summary>
     public bool OnApproach(int x, int y) => Approach is { } r && OnScreen(r).Contains(x, y);
 
-    /// <summary>The board and its tip together, in screen coordinates.</summary>
-    public Rect? ZoneOnScreen() => (BoardOnScreen(), TipOnScreen()) switch
-    {
-        ({ } board, { } tip) => board.Union(tip),
-        (var board, var tip) => board ?? tip,
-    };
-
     Rect OnScreen(Rect r) => r with { X = WindowPos.X + r.X, Y = WindowPos.Y + r.Y };
 }

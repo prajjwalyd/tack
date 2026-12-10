@@ -11,9 +11,8 @@ namespace Tack.Services;
 /// and stopping short of the taskbar keeps Windows from taking it for a
 /// full-screen app. Physical px.
 /// </summary>
-/// <param name="MonitorTop">The top of the monitor, not of its work area.</param>
 /// <param name="Scale">The monitor's DPI over 96.</param>
-public sealed record Placement((int X, int Y) Position, (int W, int H) Size, int MonitorTop, double Scale)
+public sealed record Placement((int X, int Y) Position, (int W, int H) Size, double Scale)
 {
     /// <summary>
     /// After an edge reveal, the way from the strip of the edge to the board
@@ -27,7 +26,7 @@ public sealed record Placement((int X, int Y) Position, (int W, int H) Size, int
     {
         var monitor = Monitors.At(x, y);
         var work = monitor.Work;
-        return new Placement((work.X, work.Y), (work.W, work.H), monitor.Bounds.Y, monitor.Scale);
+        return new Placement((work.X, work.Y), (work.W, work.H), monitor.Scale);
     }
 
     /// <summary>On the monitor under the pointer.</summary>
