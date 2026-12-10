@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using Tack.Core.Diagnostics;
 using Tack.Core.Edge;
+using Tack.Core.Geometry;
 using Tack.Windows.Display;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -37,7 +38,13 @@ internal sealed unsafe class StripThread
 
     /// <summary>Every strip's drop target, as the COM object OLE is given.</summary>
     readonly void* _dropTarget;
+
+    /// <summary>Zones whose strip Windows would not make: not tried again until the displays change or the strips are made afresh.</summary>
+    readonly HashSet<Rect> _failed = [];
     bool _enabled;
+
+    /// <summary>The strips are being made or taken down: what that does to them, or a notice heard meanwhile, is not looked at now.</summary>
+    bool _relaying;
 
     StripThread(Action<EdgeEvent> onEvent, HINSTANCE instance, StripWatch watch)
     {
@@ -99,6 +106,16 @@ internal sealed unsafe class StripThread
     /// </summary>
     public void Heard(EdgeNotice notice)
     {
+        if (_relaying)
+        {
+            // A hook's callback can come in while a window is being made: looked at once that is done.
+            _watch.Post(notice);
+            return;
+        }
+        if (notice == EdgeNotice.DisplaysChanged)
+        {
+            _failed.Clear();
+        }
         Relayout();
         if (notice is not (EdgeNotice.ForegroundChanged or EdgeNotice.FullScreenChanged))
         {
@@ -126,6 +143,7 @@ internal sealed unsafe class StripThread
             else if (msg.message == EnableMessage)
             {
                 _enabled = msg.wParam.Value != 0;
+                _failed.Clear();
                 Relayout();
             }
             else if (msg.message == FullScreenMessage)
@@ -179,10 +197,23 @@ internal sealed unsafe class StripThread
         var zones = _enabled
             ? Monitors.All().Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
             : [];
-        if (!StripUpkeep.Lost(zones, [.. _strips.Select(s => s.Seen())]))
+        if (!StripUpkeep.Lost(zones, [.. _strips.Select(s => s.Seen())], _failed))
         {
             return;
         }
+        _relaying = true;
+        try
+        {
+            Remake(zones);
+        }
+        finally
+        {
+            _relaying = false;
+        }
+    }
+
+    void Remake(List<Rect> zones)
+    {
         foreach (var strip in _strips)
         {
             strip.Destroy();
@@ -195,9 +226,11 @@ internal sealed unsafe class StripThread
             try
             {
                 _strips.Add(StripWindow.Make(zone, _instance, _dropTarget));
+                _failed.Remove(zone);
             }
             catch (ExternalException e)
             {
+                _failed.Add(zone);
                 DevTrace.Write($"cannot make an edge strip at {zone}: {e.Message}");
             }
         }
@@ -238,7 +271,8 @@ internal sealed unsafe class StripThread
             case PInvoke.WM_DPICHANGED:
                 t_current?._watch.Post(EdgeNotice.DisplaysChanged);
                 return default;
-            case PInvoke.WM_WINDOWPOSCHANGED when Displaced((WINDOWPOS*)lParam.Value):
+            // Not while the strips are being made or taken down: that is this thread's own doing.
+            case PInvoke.WM_WINDOWPOSCHANGED when t_current is { _relaying: false } && Displaced((WINDOWPOS*)lParam.Value):
                 t_current?._watch.Post(EdgeNotice.StripMoved);
                 break;
         }

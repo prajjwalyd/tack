@@ -22,8 +22,14 @@ public static class StripUpkeep
     /// <summary>
     /// Whether the strips must be made again: they are not one for each of
     /// <paramref name="zones"/>, in the same order, or one is no longer as it
-    /// was made (moved, resized, hidden, no longer topmost, or gone).
+    /// was made (moved, resized, hidden, no longer topmost, or gone). A zone
+    /// whose strip could not be made (<paramref name="failed"/>) is not looked
+    /// for until the displays change, so a strip Windows refuses is not tried
+    /// over and over.
     /// </summary>
-    public static bool Lost(IReadOnlyList<Rect> zones, IReadOnlyList<StripSeen> strips) =>
-        zones.Count != strips.Count || strips.Where((strip, i) => strip.Zone != zones[i] || !strip.Intact).Any();
+    public static bool Lost(IReadOnlyList<Rect> zones, IReadOnlyList<StripSeen> strips, IReadOnlySet<Rect> failed)
+    {
+        var wanted = zones.Where(zone => !failed.Contains(zone)).ToList();
+        return wanted.Count != strips.Count || strips.Where((strip, i) => strip.Zone != wanted[i] || !strip.Intact).Any();
+    }
 }
