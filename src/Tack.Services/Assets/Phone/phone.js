@@ -3,11 +3,15 @@
 //   GET  /api/board       200 the board (kept first, then newest), 304 if unchanged
 //                         403 {state: "waiting", code} | {state: "denied" | "busy"}
 //                         anything else: the PC can't be reached
+//   GET  /api/events      a stream (Server-Sent Events) saying "change" whenever the
+//                         board, or the answer this phone waits for, may have changed;
+//                         403 unless this phone is allowed or waiting for an answer
 //   POST /api/ask         ask the PC again after a denial
 //   GET  /api/thumb/<id>, /api/print/<id>  a print's pictures (addressed by content, so cached)
 //   GET  /api/file/<id>   a pinned file itself, as a download (never a folder)
 //   POST /api/pin         a JPEG or PNG, or text/plain
-// Every call carries X-Tack: 1, which tells the PC it comes from this page.
+// Every call but the stream carries X-Tack: 1, which tells the PC it comes from
+// this page (EventSource adds no headers, so the stream never asks the PC anything).
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -15,8 +19,9 @@ const $ = (id) => document.getElementById(id);
 // The longest side a photo is sent at. Phone cameras take 4000+ px; this
 // keeps a send quick on a relayed link and is still sharp on a PC screen.
 const MAX_SIDE = 2560;
-// How long to wait before the next look at the board, by what the last one found.
-const POLL_MS = { loading: 1500, ready: 3000, waiting: 2000, denied: 6000, busy: 5000, down: 4000 };
+// The states in which the PC may yet tell this page something: the stream stays
+// open in them, and the browser opens it again by itself after a drop.
+const LISTENING = ["ready", "waiting", "down"];
 // A request with no answer by then counts as unreachable (a dead tunnel
 // often just hangs); a photo upload gets longer.
 const GET_TIMEOUT_MS = 6000;
@@ -32,7 +37,7 @@ let code = ""; // shown while waiting, to match the one on the PC
 let etag = ""; // the board last drawn, so an unchanged one costs nothing
 let prints = [];
 let turn = 0; // which refresh is the latest; older answers are dropped
-let timer = 0;
+let source = null; // the stream of changes, while the page is in view
 let view = ""; // which card or grid is on screen
 let shown = ""; // what the grid was built from
 
@@ -81,7 +86,6 @@ function json(text) {
 // ---- talking to the board ----
 
 async function refresh() {
-  clearTimeout(timer);
   const mine = ++turn;
   let next = "down";
   let data = null;
@@ -110,7 +114,32 @@ async function refresh() {
   }
   mode = next;
   render();
-  timer = setTimeout(() => document.visibilityState === "visible" && refresh(), POLL_MS[mode]);
+  if (LISTENING.includes(mode)) listen();
+  else hush();
+}
+
+// Holds the stream open while the page is in view. Every "change" (and every
+// open, which may follow a drop) is a cue to look at the board again.
+function listen() {
+  if (source || document.visibilityState !== "visible") return;
+  const stream = (source = new EventSource("/api/events"));
+  stream.onopen = stream.onmessage = () => refresh();
+  stream.onerror = () => {
+    if (stream !== source) return;
+    if (stream.readyState === EventSource.CLOSED) {
+      // Turned away (no longer allowed, or not asking yet): the board says why.
+      source = null;
+      refresh();
+    } else if (mode !== "down") {
+      // Dropped. While the browser opens it again, see whether the PC is still there.
+      refresh();
+    }
+  };
+}
+
+function hush() {
+  if (source) source.close();
+  source = null;
 }
 
 async function askAgain(button) {
@@ -163,7 +192,12 @@ const CARDS = {
     h("p", {}, `Click Allow on ${on()} if it shows this code:`),
     h("p", { class: "code", "aria-label": `Code ${code.split("").join(" ")}` }, code),
   ],
-  busy: () => [pin(), h("h2", {}, "Your PC is busy"), h("p", {}, "Other devices are asking right now. Try again in a minute.")],
+  busy: () => [
+    pin(),
+    h("h2", {}, "Your PC is busy"),
+    h("p", {}, "Other devices are asking right now. Try again in a minute."),
+    h("button", { class: "btn felt", type: "button", onclick: () => refresh() }, "Try again"),
+  ],
   denied: () => [
     pin(),
     h("h2", {}, `${on()} didn't allow this phone.`),
@@ -346,6 +380,7 @@ sheet.addEventListener("close", () => {
 
 render();
 refresh();
-// Look again at once when the page comes back into view or the phone gets a network.
-document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refresh());
+// Out of view the stream closes, so the PC holds nothing for a phone in a
+// pocket. Back in view, or with a network again, look at once.
+document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? refresh() : hush()));
 window.addEventListener("online", refresh);
