@@ -38,8 +38,8 @@ public sealed unsafe class StripUpkeepTests
 
         var second = OwnWindows.Of(StripThread.ClassName)[0];
         PInvoke.ShowWindow(second, SHOW_WINDOW_CMD.SW_HIDE);
-        Assert.True(OwnWindows.Until(() => !OwnWindows.Of(StripThread.ClassName).Contains(second)));
-        Assert.All(OwnWindows.Of(StripThread.ClassName), s => Assert.True(PInvoke.IsWindowVisible(s)));
+        Assert.True(OwnWindows.Until(() => OwnWindows.Of(StripThread.ClassName) is var now
+            && !now.Contains(second) && now.Count == Monitors.All().Count && now.All(s => PInvoke.IsWindowVisible(s))));
     }
 
     [Fact]
@@ -62,15 +62,19 @@ public sealed unsafe class StripUpkeepTests
     public void Another_window_come_to_the_front_puts_the_strips_back_above_a_topmost_window_raised_since()
     {
         using var strips = Started(enabled: true);
-        var strip = OwnWindows.Of(StripThread.ClassName)[0];
         var cover = Cover();
         try
         {
-            Assert.True(Above(cover, strip));
+            // A real window come to the front meanwhile raises the strips already: put the cover back over them.
+            Assert.True(OwnWindows.Until(() =>
+            {
+                OnTop(cover);
+                return Above(cover, OwnWindows.Of(StripThread.ClassName)[0]);
+            }));
             PInvoke.PostMessage(OwnWindows.Of(StripWatch.ClassName)[0], PInvoke.WM_APP, (nuint)EdgeNotice.ForegroundChanged, 0);
             if (!Monitors.FullScreenAppInFront())
             {
-                Assert.True(OwnWindows.Until(() => Above(strip, cover)));
+                Assert.True(OwnWindows.Until(() => Above(OwnWindows.Of(StripThread.ClassName)[0], cover)));
             }
         }
         finally
@@ -98,10 +102,12 @@ public sealed unsafe class StripUpkeepTests
                     | WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT,
                 name, null, WINDOW_STYLE.WS_POPUP, -30000, -30000, 10, 10, HWND.Null, HMENU.Null, HINSTANCE.Null, null);
         }
-        PInvoke.SetWindowPos(hwnd, HWND.HWND_TOPMOST, 0, 0, 0, 0,
-            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+        OnTop(hwnd);
         return hwnd;
     }
+
+    static void OnTop(HWND hwnd) => PInvoke.SetWindowPos(hwnd, HWND.HWND_TOPMOST, 0, 0, 0, 0,
+        SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
 
     /// <summary>Whether <paramref name="upper"/> lies above <paramref name="lower"/> in the z-order.</summary>
     static bool Above(HWND upper, HWND lower)
