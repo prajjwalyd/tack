@@ -266,6 +266,7 @@ sealed unsafe class PrintVisual : IDisposable
         var art = contrast ? null : print.IsNote ? ShadowArt.Note : ShadowArt.Rest;
         _shadow.Show(art, art is null ? null : painting.Themed(art.Name), painting.ArtScale);
         _lift.Show(contrast ? null : ShadowArt.Lift, contrast ? null : painting.Themed(ShadowArt.Lift.Name), painting.ArtScale);
+        Sheen.Paint(FaceDrawer.Empty(FaceInk.Of(painting.Theme), print.Kind == Kind.File));
         Pin.Show(color, painting);
         Keep.Show(painting);
         Unpin.Show(painting);
