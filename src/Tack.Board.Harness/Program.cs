@@ -51,12 +51,7 @@ static class Program
         actions.KeyboardWindow = () => board.KeyboardWindow;
         var scenes = new HarnessScenes(board, actions, look, ui);
         board.Measured += line => HarnessLog.Write(line);
-        board.PointerLeft += () =>
-        {
-            HarnessLog.Write("pointer left");
-            // As the app's edge poller says it once the window goes click-through.
-            feed.RaisePointerLeft();
-        };
+        board.PointerLeft += () => HarnessLog.Write("pointer left");
         board.Said += text => HarnessLog.Write($"said: {text}");
         board.Announced += text => HarnessLog.Write($"announced: {text}");
         IUiTimer? shot = options.Shot is { } file ? ui.CreateTimer(Settle, () => Picture(board, file, quit: true)) : null;

@@ -62,7 +62,7 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>A measurement of a reveal ("commit kind=cold ms=12.3"), for development tools.</summary>
     public event Action<string>? Measured;
 
-    /// <summary>The pointer left the board (and its lift margin): what the XAML board's click-through said.</summary>
+    /// <summary>The pointer left the board (and its lift margin): the app may tuck it.</summary>
     public event Action? PointerLeft;
 
     /// <summary>A short message from the board itself ("Can't pin that image"); it shows under the board too.</summary>
@@ -192,9 +192,6 @@ public sealed class CompositionBoard : IDisposable
         _board.Input.DragEnded(id);
         _parts.Gusts.Start();
     }
-
-    /// <summary>The feed's PointerLeft: the app saw the pointer go; the hover goes too, unless a press is held.</summary>
-    internal void PointerGone() => _board.Input.Pointer.Gone();
 
     internal void ShowNotice(string text) => _parts.Notice.Notice(text);
 

@@ -17,7 +17,6 @@ public sealed class EdgePollerTests
         var poller = new EdgePoller(gate, new View(), () => settings, () => false);
         poller.RevealRequested += () => asked++;
         poller.TuckRequested += () => asked++;
-        poller.ClickThroughChanged += _ => asked++;
         poller.Start();
         poller.Wake();
         poller.Dispose();

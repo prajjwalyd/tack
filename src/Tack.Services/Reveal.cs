@@ -142,7 +142,6 @@ public sealed class Reveal
             view.Generation++;
             view.Reason = reason;
             Place(view, place);
-            view.Ignoring = true;
             generation = view.Generation;
         }
         DevTrace.Write($"reveal: {reason}, generation {generation}");

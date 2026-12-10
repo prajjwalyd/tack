@@ -60,9 +60,6 @@ public sealed class View
     /// <summary>Settings has the keyboard focus and holds the board down, so changes show live.</summary>
     public bool SettingsHeld { get; set; }
 
-    /// <summary>Whether the window currently lets clicks through.</summary>
-    public bool Ignoring { get; set; } = true;
-
     /// <summary>A full-screen app is in front.</summary>
     public bool Fullscreen { get; set; }
 

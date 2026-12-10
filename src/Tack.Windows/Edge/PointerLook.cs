@@ -23,7 +23,7 @@ internal sealed class PointerLook(
 
     /// <summary>
     /// The left button went down over the board and is still held: a press, a
-    /// long press or the start of a drag. Never tuck or flip click-through under it.
+    /// long press or the start of a drag. Never tuck under it.
     /// </summary>
     bool _pressInside;
 
@@ -170,10 +170,10 @@ internal sealed class PointerLook(
         }
         if (action == EdgeAction.Reveal)
         {
-            return new Decision(action, null, EdgeTiming.Poll);
+            return new Decision(action, EdgeTiming.Poll);
         }
         var next = Edge.NextLook(now, dwell, view.EdgeArmed, view.Fullscreen);
-        return new Decision(action, null, EdgeTiming.TuckedWait(strips != null, next));
+        return new Decision(action, EdgeTiming.TuckedWait(strips != null, next));
     }
 
     Decision Shown(
@@ -211,17 +211,6 @@ internal sealed class PointerLook(
         // board but is what holds it down.
         var clickedOutside = (pressed.Left || pressed.Right) && !overBoard && !onTaskbar && !view.SettingsHeld;
 
-        // The window covers the whole work area, and the drag loop drops on
-        // whatever window is under the pointer: off the board it must let a
-        // print being dragged out through.
-        bool? clickThrough = null;
-        var follow = view.Dragging != null || (!held && !_pressInside);
-        if (follow && overBoard == view.Ignoring)
-        {
-            view.Ignoring = !overBoard;
-            clickThrough = view.Ignoring;
-        }
-
         var peeking = !view.Entered && view.PeekUntil is { } until && now < until;
         // Settings has the focus: the board stays down (no leave, no peek end)
         // for as long as it does.
@@ -242,7 +231,7 @@ internal sealed class PointerLook(
         {
             action = EdgeAction.Tuck;
         }
-        return new Decision(action, clickThrough, EdgeTiming.Poll);
+        return new Decision(action, EdgeTiming.Poll);
     }
 
     /// <summary>Nothing is being watched: forget what a watch builds up.</summary>

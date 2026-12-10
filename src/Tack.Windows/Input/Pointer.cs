@@ -5,11 +5,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Tack.Windows.Input;
 
-/// <summary>
-/// Where the pointer is and what is under it, read straight from Windows. The
-/// board window is click-through most of the time, so it cannot rely on its
-/// own mouse events.
-/// </summary>
+/// <summary>Where the pointer is and what is under it, read straight from Windows.</summary>
 public static unsafe class Pointer
 {
     static readonly string[] s_taskbarClasses =
