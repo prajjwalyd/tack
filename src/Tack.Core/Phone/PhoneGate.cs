@@ -51,11 +51,11 @@ public sealed class PhoneGate
         return new Verdict.Waiting(true, code);
     }
 
-    /// <summary>Whether the device with <paramref name="key"/> waits for an answer, its request not yet lapsed.</summary>
-    public bool Waits(string key, long nowMs)
+    /// <summary>How much longer, in ms, the device with <paramref name="key"/> waits for an answer before its request lapses; null if it does not wait.</summary>
+    public long? WaitLeftMs(string key, long nowMs)
     {
         Lapse(nowMs);
-        return _pending.Exists(a => a.Key == key);
+        return _pending.Find(a => a.Key == key) is { } asking ? PendingForMs - (nowMs - asking.SinceMs) : null;
     }
 
     /// <summary>A turned-down device asks again, from its page: allowed once its wait is over.</summary>

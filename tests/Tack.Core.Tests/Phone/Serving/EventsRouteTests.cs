@@ -27,13 +27,25 @@ public sealed class EventsRouteTests
     public async Task A_device_waiting_for_its_answer_listens_without_being_asked_about()
     {
         var bench = new PhoneBench();
-        bench.Host.Waiting.Add(PixelKey);
+        bench.Host.Waiting[PixelKey] = TimeSpan.FromMinutes(10);
 
         var response = await bench.Get("/api/events");
         using var events = response.Events!;
 
         Assert.Equal(200, response.Status);
         Assert.Empty(bench.Host.Admitted);
+    }
+
+    [Fact]
+    public async Task A_waiting_device_s_stream_ends_when_its_request_lapses()
+    {
+        var bench = new PhoneBench();
+        bench.Host.Waiting[PixelKey] = TimeSpan.FromMilliseconds(50);
+        using var events = (await bench.Get("/api/events")).Events!;
+
+        bench.Host.Waiting.Remove(PixelKey);
+
+        Assert.Null(await Pages.NextAsync(events));
     }
 
     [Theory]
@@ -82,7 +94,7 @@ public sealed class EventsRouteTests
     public async Task A_waiting_device_hears_only_its_answer_then_every_change()
     {
         var bench = new PhoneBench();
-        bench.Host.Waiting.Add(PixelKey);
+        bench.Host.Waiting[PixelKey] = TimeSpan.FromMinutes(10);
         using var events = (await bench.Get("/api/events")).Events!;
 
         // The board's prints are none of its business yet.
@@ -111,7 +123,7 @@ public sealed class EventsRouteTests
         var peers = new PeerBook(Me, () => { looks++; return Task.FromResult<NetBirdStatus?>(moved); }, time);
         var host = new FakeHost();
         host.Allowed.Add(PixelKey);
-        using var streams = new PageStreams();
+        using var streams = new PageStreams(TimeProvider.System);
         var routes = new PhoneRoutes(host, PageFiles, peers, new(time), streams);
         var response = await routes.HandleAsync(Request("GET", "/api/events"), FakeBody.None, new PeerMatch(Me, Pixel));
         using var events = response.Events!;

@@ -25,20 +25,26 @@ public sealed class PageStreams : IDisposable
     public const int Most = 8;
 
     readonly Lock _lock = new();
+    readonly TimeProvider _time;
 
     /// <summary>Oldest first.</summary>
     readonly List<PageStream> _open = [];
 
     bool _disposed;
 
+    /// <param name="time">The clock a waiting device's stream is timed by.</param>
+    public PageStreams(TimeProvider time) => _time = time;
+
     /// <summary>
     /// A stream for the device with WireGuard key <paramref name="key"/>,
-    /// which asks <paramref name="listening"/> before each event. One that
-    /// opens after the server stopped has already ended.
+    /// which asks <paramref name="listening"/> before each event. For a device
+    /// waiting for the user's answer, <paramref name="waitLeft"/> is how long
+    /// until its request lapses, and the stream ends then; null for an
+    /// allowed device. One that opens after the server stopped has already ended.
     /// </summary>
-    public IEventStream Open(string key, Func<Task<Listening>> listening)
+    public IEventStream Open(string key, TimeSpan? waitLeft, Func<Task<Listening>> listening)
     {
-        var stream = new PageStream(this, key, listening);
+        var stream = new PageStream(this, key, listening, waitLeft, _time);
         lock (_lock)
         {
             if (_disposed)

@@ -14,8 +14,12 @@ public interface IPhoneHost
     /// <summary>Whether the user allowed the device with WireGuard key <paramref name="key"/>.</summary>
     bool Allows(string key);
 
-    /// <summary>Whether the device with WireGuard key <paramref name="key"/> waits for the user's answer, without asking.</summary>
-    bool Waits(string key);
+    /// <summary>
+    /// How much longer the device with WireGuard key <paramref name="key"/>
+    /// waits for the user's answer before its request lapses; null if it
+    /// does not wait. Never asks.
+    /// </summary>
+    TimeSpan? WaitLeft(string key);
 
     /// <summary>
     /// A request from the page on <paramref name="peer"/>: let in, made to wait

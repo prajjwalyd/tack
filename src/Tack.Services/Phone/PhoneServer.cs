@@ -38,7 +38,7 @@ sealed class PhoneServer : IDisposable
     public static PhoneServer Start(NetBirdStatus status, IPhoneHost host, PhoneFiles files)
     {
         var peers = new PeerBook(status, NetBirdCli.StatusAsync, TimeProvider.System);
-        var streams = new PageStreams();
+        var streams = new PageStreams(TimeProvider.System);
         var routes = new PhoneRoutes(host, files, peers, new PinLimits(TimeProvider.System), streams);
         var listener = PhoneListener.Start(
             status.Ip, PhoneAddress.Port, ip => peers.FindAsync(ip, fresh: false), routes.HandleAsync, PhoneRoutes.Csp);

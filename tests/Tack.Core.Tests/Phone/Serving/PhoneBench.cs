@@ -39,7 +39,7 @@ sealed class PhoneBench
 
     public PinLimits Limits { get; }
 
-    public PageStreams Streams { get; } = new();
+    public PageStreams Streams { get; } = new(TimeProvider.System);
 
     public PhoneRoutes Routes { get; }
 

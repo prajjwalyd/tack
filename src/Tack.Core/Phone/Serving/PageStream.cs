@@ -9,12 +9,20 @@ namespace Tack.Core.Phone.Serving;
 /// event the device is checked again, as a request would be: one that may no
 /// longer listen ends the stream instead, and one still waiting for the
 /// user's answer is told only of a change to its own standing, never of the
-/// board's prints. Safe on any thread.
+/// board's prints. A waiting device's stream ends when its request lapses,
+/// so its page looks again and asks anew: the only timer here, and it lives
+/// only while a device waits. Safe on any thread.
 /// </summary>
 internal sealed class PageStream : IEventStream
 {
     /// <summary>What changed since the last event, in <see cref="_pending"/>.</summary>
     const int Prints = 1, Standing = 2;
+
+    /// <summary>
+    /// Past the lapse, so the gate, on its own clock, has let the request go
+    /// by the time the page looks again.
+    /// </summary>
+    static readonly TimeSpan LapseMargin = TimeSpan.FromSeconds(1);
 
     readonly PageStreams _owner;
     readonly Func<Task<Listening>> _listening;
@@ -25,14 +33,26 @@ internal sealed class PageStream : IEventStream
 
     int _pending;
 
+    /// <summary>Ends the stream when the device's wait lapses; null once it is allowed, or never waited.</summary>
+    ITimer? _lapse;
+
     /// <param name="key">The device's WireGuard key.</param>
     /// <param name="listening">Whether, and how, the device may still listen, from a fresh look.</param>
-    public PageStream(PageStreams owner, string key, Func<Task<Listening>> listening)
+    /// <param name="waitLeft">How long a waiting device's request has left; null for an allowed device.</param>
+    public PageStream(
+        PageStreams owner, string key, Func<Task<Listening>> listening, TimeSpan? waitLeft, TimeProvider time)
     {
         (_owner, Key, _listening) = (owner, key, listening);
+        if (waitLeft is { } left)
+        {
+            _lapse = time.CreateTimer(_ => End(), null, left + LapseMargin, Timeout.InfiniteTimeSpan);
+        }
     }
 
     public string Key { get; }
+
+    /// <summary>Whether the device waits for the user's answer, as far as the stream last heard.</summary>
+    public bool Waiting => Volatile.Read(ref _lapse) is not null;
 
     public async Task<byte[]?> NextAsync(CancellationToken cancel)
     {
@@ -48,6 +68,8 @@ internal sealed class PageStream : IEventStream
             switch (await _listening().ConfigureAwait(false))
             {
                 case Listening.Allowed:
+                    Interlocked.Exchange(ref _lapse, null)?.Dispose();
+                    return ChangeEvent.Bytes;
                 case Listening.Waiting when (changed & Standing) != 0:
                     return ChangeEvent.Bytes;
                 case Listening.No:
@@ -66,6 +88,7 @@ internal sealed class PageStream : IEventStream
     /// <summary>Ends the stream: a change not yet sent is dropped.</summary>
     public void End()
     {
+        Interlocked.Exchange(ref _lapse, null)?.Dispose();
         _wakes.Writer.TryComplete();
         _wakes.Reader.TryRead(out _);
     }

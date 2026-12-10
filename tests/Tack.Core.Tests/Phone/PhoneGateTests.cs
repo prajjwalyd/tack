@@ -106,14 +106,14 @@ public class PhoneGateTests
     public void A_device_waits_from_its_ask_until_its_answer()
     {
         var (gate, settings) = (new PhoneGate(), new PhoneSettings());
-        Assert.False(gate.Waits(Pixel, 0));
+        Assert.Null(gate.WaitLeftMs(Pixel, 0));
 
         gate.Check(settings, WhoIs(Pixel, "pixel"), "1", 0);
-        Assert.True(gate.Waits(Pixel, 1));
-        Assert.False(gate.Waits(Laptop, 1));
+        Assert.Equal(PhoneGate.PendingForMs - 1, gate.WaitLeftMs(Pixel, 1));
+        Assert.Null(gate.WaitLeftMs(Laptop, 1));
 
         gate.Answer(Pixel, false, 2);
-        Assert.False(gate.Waits(Pixel, 3));
+        Assert.Null(gate.WaitLeftMs(Pixel, 3));
     }
 
     [Fact]
@@ -122,8 +122,8 @@ public class PhoneGateTests
         var gate = new PhoneGate();
         gate.Check(new PhoneSettings(), WhoIs(Pixel, "pixel"), "1", 0);
 
-        Assert.True(gate.Waits(Pixel, PhoneGate.PendingForMs - 1));
-        Assert.False(gate.Waits(Pixel, PhoneGate.PendingForMs));
+        Assert.Equal(1, gate.WaitLeftMs(Pixel, PhoneGate.PendingForMs - 1));
+        Assert.Null(gate.WaitLeftMs(Pixel, PhoneGate.PendingForMs));
     }
 
     [Fact]

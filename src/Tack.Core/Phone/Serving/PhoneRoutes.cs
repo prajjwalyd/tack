@@ -96,9 +96,7 @@ public sealed class PhoneRoutes
                         head.Header("If-None-Match"))
                     : Refusal(verdict, from);
             case "/api/events":
-                return await ListeningAsync(from.Peer).ConfigureAwait(false) is not Listening.No
-                    ? PhoneResponse.Stream(_streams.Open(from.Peer.Key, () => ListeningAsync(from.Peer)))
-                    : PhoneResponse.Empty(403);
+                return await EventsAsync(from.Peer).ConfigureAwait(false);
         }
         if (path.StartsWith(ThumbPrefix, StringComparison.Ordinal))
         {
@@ -161,9 +159,28 @@ public sealed class PhoneRoutes
     }
 
     /// <summary>
+    /// A stream of changes for <paramref name="peer"/>, if it is still at its
+    /// address and allowed, or waiting for an answer: then the stream ends
+    /// when the wait lapses. Never asks.
+    /// </summary>
+    async Task<PhoneResponse> EventsAsync(Peer peer)
+    {
+        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        {
+            return PhoneResponse.Empty(403);
+        }
+        TimeSpan? waitLeft = null;
+        if (!_host.Allows(peer.Key) && (waitLeft = _host.WaitLeft(peer.Key)) is null)
+        {
+            return PhoneResponse.Empty(403);
+        }
+        return PhoneResponse.Stream(_streams.Open(peer.Key, waitLeft, () => ListeningAsync(peer)));
+    }
+
+    /// <summary>
     /// Whether <paramref name="peer"/> may hold a stream of changes, checked
-    /// as it opens and before each event: still at its address, and allowed
-    /// or waiting for an answer. Never asks.
+    /// before each event: still at its address, and allowed or waiting for an
+    /// answer. Never asks.
     /// </summary>
     async Task<Listening> ListeningAsync(Peer peer)
     {
@@ -172,7 +189,7 @@ public sealed class PhoneRoutes
             return Listening.No;
         }
         return _host.Allows(peer.Key) ? Listening.Allowed
-            : _host.Waits(peer.Key) ? Listening.Waiting
+            : _host.WaitLeft(peer.Key) is not null ? Listening.Waiting
             : Listening.No;
     }
 

@@ -25,7 +25,7 @@ public sealed class PhoneEndToEndTests : IDisposable
     static readonly IPAddress Stranger = IPAddress.Parse("127.77.17.3");
 
     readonly GatedHost _host = new();
-    readonly PageStreams _streams = new();
+    readonly PageStreams _streams = new(TimeProvider.System);
     readonly PhoneListener _listener;
 
     public PhoneEndToEndTests()

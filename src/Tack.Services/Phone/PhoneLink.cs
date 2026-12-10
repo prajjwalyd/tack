@@ -122,13 +122,15 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         return name is not null;
     }
 
-    /// <summary>Whether the device with <paramref name="key"/> waits for the person's answer (<see cref="PhoneGate.Waits"/>). Any thread.</summary>
-    public bool Waits(string key)
+    /// <summary>How much longer the device with <paramref name="key"/> waits for the person's answer (<see cref="PhoneGate.WaitLeftMs"/>). Any thread.</summary>
+    public TimeSpan? WaitLeft(string key)
     {
+        long? ms;
         lock (_lock)
         {
-            return _gate.Waits(key, History.NowMs());
+            ms = _gate.WaitLeftMs(key, History.NowMs());
         }
+        return ms is { } left ? TimeSpan.FromMilliseconds(left) : null;
     }
 
     /// <summary>A request from the page on <paramref name="peer"/> (<see cref="PhoneGate.Check"/>). Any thread.</summary>

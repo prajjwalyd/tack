@@ -60,8 +60,8 @@ public sealed class ResponseHeadTests
     [Fact]
     public void A_stream_has_no_length_and_is_never_kept()
     {
-        using var events = new PageStreams();
-        var head = ResponseHead.Text(PhoneResponse.Stream(events.Open("key", () => Task.FromResult(Listening.Allowed))), Csp);
+        using var events = new PageStreams(TimeProvider.System);
+        var head = ResponseHead.Text(PhoneResponse.Stream(events.Open("key", null, () => Task.FromResult(Listening.Allowed))), Csp);
 
         Assert.Equal(
             "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n" + Common + "Cache-Control: no-store\r\n\r\n",
