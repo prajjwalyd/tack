@@ -183,8 +183,8 @@ sealed class BoardFrame : IDisposable
         Input.SetRegion(PointerRect, _tip);
     }
 
-    /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see.</summary>
-    public void Fades(bool overflows, ScrollEdges edges) => _fades.Follow(Width, overflows, edges);
+    /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see; a side going off goes <paramref name="offInMs"/> from now.</summary>
+    public void Fades(bool overflows, ScrollEdges edges, double offInMs = 0) => _fades.Follow(Width, overflows, edges, offInMs);
 
     /// <summary>Paints the chrome and the veil in the theme, with the user's frame.</summary>
     public void Paint(BoardTheme theme, Frame frame)

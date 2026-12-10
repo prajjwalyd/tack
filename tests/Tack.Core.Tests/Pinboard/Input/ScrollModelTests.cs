@@ -158,6 +158,41 @@ public class ScrollModelTests
     }
 
     [Fact]
+    public void A_side_has_nothing_more_to_show_a_little_before_the_glide_settles()
+    {
+        _scroll.SetExtent(600, glide: true);
+        _scroll.ScrollTo(100, instant: true);
+        _scroll.ScrollTo(0, instant: false);
+
+        // Within half a pixel of the start a tau's ln 2 before it settles: 66 ms on the wheel's 95 ms tau.
+        var edges = _scroll.EdgesMs;
+        Assert.Equal(_scroll.TauMs * Math.Log(100 / 0.5), edges, 6);
+        Assert.Equal(_scroll.TauMs * Math.Log(2), _scroll.SettleMs - edges, 6);
+        _scroll.Advance(edges - 1);
+        Assert.True(_scroll.Edges.Left);
+        _scroll.Advance(2);
+        Assert.False(_scroll.Edges.Left);
+        Assert.True(_scroll.Moving);
+    }
+
+    [Fact]
+    public void Heading_for_the_end_the_right_side_goes_and_a_glide_between_ends_loses_none()
+    {
+        _scroll.SetExtent(600, glide: true);
+        _scroll.ScrollTo(500, instant: true);
+        _scroll.ScrollTo(600, instant: false);
+        Assert.Equal(_scroll.TauMs * Math.Log(100 / 0.5), _scroll.EdgesMs, 6);
+
+        _scroll.ScrollTo(300, instant: true);
+        _scroll.ScrollTo(200, instant: false);
+        Assert.Equal(0, _scroll.EdgesMs);
+        _scroll.Halt();
+        _scroll.ScrollTo(0, instant: false);
+        _scroll.Halt();
+        Assert.Equal(0, _scroll.EdgesMs);
+    }
+
+    [Fact]
     public void A_halt_stops_where_it_is()
     {
         _scroll.SetExtent(600, glide: true);
