@@ -4,13 +4,12 @@ using System.Runtime.InteropServices;
 using Tack.Board.Input;
 using Tack.Core.Diagnostics;
 using Tack.Core.Geometry;
-using Tack.Core.Pinboard.Input;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.HiDpi;
-using Windows.Win32.UI.Input;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
+using static Tack.Board.Hosting.PointerMessage;
 
 namespace Tack.Board.Hosting;
 
@@ -35,8 +34,6 @@ sealed unsafe class InputWindow : IDisposable
     /// <summary>No title: screen readers see a nameless pane holding the board, as in the XAML board's window, under the drawing window's "Tack".</summary>
     const string Title = "";
 
-    /// <summary>MK_CONTROL in a wheel message's keys.</summary>
-    const nuint ControlKey = 0x0008;
 
     static readonly Dictionary<nint, InputWindow> s_windows = [];
     static bool s_registered;
@@ -207,14 +204,9 @@ sealed unsafe class InputWindow : IDisposable
 
     void Wheel(WPARAM wParam, bool horizontal)
     {
-        INPUT_MESSAGE_SOURCE source;
-        var touchpad = PInvoke.GetCurrentInputMessageSource(&source) && source.deviceType == INPUT_MESSAGE_DEVICE_TYPE.IMDT_TOUCHPAD;
-        _pointer.Wheel((short)((wParam.Value >> 16) & 0xFFFF), horizontal, touchpad, (wParam.Value & ControlKey) != 0);
+        var (delta, control, touchpad) = PointerMessage.Wheel(wParam);
+        _pointer.Wheel(delta, horizontal, touchpad, control);
     }
-
-    static int X(LPARAM at) => (short)(at.Value & 0xFFFF);
-
-    static int Y(LPARAM at) => (short)((at.Value >> 16) & 0xFFFF);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     static LRESULT WndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
@@ -289,10 +281,4 @@ sealed unsafe class InputWindow : IDisposable
         }
     }
 
-    static PointerButton ButtonOf(uint message) => message switch
-    {
-        PInvoke.WM_LBUTTONDOWN or PInvoke.WM_LBUTTONUP => PointerButton.Left,
-        PInvoke.WM_RBUTTONDOWN or PInvoke.WM_RBUTTONUP => PointerButton.Right,
-        _ => PointerButton.Middle,
-    };
 }
