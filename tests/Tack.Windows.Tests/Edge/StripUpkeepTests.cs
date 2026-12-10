@@ -1,0 +1,118 @@
+using Tack.Core.Edge;
+using Tack.Windows.Display;
+using Tack.Windows.Edge;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
+
+namespace Tack.Windows.Tests.Edge;
+
+/// <summary>
+/// The strips looking after themselves on what Windows says. Each test makes
+/// real strips along the top of the monitors for a moment, and moves only its
+/// own windows, off every screen.
+/// </summary>
+[Collection("EdgeStrips")]
+public sealed unsafe class StripUpkeepTests
+{
+    [Fact]
+    public void The_watch_hears_broadcasts_while_there_is_no_strip_at_all()
+    {
+        using var strips = Started();
+        // Off: no strip, yet a top-level window of the thread's own is there for WM_DISPLAYCHANGE.
+        Assert.Empty(OwnWindows.Of(StripThread.ClassName));
+        Assert.Single(OwnWindows.Of(StripWatch.ClassName));
+    }
+
+    [Fact]
+    public void A_strip_moved_or_hidden_behind_the_strips_back_is_made_again_where_it_belongs()
+    {
+        using var strips = Started(enabled: true);
+        var first = OwnWindows.Of(StripThread.ClassName)[0];
+        var zone = OwnWindows.Rect(first);
+        // As Windows moves a window when the displays change: off every screen.
+        PInvoke.SetWindowPos(first, HWND.Null, -20000, -20000, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+        Assert.True(OwnWindows.Until(() => OwnWindows.Of(StripThread.ClassName).Any(s => s != first && OwnWindows.Rect(s).Equals(zone))));
+        Assert.DoesNotContain(first, OwnWindows.Of(StripThread.ClassName));
+
+        var second = OwnWindows.Of(StripThread.ClassName)[0];
+        PInvoke.ShowWindow(second, SHOW_WINDOW_CMD.SW_HIDE);
+        Assert.True(OwnWindows.Until(() => !OwnWindows.Of(StripThread.ClassName).Contains(second)));
+        Assert.All(OwnWindows.Of(StripThread.ClassName), s => Assert.True(PInvoke.IsWindowVisible(s)));
+    }
+
+    [Fact]
+    public void A_display_change_heard_by_the_watch_makes_again_a_strip_no_longer_topmost()
+    {
+        using var strips = Started(enabled: true);
+        var first = OwnWindows.Of(StripThread.ClassName)[0];
+        // HWND_NOTOPMOST: only its z-order changes, which the strip itself does not look at.
+        PInvoke.SetWindowPos(first, (HWND)(-2), 0, 0, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+        Thread.Sleep(200);
+        Assert.Contains(first, OwnWindows.Of(StripThread.ClassName));
+
+        PInvoke.PostMessage(OwnWindows.Of(StripWatch.ClassName)[0], PInvoke.WM_DISPLAYCHANGE, 0, 0);
+        Assert.True(OwnWindows.Until(() => !OwnWindows.Of(StripThread.ClassName).Contains(first)));
+        Assert.All(OwnWindows.Of(StripThread.ClassName), s => Assert.True(ExStyle.Has(s, WINDOW_EX_STYLE.WS_EX_TOPMOST)));
+    }
+
+    [Fact]
+    public void Another_window_come_to_the_front_puts_the_strips_back_above_a_topmost_window_raised_since()
+    {
+        using var strips = Started(enabled: true);
+        var strip = OwnWindows.Of(StripThread.ClassName)[0];
+        var cover = Cover();
+        try
+        {
+            Assert.True(Above(cover, strip));
+            PInvoke.PostMessage(OwnWindows.Of(StripWatch.ClassName)[0], PInvoke.WM_APP, (nuint)EdgeNotice.ForegroundChanged, 0);
+            if (!Monitors.FullScreenAppInFront())
+            {
+                Assert.True(OwnWindows.Until(() => Above(strip, cover)));
+            }
+        }
+        finally
+        {
+            PInvoke.DestroyWindow(cover);
+        }
+    }
+
+    static EdgeStrips Started(bool enabled = false)
+    {
+        var strips = EdgeStrips.Start(_ => { });
+        strips.Enabled = enabled;
+        Assert.True(OwnWindows.Until(() => OwnWindows.Of(StripThread.ClassName).Count == (enabled ? Monitors.All().Count : 0)));
+        return strips;
+    }
+
+    /// <summary>A topmost window made after the strips, shown off every screen and never hit by the pointer.</summary>
+    static HWND Cover()
+    {
+        HWND hwnd;
+        fixed (char* name = "STATIC")
+        {
+            hwnd = PInvoke.CreateWindowEx(
+                WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE
+                    | WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT,
+                name, null, WINDOW_STYLE.WS_POPUP, -30000, -30000, 10, 10, HWND.Null, HMENU.Null, HINSTANCE.Null, null);
+        }
+        PInvoke.SetWindowPos(hwnd, HWND.HWND_TOPMOST, 0, 0, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+        return hwnd;
+    }
+
+    /// <summary>Whether <paramref name="upper"/> lies above <paramref name="lower"/> in the z-order.</summary>
+    static bool Above(HWND upper, HWND lower)
+    {
+        for (var w = PInvoke.GetWindow(lower, GET_WINDOW_CMD.GW_HWNDPREV); !w.IsNull; w = PInvoke.GetWindow(w, GET_WINDOW_CMD.GW_HWNDPREV))
+        {
+            if (w == upper)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}

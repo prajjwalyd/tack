@@ -10,10 +10,13 @@ namespace Tack.Windows.Edge;
 /// target's call. A thread of its own sleeps in GetMessage between those:
 /// 0 wake-ups per second.
 /// <para>
-/// The strips are topmost when made. A topmost window raised over the zone
-/// afterwards (a full-screen player, say) hides it until the strips are made
-/// again, which is at every tuck: they exist only while the board is tucked
-/// and edge reveal is on (<see cref="Enabled"/>).
+/// The strips exist only while the board is tucked and edge reveal is on
+/// (<see cref="Enabled"/>), and are made afresh at every tuck. A board can
+/// stay tucked for days, so they also look after themselves on what Windows
+/// says (<see cref="StripWatch"/>): made again when the displays change, when
+/// Windows moves or hides one, and after an unlock, a wake or the display
+/// coming back on, should they no longer be as made; put back on top when
+/// another window comes to the front, unless it is full screen.
 /// </para>
 /// </summary>
 internal sealed class EdgeStrips : IDisposable
