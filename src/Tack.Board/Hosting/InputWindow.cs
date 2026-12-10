@@ -173,7 +173,7 @@ sealed unsafe class InputWindow : IDisposable
 
     void Moved(LPARAM at)
     {
-        if (!_region.Tracking)
+        if (!_region.Tracking && !Captured)
         {
             _region.Track();
         }
@@ -187,9 +187,16 @@ sealed unsafe class InputWindow : IDisposable
         _pointer.Moved(X(at), Y(at));
     }
 
+    /// <summary>A press on the board holds the pointer (Keep, Unpin, a print pressed down): not gone till the button is up.</summary>
+    bool Captured => PInvoke.GetCapture() == Hwnd;
+
     void Left()
     {
         _region.Untrack();
+        if (Captured)
+        {
+            return;
+        }
         _onBoard = false;
         _pointer.Left();
     }
@@ -273,6 +280,8 @@ sealed unsafe class InputWindow : IDisposable
                 return true;
             case PInvoke.WM_CAPTURECHANGED when lParam.Value != Handle:
                 _pointer.CaptureLost();
+                // Heard at once if the press ended off the board.
+                _region.Track();
                 return true;
             case PInvoke.WM_KEYDOWN or PInvoke.WM_SYSKEYDOWN:
                 // Bit 30: the key was already down, so this one repeats.
