@@ -172,14 +172,8 @@ sealed class BoardKeyboard : IBoardKeys
 
     public void FocusChanged(bool on) => KeyboardChanged?.Invoke(on);
 
-    /// <summary>Another window was activated while the board held the keyboard it took: the app may tuck it, as on a click elsewhere.</summary>
-    public void Deactivated()
-    {
-        if (_took)
-        {
-            _board.Actions.KeyboardLost();
-        }
-    }
+    /// <summary>Another window was activated, so the board lost the keyboard it took (only then is its window active): the app may tuck it, as on a click elsewhere.</summary>
+    public void Deactivated() => _board.Actions.KeyboardLost();
 
     void Act(KeyboardCommand command, PrintItem? item)
     {

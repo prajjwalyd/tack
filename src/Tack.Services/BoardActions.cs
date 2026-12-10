@@ -1,3 +1,4 @@
+using Tack.Core.Diagnostics;
 using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Services.Pinboard;
@@ -90,7 +91,19 @@ public sealed class BoardActions(
         return reveal.Focus.Take();
     }
 
-    public void KeyboardLost() => reveal.KeyboardLost();
+    /// <summary>A board the pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>), as on a click elsewhere.</summary>
+    public void KeyboardLost()
+    {
+        lock (state.Gate)
+        {
+            if (!state.View.LosingKeyboardTucks)
+            {
+                return;
+            }
+        }
+        DevTrace.Write("tuck: the board lost the keyboard");
+        reveal.Tuck();
+    }
 
     public void ReleaseFocus() => reveal.Focus.GiveBack();
 
