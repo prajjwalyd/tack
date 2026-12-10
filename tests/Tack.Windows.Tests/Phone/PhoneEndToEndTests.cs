@@ -17,7 +17,7 @@ public sealed class PhoneEndToEndTests : IDisposable
 {
     const string HostName = "my-pc.netbird.test:7717";
     const string Board = "GET /api/board HTTP/1.1\r\nHost: " + HostName + "\r\nX-Tack: 1\r\n\r\n";
-    const string Events = "GET /api/events HTTP/1.1\r\nHost: " + HostName + "\r\n\r\n";
+    const string Events = "GET /api/events HTTP/1.1\r\nHost: " + HostName + "\r\nAccept: text/event-stream\r\n\r\n";
     const string Change = "data: change\n\n";
 
     static readonly IPAddress Me = IPAddress.Parse("127.77.17.1");

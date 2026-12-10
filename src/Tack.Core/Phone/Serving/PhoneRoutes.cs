@@ -96,7 +96,9 @@ public sealed class PhoneRoutes
                         head.Header("If-None-Match"))
                     : Refusal(verdict, from);
             case "/api/events":
-                return await EventsAsync(from.Peer).ConfigureAwait(false);
+                return FromThisPagesStream(head)
+                    ? await EventsAsync(from.Peer).ConfigureAwait(false)
+                    : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(ThumbPrefix, StringComparison.Ordinal))
         {
@@ -157,6 +159,21 @@ public sealed class PhoneRoutes
         }
         return _host.Allows(peer.Key) ? Verdict.Allowed.Instance : Verdict.Refused.Instance;
     }
+
+    /// <summary>
+    /// Whether a request for the stream of changes can be this page's own
+    /// EventSource, so another site open on the phone cannot hold one (and
+    /// push the page's own out) with a request that carries no Origin: it asks
+    /// for text/event-stream, as EventSource always does and an image, a frame
+    /// or a script never does, and any Fetch Metadata says a same-origin cors
+    /// request. Browsers send Fetch Metadata only over HTTPS or to loopback,
+    /// so on NetBird the type is what tells; a no-cors fetch() that names the
+    /// type anyway can still open one, but never read it.
+    /// </summary>
+    static bool FromThisPagesStream(RequestHead head) =>
+        head.Header("Accept") is { } accept && accept.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase)
+        && head.Header("Sec-Fetch-Mode") is null or "cors"
+        && head.Header("Sec-Fetch-Site") is null or "same-origin";
 
     /// <summary>
     /// A stream of changes for <paramref name="peer"/>, if it is still at its

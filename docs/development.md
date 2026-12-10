@@ -132,7 +132,12 @@ run with `TACK_HOME` reads NetBird's status from the file
 `TACK_DEBUG_NETBIRD` names (as `netbird status --json` writes it) instead of
 asking NetBird. Give this PC and its peers loopback addresses there (this PC
 at `127.77.17.1`, a phone at `127.77.17.2`) and the board is served on
-loopback only; `curl --interface 127.77.17.2 http://127.77.17.1:7717/api/events`
+loopback only, and
+
+```sh
+curl -N --interface 127.77.17.2 -H "Accept: text/event-stream" http://127.77.17.1:7717/api/events
+```
+
 is then that phone listening for changes. Allow it in the home's board.json
 (`phone.devices`), or answer it in Settings. Release builds have no such
 switch.

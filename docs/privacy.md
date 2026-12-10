@@ -109,8 +109,11 @@ Who gets in, layer by layer:
    Without it, a request is served only to a device you already allowed and
    never asks. The one exception is the page's stream of changes, which a
    browser opens without extra headers: it never asks either, and goes only
-   to a device you allowed or one waiting for your answer. The page itself
-   loads nothing but its own files.
+   to a device you allowed or one waiting for your answer. It must also ask
+   for an event stream, as the page does, and where the browser says where a
+   request comes from (Fetch Metadata), come from the page itself, so
+   another site's image or frame cannot open one. The page itself loads
+   nothing but its own files.
 6. **What a device can send is limited:** JPEG, PNG or text only, 20 MB at
    most, 30 pins a minute per device, two at once. The server is strict
    about the rest as well: a request's head is at most 16 KB, a body is read
