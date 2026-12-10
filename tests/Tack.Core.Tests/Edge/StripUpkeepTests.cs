@@ -53,18 +53,15 @@ public class StripUpkeepTests
     }
 
     [Theory]
-    [InlineData(EdgeNotice.ForegroundChanged, false, true)]
-    [InlineData(EdgeNotice.ForegroundChanged, true, false)]
-    [InlineData(EdgeNotice.FullScreenChanged, false, true)]
-    [InlineData(EdgeNotice.FullScreenChanged, true, false)]
-    [InlineData(EdgeNotice.DisplaysChanged, false, false)]
-    [InlineData(EdgeNotice.StripMoved, false, false)]
-    [InlineData(EdgeNotice.SessionBack, false, false)]
-    [InlineData(EdgeNotice.Resumed, false, false)]
-    [InlineData(EdgeNotice.DisplayOn, false, false)]
-    public void Only_a_window_come_to_the_front_or_a_full_screen_app_gone_raises_the_strips_and_never_over_a_full_screen_app(
-        EdgeNotice notice, bool fullScreen, bool raises)
+    [InlineData(EdgeNotice.ForegroundChanged, true)]
+    [InlineData(EdgeNotice.FullScreenChanged, true)]
+    [InlineData(EdgeNotice.DisplaysChanged, false)]
+    [InlineData(EdgeNotice.StripMoved, false)]
+    [InlineData(EdgeNotice.SessionBack, false)]
+    [InlineData(EdgeNotice.Resumed, false)]
+    [InlineData(EdgeNotice.DisplayOn, false)]
+    public void Only_a_window_come_to_the_front_or_a_full_screen_app_come_or_gone_raises_the_strips(EdgeNotice notice, bool raises)
     {
-        Assert.Equal(raises, StripUpkeep.Raises(notice, fullScreen));
+        Assert.Equal(raises, StripUpkeep.Raises(notice));
     }
 }

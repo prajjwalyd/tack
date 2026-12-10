@@ -72,7 +72,7 @@ public sealed unsafe class StripUpkeepTests
                 return Above(cover, OwnWindows.Of(StripThread.ClassName)[0]);
             }));
             PInvoke.PostMessage(OwnWindows.Of(StripWatch.ClassName)[0], PInvoke.WM_APP, (nuint)EdgeNotice.ForegroundChanged, 0);
-            if (!Monitors.FullScreenAppInFront())
+            if (Monitors.FullScreenMonitor() is null)
             {
                 Assert.True(OwnWindows.Until(() => Above(OwnWindows.Of(StripThread.ClassName)[0], cover)));
             }
@@ -82,6 +82,41 @@ public sealed unsafe class StripUpkeepTests
             PInvoke.DestroyWindow(cover);
         }
     }
+
+    // Explicit: a window of its own covers the last monitor for about a second
+    // and takes the foreground, so it runs only when asked for
+    // (dotnet test -- --explicit on), with nobody at the machine.
+    [Fact(Explicit = true)]
+    public void No_strip_is_left_over_a_full_screen_app_on_its_monitor_and_it_comes_back_after()
+    {
+        using var strips = Started(enabled: true);
+        var monitor = Monitors.All()[^1];
+        var zone = EdgeZone.Of(monitor, EdgeZone.Thickness);
+        HWND full;
+        fixed (char* name = "STATIC")
+        {
+            full = PInvoke.CreateWindowEx(0, name, null, WINDOW_STYLE.WS_POPUP | WINDOW_STYLE.WS_VISIBLE,
+                monitor.X, monitor.Y, monitor.W, monitor.H, HWND.Null, HMENU.Null, HINSTANCE.Null, null);
+        }
+        try
+        {
+            PInvoke.SetForegroundWindow(full);
+            // The hook skips this process's own windows, as it skips Tack's: told as the hook would tell it.
+            Told(EdgeNotice.ForegroundChanged);
+            Assert.True(OwnWindows.Until(() => !OwnWindows.Of(StripThread.ClassName).Any(s => At(s, zone))));
+        }
+        finally
+        {
+            PInvoke.DestroyWindow(full);
+        }
+        Told(EdgeNotice.ForegroundChanged);
+        Assert.True(OwnWindows.Until(() => OwnWindows.Of(StripThread.ClassName).Any(s => At(s, zone))));
+    }
+
+    static void Told(EdgeNotice notice) => PInvoke.PostMessage(OwnWindows.Of(StripWatch.ClassName)[0], PInvoke.WM_APP, (nuint)notice, 0);
+
+    static bool At(HWND strip, Core.Geometry.Rect zone) =>
+        OwnWindows.Rect(strip) is var r && r.left == zone.X && r.top == zone.Y && r.right == zone.X + zone.W;
 
     static EdgeStrips Started(bool enabled = false)
     {

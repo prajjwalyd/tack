@@ -1,11 +1,13 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Tack.Core.Edge;
 using Tack.Core.Geometry;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.HiDpi;
 using Windows.Win32.UI.Shell;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Tack.Windows.Display;
 
@@ -52,6 +54,31 @@ public static unsafe class Monitors
         return state is QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY
             or QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN
             or QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE;
+    }
+
+    /// <summary>
+    /// The monitor (whole) on which the window in front is a full-screen app
+    /// (<see cref="FullScreenWindow"/>), on any monitor, or null. Unlike
+    /// <see cref="FullScreenAppInFront"/>, which the shell answers for the
+    /// main monitor only.
+    /// </summary>
+    public static Rect? FullScreenMonitor()
+    {
+        var window = PInvoke.GetForegroundWindow();
+        RECT rect;
+        if (window.IsNull || !PInvoke.GetWindowRect(window, &rect))
+        {
+            return null;
+        }
+        var monitor = ToRect(Info(PInvoke.MonitorFromWindow(window, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST)).rcMonitor);
+        var titled = (PInvoke.GetWindowLongPtr(window, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (nint)WINDOW_STYLE.WS_CAPTION) == (nint)WINDOW_STYLE.WS_CAPTION;
+        Span<char> name = stackalloc char[64];
+        int length;
+        fixed (char* buffer = name)
+        {
+            length = PInvoke.GetClassName(window, buffer, name.Length);
+        }
+        return FullScreenWindow.Is(ToRect(rect), monitor, titled, name[..length].ToString()) ? monitor : null;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]

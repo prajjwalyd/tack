@@ -16,8 +16,8 @@ namespace Tack.Windows.Edge;
 /// says (<see cref="StripWatch"/>): made again when the displays change, when
 /// Windows moves or hides one, and after an unlock, a wake or the display
 /// coming back on, should they no longer be as made; put back on top when
-/// another window comes to the front or a full-screen app closes, unless one
-/// is full screen.
+/// another window comes to the front or a full-screen app opens or closes.
+/// None is made on a monitor where a full-screen app is in front.
 /// </para>
 /// </summary>
 internal sealed class EdgeStrips : IDisposable

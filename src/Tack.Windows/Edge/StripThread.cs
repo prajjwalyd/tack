@@ -99,10 +99,10 @@ internal sealed unsafe class StripThread
 
     /// <summary>
     /// Windows said something that may have left the strips lost: they are
-    /// looked at, made again if they no longer match the monitors or a window
-    /// is no longer as it was made, and put back on top when another window
-    /// came to the front or a full-screen app opened or closed. The poller
-    /// hears of those two as well.
+    /// looked at, made again if they no longer match the monitors (less one
+    /// where a full-screen app is in front) or a window is no longer as it was
+    /// made, and put back on top when another window came to the front or a
+    /// full-screen app opened or closed. The poller hears of those two as well.
     /// </summary>
     public void Heard(EdgeNotice notice)
     {
@@ -117,16 +117,14 @@ internal sealed unsafe class StripThread
             _failed.Clear();
         }
         Relayout();
-        if (notice is not (EdgeNotice.ForegroundChanged or EdgeNotice.FullScreenChanged))
+        if (!StripUpkeep.Raises(notice))
         {
             return;
         }
-        if (StripUpkeep.Raises(notice, Monitors.FullScreenAppInFront()))
+        // None is left on a monitor where a full-screen app is in front.
+        foreach (var strip in _strips)
         {
-            foreach (var strip in _strips)
-            {
-                strip.Raise();
-            }
+            strip.Raise();
         }
         Emit(notice == EdgeNotice.ForegroundChanged ? EdgeEvent.Foreground : EdgeEvent.FullScreen);
     }
@@ -194,8 +192,10 @@ internal sealed unsafe class StripThread
     /// </summary>
     void Relayout()
     {
+        // None on a monitor where a full-screen app is in front: a strip there would sit over it.
+        var fullScreen = _enabled ? Monitors.FullScreenMonitor() : null;
         var zones = _enabled
-            ? Monitors.All().Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
+            ? Monitors.All().Where(m => m != fullScreen).Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
             : [];
         if (!StripUpkeep.Lost(zones, [.. _strips.Select(s => s.Seen())], _failed))
         {
