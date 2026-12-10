@@ -5,7 +5,8 @@ namespace Tack.Core.Phone.Serving;
 
 /// <summary>
 /// The phone pages listening to one server (GET /api/events): each holds a
-/// stream, and every change wakes them all. At most <see cref="PerDevice"/>
+/// stream, woken by a change to the board's prints or to its own device's
+/// standing (<see cref="PageStream"/> says what each device hears). At most <see cref="PerDevice"/>
 /// are open for a device and <see cref="Most"/> in all; a new one past either
 /// ends the oldest, so a page that comes back (its old connection perhaps
 /// dead without a word) always gets in, and a device holding its two ends
@@ -32,12 +33,12 @@ public sealed class PageStreams : IDisposable
 
     /// <summary>
     /// A stream for the device with WireGuard key <paramref name="key"/>,
-    /// which asks <paramref name="mayListen"/> before each event. One that
+    /// which asks <paramref name="listening"/> before each event. One that
     /// opens after the server stopped has already ended.
     /// </summary>
-    public IEventStream Open(string key, Func<Task<bool>> mayListen)
+    public IEventStream Open(string key, Func<Task<Listening>> listening)
     {
-        var stream = new PageStream(this, key, mayListen);
+        var stream = new PageStream(this, key, listening);
         lock (_lock)
         {
             if (_disposed)
@@ -59,14 +60,29 @@ public sealed class PageStreams : IDisposable
         return stream;
     }
 
-    /// <summary>The board, or a device's standing, changed: every page looks again.</summary>
-    public void Changed()
+    /// <summary>The board's prints changed: the allowed devices' pages look again.</summary>
+    public void PrintsChanged()
     {
         lock (_lock)
         {
             foreach (var stream in _open)
             {
-                stream.Wake();
+                stream.PrintsChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The device with <paramref name="key"/> was answered, allowed or
+    /// removed: its own pages look again, or their streams end.
+    /// </summary>
+    public void StandingChanged(string key)
+    {
+        lock (_lock)
+        {
+            foreach (var stream in _open.Where(s => s.Key == key))
+            {
+                stream.StandingChanged();
             }
         }
     }

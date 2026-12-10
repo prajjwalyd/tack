@@ -17,8 +17,8 @@ namespace Tack.Services.Phone;
 /// <remarks>
 /// NetBird is looked at when Tack starts with the switch on, when the switch
 /// flips, and, while it is on, when the network changes; nothing polls. The
-/// pages listening hear when the board's prints change, a device is answered
-/// or the allowed devices change. The routes ask the gate from the server's
+/// pages of allowed devices hear when the board's prints change, and a
+/// device's own pages when it is answered, allowed or removed. The routes ask the gate from the server's
 /// connections, on the thread pool. <see cref="Changed"/> and
 /// <see cref="DeviceAsks"/> are raised on the UI thread.
 /// </remarks>
@@ -116,7 +116,7 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         if (name is not null)
         {
             // The device's page waits on its stream for this answer.
-            _serving.TellPages();
+            _serving.TellDevice(key);
         }
         RaiseChanged();
         return name is not null;
@@ -177,8 +177,8 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
 
     /// <summary>
     /// The switch flipped, from Settings or the tray: serve or stop to match.
-    /// A device allowed or removed: its pages look again, and a removed one's
-    /// stream ends.
+    /// A device allowed or removed: its own pages look again, and a removed
+    /// one's streams end.
     /// </summary>
     void OnSettingsChanged()
     {
@@ -190,8 +190,13 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         }
         if (!phone.Devices.SequenceEqual(_devices))
         {
+            var keys = _devices.Select(d => d.Key).ToHashSet();
+            keys.SymmetricExceptWith(phone.Devices.Select(d => d.Key));
             _devices = phone.Devices;
-            _serving.TellPages();
+            foreach (var key in keys)
+            {
+                _serving.TellDevice(key);
+            }
         }
     }
 
@@ -210,7 +215,7 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         _ui.Post(() =>
         {
             _telling = false;
-            _serving.TellPages();
+            _serving.TellPrints();
         });
     }
 

@@ -6,7 +6,7 @@ namespace Tack.Core.Tests.Phone.Serving;
 
 public sealed class PageStreamsTests
 {
-    static readonly Func<Task<bool>> Listens = () => Task.FromResult(true);
+    static readonly Func<Task<Listening>> Listens = () => Task.FromResult(Listening.Allowed);
 
     static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -21,7 +21,7 @@ public sealed class PageStreamsTests
         using var pixel = streams.Open("pixel", Listens);
         using var laptop = streams.Open("laptop", Listens);
 
-        streams.Changed();
+        streams.PrintsChanged();
 
         Assert.Equal(ChangeEvent.Bytes, await pixel.NextAsync(Cancel));
         Assert.Equal(ChangeEvent.Bytes, await laptop.NextAsync(Cancel));
@@ -33,9 +33,9 @@ public sealed class PageStreamsTests
         using var streams = new PageStreams();
         using var page = streams.Open("pixel", Listens);
 
-        streams.Changed();
-        streams.Changed();
-        streams.Changed();
+        streams.PrintsChanged();
+        streams.PrintsChanged();
+        streams.PrintsChanged();
 
         Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
         Assert.False(await SendsAsync(page));
@@ -53,14 +53,70 @@ public sealed class PageStreamsTests
     [Fact]
     public async Task A_device_that_may_no_longer_listen_is_ended_not_told()
     {
-        var listens = true;
+        var listening = Listening.Allowed;
         using var streams = new PageStreams();
-        using var page = streams.Open("pixel", () => Task.FromResult(listens));
+        using var page = streams.Open("pixel", () => Task.FromResult(listening));
 
-        listens = false;
-        streams.Changed();
+        listening = Listening.No;
+        streams.PrintsChanged();
 
         Assert.Null(await page.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task An_allowed_device_hears_the_prints_and_its_own_standing()
+    {
+        using var streams = new PageStreams();
+        using var page = streams.Open("pixel", Listens);
+
+        streams.PrintsChanged();
+        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+
+        streams.StandingChanged("pixel");
+        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task A_waiting_device_hears_nothing_of_the_prints_only_its_answer()
+    {
+        var listening = Listening.Waiting;
+        using var streams = new PageStreams();
+        using var page = streams.Open("pixel", () => Task.FromResult(listening));
+
+        streams.PrintsChanged();
+        Assert.False(await SendsAsync(page));
+
+        listening = Listening.Allowed;
+        streams.StandingChanged("pixel");
+        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+
+        // Allowed now: it hears the prints too.
+        streams.PrintsChanged();
+        Assert.Equal(ChangeEvent.Bytes, await page.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task A_waiting_device_turned_down_is_ended()
+    {
+        var listening = Listening.Waiting;
+        using var streams = new PageStreams();
+        using var page = streams.Open("pixel", () => Task.FromResult(listening));
+
+        listening = Listening.No;
+        streams.StandingChanged("pixel");
+
+        Assert.Null(await page.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task Another_device_s_standing_is_not_told()
+    {
+        using var streams = new PageStreams();
+        using var page = streams.Open("pixel", Listens);
+
+        streams.StandingChanged("laptop");
+
+        Assert.False(await SendsAsync(page));
     }
 
     [Fact]
@@ -72,7 +128,7 @@ public sealed class PageStreamsTests
         using var second = streams.Open("pixel", Listens);
         using var third = streams.Open("pixel", Listens);
 
-        streams.Changed();
+        streams.PrintsChanged();
 
         Assert.Null(await first.NextAsync(Cancel));
         Assert.Equal(ChangeEvent.Bytes, await other.NextAsync(Cancel));
@@ -86,7 +142,7 @@ public sealed class PageStreamsTests
         using var streams = new PageStreams();
         var pages = Enumerable.Range(0, PageStreams.Most + 1).Select(n => streams.Open($"device-{n}", Listens)).ToList();
 
-        streams.Changed();
+        streams.PrintsChanged();
 
         Assert.Null(await pages[0].NextAsync(Cancel));
         foreach (var page in pages.Skip(1))
@@ -104,7 +160,7 @@ public sealed class PageStreamsTests
         streams.Open("pixel", Listens).Dispose();
         using var next = streams.Open("pixel", Listens);
 
-        streams.Changed();
+        streams.PrintsChanged();
 
         Assert.Equal(ChangeEvent.Bytes, await first.NextAsync(Cancel));
     }
@@ -114,7 +170,7 @@ public sealed class PageStreamsTests
     {
         var streams = new PageStreams();
         using var page = streams.Open("pixel", Listens);
-        streams.Changed();
+        streams.PrintsChanged();
 
         streams.Dispose();
         using var late = streams.Open("laptop", Listens);

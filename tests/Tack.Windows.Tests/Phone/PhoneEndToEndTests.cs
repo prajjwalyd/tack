@@ -108,10 +108,10 @@ public sealed class PhoneEndToEndTests : IDisposable
         Assert.StartsWith("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n", head);
 
         _host.Answer("phone-key", allow: true);
-        _streams.Changed();
+        _streams.StandingChanged("phone-key");
         Assert.Equal(Change, await PhoneClient.ReadUntilAsync(stream, Change));
 
-        _streams.Changed();
+        _streams.PrintsChanged();
         Assert.Equal(Change, await PhoneClient.ReadUntilAsync(stream, Change));
     }
 

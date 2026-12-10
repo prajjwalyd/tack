@@ -121,8 +121,9 @@ Who gets in, layer by layer:
 The page does not ask for the board every few seconds. While it is on
 screen it holds one connection open (`/api/events`), and Tack writes the
 word "change" down it when the board changes, or when you answer or remove
-a device. The word carries nothing of the board: the page then asks for the
-board as before, with every check above. A device may hold two of these at
+that device. A device still waiting for your answer hears only the answer,
+never when the board changes. The word carries nothing of the board: the
+page then asks for the board as before, with every check above. A device may hold two of these at
 once and all devices together eight; a newer one ends the oldest. The page
 closes its connection when it goes out of view, and Tack closes them all
 when the switch goes off or Tack quits. Tack sends nothing else on it, and

@@ -96,8 +96,8 @@ public sealed class PhoneRoutes
                         head.Header("If-None-Match"))
                     : Refusal(verdict, from);
             case "/api/events":
-                return await MayListenAsync(from.Peer).ConfigureAwait(false)
-                    ? PhoneResponse.Stream(_streams.Open(from.Peer.Key, () => MayListenAsync(from.Peer)))
+                return await ListeningAsync(from.Peer).ConfigureAwait(false) is not Listening.No
+                    ? PhoneResponse.Stream(_streams.Open(from.Peer.Key, () => ListeningAsync(from.Peer)))
                     : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(ThumbPrefix, StringComparison.Ordinal))
@@ -165,8 +165,16 @@ public sealed class PhoneRoutes
     /// as it opens and before each event: still at its address, and allowed
     /// or waiting for an answer. Never asks.
     /// </summary>
-    async Task<bool> MayListenAsync(Peer peer) =>
-        await StillThereAsync(peer).ConfigureAwait(false) && (_host.Allows(peer.Key) || _host.Waits(peer.Key));
+    async Task<Listening> ListeningAsync(Peer peer)
+    {
+        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        {
+            return Listening.No;
+        }
+        return _host.Allows(peer.Key) ? Listening.Allowed
+            : _host.Waits(peer.Key) ? Listening.Waiting
+            : Listening.No;
+    }
 
     /// <summary>Whether a fresh look at NetBird's peers still puts <paramref name="peer"/> at its address.</summary>
     async Task<bool> StillThereAsync(Peer peer) =>

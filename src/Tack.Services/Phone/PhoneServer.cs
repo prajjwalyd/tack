@@ -50,8 +50,11 @@ sealed class PhoneServer : IDisposable
     /// <summary>A fresh look at NetBird, for the peers the routes ask about.</summary>
     public void Update(NetBirdStatus status) => _peers.Update(status);
 
-    /// <summary>The board, or a device's standing, changed: the pages listening look again.</summary>
-    public void TellPages() => _streams.Changed();
+    /// <summary>The board's prints changed: the allowed devices' pages look again.</summary>
+    public void TellPrints() => _streams.PrintsChanged();
+
+    /// <summary>The device with <paramref name="key"/> was answered, allowed or removed: its pages look again.</summary>
+    public void TellDevice(string key) => _streams.StandingChanged(key);
 
     public void Dispose()
     {

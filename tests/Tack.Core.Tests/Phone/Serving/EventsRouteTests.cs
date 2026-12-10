@@ -17,7 +17,7 @@ public sealed class EventsRouteTests
 
         var response = await bench.Get("/api/events");
         using var events = response.Events!;
-        bench.Streams.Changed();
+        bench.Streams.PrintsChanged();
 
         Assert.Equal((200, "text/event-stream"), (response.Status, response.ContentType));
         Assert.Equal(ChangeEvent.Bytes, await events.NextAsync(Cancel));
@@ -73,24 +73,32 @@ public sealed class EventsRouteTests
         using var events = (await bench.Get("/api/events")).Events!;
 
         bench.Host.Allowed.Remove(PixelKey);
-        bench.Streams.Changed();
+        bench.Streams.StandingChanged(PixelKey);
 
         Assert.Null(await events.NextAsync(Cancel));
     }
 
     [Fact]
-    public async Task A_device_allowed_while_waiting_hears_it_and_listens_on()
+    public async Task A_waiting_device_hears_only_its_answer_then_every_change()
     {
         var bench = new PhoneBench();
         bench.Host.Waiting.Add(PixelKey);
         using var events = (await bench.Get("/api/events")).Events!;
 
+        // The board's prints are none of its business yet.
+        bench.Streams.PrintsChanged();
+        using (var moment = CancellationTokenSource.CreateLinkedTokenSource(Cancel))
+        {
+            moment.CancelAfter(TimeSpan.FromMilliseconds(200));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => events.NextAsync(moment.Token));
+        }
+
         bench.Host.Waiting.Remove(PixelKey);
         bench.Host.Allowed.Add(PixelKey);
-        bench.Streams.Changed();
+        bench.Streams.StandingChanged(PixelKey);
         Assert.Equal(ChangeEvent.Bytes, await events.NextAsync(Cancel));
 
-        bench.Streams.Changed();
+        bench.Streams.PrintsChanged();
         Assert.Equal(ChangeEvent.Bytes, await events.NextAsync(Cancel));
     }
 
@@ -109,7 +117,7 @@ public sealed class EventsRouteTests
         using var events = response.Events!;
 
         time.Advance(PeerBook.FreshFor);
-        streams.Changed();
+        streams.PrintsChanged();
 
         // The address is another device's now: it is told nothing.
         Assert.Null(await events.NextAsync(Cancel));
