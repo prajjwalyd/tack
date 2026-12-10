@@ -71,14 +71,15 @@ public static unsafe class Monitors
             return null;
         }
         var monitor = ToRect(Info(PInvoke.MonitorFromWindow(window, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST)).rcMonitor);
-        var titled = (PInvoke.GetWindowLongPtr(window, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (nint)WINDOW_STYLE.WS_CAPTION) == (nint)WINDOW_STYLE.WS_CAPTION;
+        var windowed = PInvoke.IsZoomed(window)
+            || (PInvoke.GetWindowLongPtr(window, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (nint)WINDOW_STYLE.WS_CAPTION) == (nint)WINDOW_STYLE.WS_CAPTION;
         Span<char> name = stackalloc char[64];
         int length;
         fixed (char* buffer = name)
         {
             length = PInvoke.GetClassName(window, buffer, name.Length);
         }
-        return FullScreenWindow.Is(ToRect(rect), monitor, titled, name[..length].ToString()) ? monitor : null;
+        return FullScreenWindow.Is(ToRect(rect), monitor, windowed, name[..length].ToString()) ? monitor : null;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]

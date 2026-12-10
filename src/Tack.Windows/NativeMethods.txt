@@ -210,3 +210,4 @@ ABM_NEW
 ABM_REMOVE
 ABN_FULLSCREENAPP
 MonitorFromWindow
+IsZoomed
