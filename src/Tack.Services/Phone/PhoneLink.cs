@@ -36,6 +36,9 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
     /// <summary>The allowed devices as last heard, to tell the pages when they change. UI thread only.</summary>
     IReadOnlyList<Device> _devices = [];
 
+    /// <summary>The pages are about to be told the prints changed. UI thread only.</summary>
+    bool _telling;
+
     /// <summary>The QR code for an address, made once per address. UI thread only.</summary>
     (string Address, QrMatrix? Qr)? _qr;
 
@@ -61,11 +64,11 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         _serving.Start(host);
         (_on, _devices) = (_settings.Current.Phone.On, _settings.Current.Phone.Devices);
         _settings.Changed += OnSettingsChanged;
-        feed.PrintAdded += (_, _, _) => _serving.TellPages();
-        feed.PrintRemoved += (_, _) => _serving.TellPages();
-        feed.PrintUpdated += _ => _serving.TellPages();
-        feed.OrderChanged += _ => _serving.TellPages();
-        feed.Cleared += (_, _, _) => _serving.TellPages();
+        feed.PrintAdded += (_, _, _) => OnPrintsChanged();
+        feed.PrintRemoved += (_, _) => OnPrintsChanged();
+        feed.PrintUpdated += _ => OnPrintsChanged();
+        feed.OrderChanged += _ => OnPrintsChanged();
+        feed.Cleared += (_, _, _) => OnPrintsChanged();
         if (_on)
         {
             _serving.Nudge();
@@ -190,6 +193,25 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
             _devices = phone.Devices;
             _serving.TellPages();
         }
+    }
+
+    /// <summary>
+    /// The board's prints changed. A change comes as a few of the feed's
+    /// events (a pin is its print, then the new order), queued on the UI
+    /// thread one after another, so the pages are told once, after them.
+    /// </summary>
+    void OnPrintsChanged()
+    {
+        if (_telling)
+        {
+            return;
+        }
+        _telling = true;
+        _ui.Post(() =>
+        {
+            _telling = false;
+            _serving.TellPages();
+        });
     }
 
     QrMatrix? QrFor(string address)
