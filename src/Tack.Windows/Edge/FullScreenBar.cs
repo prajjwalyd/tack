@@ -21,6 +21,9 @@ internal sealed class FullScreenBar(HWND window)
     /// <summary>What the shell sends the window, the notification in wParam.</summary>
     public const uint CallbackMessage = PInvoke.WM_APP + 1;
 
+    /// <summary>What Explorer broadcasts to top-level windows when it starts again, its appbars forgotten.</summary>
+    public static readonly uint TaskbarCreated = PInvoke.RegisterWindowMessage("TaskbarCreated");
+
     bool _on;
 
     /// <summary>Registered with the shell, or removed (<c>ABM_REMOVE</c>).</summary>
@@ -45,6 +48,16 @@ internal sealed class FullScreenBar(HWND window)
             {
                 DevTrace.Write("edge watch: the shell took no appbar; full screen is heard of only as windows come to the front");
             }
+        }
+    }
+
+    /// <summary>Explorer started again (<see cref="TaskbarCreated"/>): an appbar that was on is registered anew.</summary>
+    public void Renew()
+    {
+        if (_on)
+        {
+            On = false;
+            On = true;
         }
     }
 

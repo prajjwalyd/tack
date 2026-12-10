@@ -19,8 +19,8 @@ namespace Tack.Windows.Edge;
 /// hidden top-level window of its own hears the broadcasts and notifications,
 /// so they are heard even while there is no strip at all; an out-of-context
 /// hook hears the foreground, and an appbar that asks for no room
-/// (<see cref="FullScreenBar"/>) the shell's word on full screen while edge
-/// reveal is on. Nothing here polls or waits on a timer.
+/// (<see cref="FullScreenBar"/>, registered again when Explorer restarts) the
+/// shell's word on full screen while edge reveal is on. Nothing here polls or waits on a timer.
 /// </summary>
 internal sealed unsafe class StripWatch : IDisposable
 {
@@ -124,7 +124,15 @@ internal sealed unsafe class StripWatch : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     static LRESULT WndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
     {
-        if (t_current is { } watch && hwnd == watch._window && Notice(message, wParam, lParam) is { } notice)
+        if (t_current is not { } watch || hwnd != watch._window)
+        {
+            return PInvoke.DefWindowProc(hwnd, message, wParam, lParam);
+        }
+        if (message == FullScreenBar.TaskbarCreated)
+        {
+            watch._bar.Renew();
+        }
+        else if (Notice(message, wParam, lParam) is { } notice)
         {
             Tell(notice);
         }

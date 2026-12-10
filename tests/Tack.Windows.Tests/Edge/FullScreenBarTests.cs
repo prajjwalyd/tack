@@ -36,6 +36,28 @@ public sealed unsafe class FullScreenBarTests
         }
     }
 
+    [Fact]
+    public void When_Explorer_starts_again_it_is_registered_anew_and_an_appbar_that_was_off_stays_off()
+    {
+        var window = Window(0, 0, 0, 0);
+        try
+        {
+            var bar = new FullScreenBar(window);
+            bar.Renew();
+            Assert.False(bar.On || Registered(window));
+
+            bar.On = true;
+            bar.Renew();
+            Assert.True(bar.On);
+            Assert.True(Registered(window));
+            bar.On = false;
+        }
+        finally
+        {
+            PInvoke.DestroyWindow(window);
+        }
+    }
+
     // Explicit: a window of its own covers the main monitor for about a second
     // and takes the foreground, so it runs only when asked for
     // (dotnet test -- --explicit on), with nobody at the machine.
