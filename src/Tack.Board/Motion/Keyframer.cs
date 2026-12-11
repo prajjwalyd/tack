@@ -115,8 +115,8 @@ sealed class Keyframer(Compositor compositor)
 
     /// <summary>
     /// Rests <paramref name="visual"/> at (<paramref name="x"/>, <paramref name="y"/>),
-    /// its offset with no motion on it. A motion running on its X or Y carries
-    /// on from the old place and ends at the new one.
+    /// at once on an axis no motion runs on. A motion running on X or Y plays
+    /// on about the old place, and the layer goes to the new one when it ends.
     /// </summary>
     public void Place(Visual visual, double x, double y)
     {
