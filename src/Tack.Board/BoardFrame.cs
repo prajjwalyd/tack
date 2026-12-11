@@ -42,9 +42,8 @@ sealed class BoardFrame : IDisposable
     DropCue? _cue;
     int _unkept;
     Rect? _tip;
-    bool _undoable;
     bool _whole;
-    double _undoWidth;
+    double? _undoWidth;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
@@ -114,18 +113,17 @@ sealed class BoardFrame : IDisposable
         : default;
 
     /// <summary>
-    /// The notice offers Undo: the board takes the pointer down past the pill,
-    /// so the pointer can go there without the board tucking, as the XAML
-    /// board's rect grew for it.
+    /// The notice offers Undo for a clear of a board this wide (null: no
+    /// Undo): the board takes the pointer down past the pill, and as wide as
+    /// it was before the clear, so the pointer can go there without the board
+    /// tucking while the row closes up, as the XAML board's rect grew for it.
     /// </summary>
-    public bool Undoable
+    public double? UndoWidth
     {
-        get => _undoable;
+        get => _undoWidth;
         set
         {
-            _undoable = value;
-            // As wide as the board was when Undo was offered: the row closing up must not leave the pointer outside.
-            _undoWidth = value ? Width : 0;
+            _undoWidth = value;
             Input.SetRegion(PointerRect, _tip);
         }
     }
@@ -160,7 +158,7 @@ sealed class BoardFrame : IDisposable
     public double StageX => Math.Round((Place.LogicalWidth - Width) / 2 * Place.Scale) / Place.Scale;
 
     /// <summary>Where the window takes the pointer, physical px relative to it (Core's <see cref="RowLayout.BoardRect"/>).</summary>
-    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Math.Max(Width, _undoWidth), Place.Scale) is var rect && _undoable
+    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Math.Max(Width, _undoWidth ?? 0), Place.Scale) is var rect && _undoWidth is not null
         ? rect with { H = (int)Math.Ceiling((BoardMetrics.BoardHeight + Feedback.NoticeLook.Reach) * Place.Scale) }
         : rect;
 

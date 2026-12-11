@@ -32,6 +32,8 @@ sealed class Clearing(BoardContext board, NoticePill notice, Announcer announcer
         var looks = new Dictionary<string, (double Tilt, PinColor Color)>();
         _looks = looks;
         var scroll = board.Input.Sight.Scroller.Position;
+        // Taken before the prints go: under reduced motion the row closes up as each is taken off.
+        var width = board.Frame?.Width ?? 0;
         for (var n = 0; n < prints.Count; n++)
         {
             if (board.Row.Find(prints[n].Id) is { } item)
@@ -40,7 +42,7 @@ sealed class Clearing(BoardContext board, NoticePill notice, Announcer announcer
                 remove(item.Id, n * StaggerMs);
             }
         }
-        notice.Offer(prints.Count, () =>
+        notice.Offer(prints.Count, width, () =>
         {
             undo();
             // The app's prints come back through the feed first; then the row settles where it was.
