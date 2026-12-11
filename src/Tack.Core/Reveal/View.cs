@@ -95,11 +95,15 @@ public sealed class View
 
     /// <summary>
     /// The board lost the keyboard it took for a shortcut's reveal (another
-    /// window was activated): it goes up, as on a click elsewhere, while the
-    /// pointer has not visited it and nothing holds it (a drag out, the menu,
-    /// Settings).
+    /// window was activated): with no mouse button held (the keyboard, or a
+    /// program) it goes up, as on a click elsewhere, while the pointer has not
+    /// visited it and nothing holds it (a drag out, the menu, Settings).
+    /// Activated by a click (<paramref name="clicking"/>), it is the click's
+    /// to decide, as is any click that brings another window forward
+    /// (<see cref="ShownWatch"/>), which spares a press on the taskbar: the
+    /// tray icon toggles the board itself when the button comes up.
     /// </summary>
-    public bool LosingKeyboardTucks => Shown && StayOpen && Dragging == null && !MenuOpen && !SettingsHeld;
+    public bool LosingKeyboardTucks(bool clicking) => !clicking && Shown && StayOpen && Dragging == null && !MenuOpen && !SettingsHeld;
 
     /// <summary>
     /// The pointer came onto the board: visited, it leaves like any other

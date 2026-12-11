@@ -29,24 +29,35 @@ public class ViewTests
     [Fact]
     public void Losing_the_keyboard_tucks_a_board_the_shortcut_brought_down_unless_visited_or_held()
     {
-        Assert.True(Shown().LosingKeyboardTucks);
+        Assert.True(Shown().LosingKeyboardTucks(clicking: false));
 
         var visited = Shown();
         visited.Visit();
-        Assert.False(visited.LosingKeyboardTucks);
-        Assert.False(new View { Shown = true }.LosingKeyboardTucks, "not held open: the pointer rules decide");
+        Assert.False(visited.LosingKeyboardTucks(false));
+        Assert.False(new View { Shown = true }.LosingKeyboardTucks(false), "not held open: the pointer rules decide");
         var dragged = Shown();
         dragged.Dragging = "a";
-        Assert.False(dragged.LosingKeyboardTucks);
+        Assert.False(dragged.LosingKeyboardTucks(false));
         var menu = Shown();
         menu.MenuOpen = true;
-        Assert.False(menu.LosingKeyboardTucks);
+        Assert.False(menu.LosingKeyboardTucks(false));
         var settings = Shown();
         settings.SettingsHeld = true;
-        Assert.False(settings.LosingKeyboardTucks);
+        Assert.False(settings.LosingKeyboardTucks(false));
         var tucked = Shown();
         tucked.Tuck();
-        Assert.False(tucked.LosingKeyboardTucks);
+        Assert.False(tucked.LosingKeyboardTucks(false));
+    }
+
+    [Fact]
+    public void Losing_the_keyboard_to_a_click_is_left_to_the_click_which_on_the_taskbar_tucks_nothing()
+    {
+        // The tray icon's press activates the taskbar: tucked now, its click would bring the board straight back.
+        Assert.False(Shown().LosingKeyboardTucks(clicking: true));
+        var (watch, view) = (new ShownWatch(), new View { Shown = true, Reason = RevealReason.Hotkey, StayOpen = true });
+        Assert.Null(watch.TuckAt(view, TimeSpan.FromSeconds(1), (300, 900), clicked: false, TimeSpan.FromMilliseconds(250)));
+        // Elsewhere, the click tucks it, as it would any board.
+        Assert.Equal(TimeSpan.FromSeconds(1), watch.TuckAt(view, TimeSpan.FromSeconds(1), (300, 900), clicked: true, TimeSpan.FromMilliseconds(250)));
     }
 
     [Fact]

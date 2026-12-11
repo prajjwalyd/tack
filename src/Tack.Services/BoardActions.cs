@@ -2,6 +2,7 @@ using Tack.Core.Diagnostics;
 using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Services.Pinboard;
+using Tack.Windows.Input;
 
 namespace Tack.Services;
 
@@ -91,12 +92,14 @@ public sealed class BoardActions(
         return reveal.Focus.Take();
     }
 
-    /// <summary>A board the pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>), as on a click elsewhere.</summary>
+    /// <summary>A board the pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>) unless a click took the keyboard, which the poller decides on.</summary>
     public void KeyboardLost()
     {
+        // Read now, as the window is activated: the button of a quick click is soon up again.
+        var clicking = Pointer.ButtonHeld();
         lock (state.Gate)
         {
-            if (!state.View.LosingKeyboardTucks)
+            if (!state.View.LosingKeyboardTucks(clicking))
             {
                 return;
             }

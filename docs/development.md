@@ -160,7 +160,9 @@ Chrome or Edge).
   window shows or its region changes, so a pointer that never moved over
   it is heard too; fresh from the edge its region also holds the way from
   the strip to the board, `EdgeApproach`), the window that took the
-  keyboard for the shortcut says when another is activated, an
+  keyboard for the shortcut says when another is activated (when a click
+  did it, the hook below decides, so a click on the tray icon does not tuck the
+  board only for the icon to bring it straight back), an
   out-of-context `EVENT_SYSTEM_FOREGROUND` hook says when another window
   comes to the front (a click elsewhere, or a full-screen app), and
   whether a button was held off the taskbar as it did, an
