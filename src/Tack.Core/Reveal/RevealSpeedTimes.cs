@@ -13,12 +13,6 @@ namespace Tack.Core.Reveal;
 /// </summary>
 public static class RevealSpeedTimes
 {
-    /// <summary>The board's tuck slide at Slow, ms.</summary>
-    public const int TuckMs = 190;
-
-    /// <summary>Time after the tuck slide for its last frame to be drawn before the window hides. Class C.</summary>
-    public static readonly TimeSpan TuckMargin = TimeSpan.FromMilliseconds(110);
-
     static readonly TimeSpan PeekTime = TimeSpan.FromMilliseconds(3000);
     static readonly TimeSpan PeekFloor = TimeSpan.FromMilliseconds(1200);
     static readonly TimeSpan FlightPeekTime = TimeSpan.FromMilliseconds(1750);
@@ -85,10 +79,6 @@ public static class RevealSpeedTimes
 
     /// <summary>The grace once the pointer is outside the board's zone, so a brief overshoot does not tuck it. Class B.</summary>
     public static TimeSpan LeaveDelay(this RevealSpeed speed) => speed.ScaledMin(LeaveDelayTime, LeaveDelayFloor);
-
-    /// <summary>How long after the tuck starts the window may hide: the slide plus <see cref="TuckMargin"/>.</summary>
-    public static TimeSpan TuckHideDelay(this RevealSpeed speed) =>
-        speed.Scaled(TimeSpan.FromMilliseconds(TuckMs)) + TuckMargin;
 
     /// <summary>"instant", "normal" or "slow" exactly; anything else is null.</summary>
     public static RevealSpeed? Parse(string text) => text switch

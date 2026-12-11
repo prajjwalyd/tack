@@ -84,6 +84,19 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         }
     }
 
+    /// <summary>Less motion was asked for: a flight in the air ends where it is, and one yet to take off pins on plainly instead.</summary>
+    public void Ground()
+    {
+        foreach (var flying in _flying.Values.ToArray())
+        {
+            Abort(flying.Item);
+            if (!flying.Started && !flying.Item.Leaving)
+            {
+                pinOn(flying.Item);
+            }
+        }
+    }
+
     /// <summary>Decodes the flight's picture off the UI thread, once the devices are ready; it takes off when it is.</summary>
     void Decode(Flying flying)
     {

@@ -5,7 +5,7 @@ namespace Tack.Services;
 
 /// <summary>
 /// The app's side of dragging a print's file out of the board to another app
-/// (the board runs the drag itself, with WinUI's drag source): the drag is
+/// (the board runs the drag itself, in OLE's drag loop): the drag is
 /// marked in the shared view, so the board never tucks under it, and once it
 /// is over the print is unpinned quietly if the drop moved its file away.
 /// </summary>

@@ -1,5 +1,3 @@
-using Tack.Core.Reveal;
-
 namespace Tack.Core.Pinboard;
 
 /// <summary>
@@ -42,8 +40,8 @@ public static class BoardMetrics
     /// <summary>Margin around the board's rect where the window still takes the pointer, for a hovered print's lift.</summary>
     public const double Lift = 8;
 
-    /// <summary>The tuck's fold, the same length as the app's.</summary>
-    public const double TuckMs = RevealSpeedTimes.TuckMs;
+    /// <summary>The tuck's fold; the board hides its windows once it is over.</summary>
+    public const double TuckMs = 190;
 
     /// <summary>After the fold, a margin of frames before the board lets go of everything. Class C.</summary>
     public const double TuckCleanupMarginMs = 30;

@@ -79,9 +79,9 @@ sealed class BoardParts
 
     /// <summary>
     /// Windows' "Animation effects" changed, as the XAML board followed them:
-    /// with less motion every swing, breeze and fall stops where it is, each
-    /// moved layer is put at rest and the notice simply shows; with full
-    /// motion the breeze may blow again.
+    /// with less motion every swing, breeze and fall stops where it is, a
+    /// flight lands at once, each moved layer is put at rest and the notice
+    /// simply shows; with full motion the breeze may blow again.
     /// </summary>
     public void ReducedChanged()
     {
@@ -98,6 +98,8 @@ sealed class BoardParts
         Gusts.Stop();
         Swings.Clear();
         Leaving.ForgetAll();
+        // Grounded first, so the layers a flight moved are put at rest too.
+        Flights.Ground();
         Motions.Rest();
         Notice.ReducedChanged();
     }
