@@ -52,7 +52,7 @@ public sealed unsafe class LoopQueue : IUiQueue
 
     public IUiTimer CreateTimer(TimeSpan delay, Action tick) => new LoopTimer(this, ++_lastTimer, delay, tick);
 
-    /// <summary>The loop is ending: nothing posted from here on runs.</summary>
+    /// <summary>The loop is ending: nothing posted runs from here on, nor anything still waiting.</summary>
     public void Close() => Volatile.Write(ref _closed, true);
 
     internal void Arm(LoopTimer timer, uint ms)
@@ -69,11 +69,12 @@ public sealed unsafe class LoopQueue : IUiQueue
         }
     }
 
-    /// <summary>Runs what was posted before this message; work posted meanwhile asks for another.</summary>
+    /// <summary>Runs what was posted before this message, until the loop closes; work posted meanwhile asks for another.</summary>
     void Drain()
     {
         Volatile.Write(ref _signalled, 0);
-        for (var left = _work.Count; left > 0 && _work.TryDequeue(out var work); left--)
+        // Work run here may close the loop and let go of what the rest would use.
+        for (var left = _work.Count; left > 0 && !Volatile.Read(ref _closed) && _work.TryDequeue(out var work); left--)
         {
             Run(work, "posted work");
         }
