@@ -154,8 +154,8 @@ public sealed class EdgeWatchTests
         Assert.Equal(EdgeTiming.Poll, watch.NextLook(s_t0, dwell, true, false));
         // A board just tucked under the pointer looks slowly for it to leave.
         Assert.Equal(EdgeTiming.PollSlow, watch.NextLook(s_t0, dwell, false, false));
-        // A full-screen app is asked about, not the pointer.
-        Assert.Equal(EdgeTiming.FullScreenCheck, watch.NextLook(s_t0, dwell, true, true));
+        // In front of a full-screen app nothing is looked at: another window coming to the front says when to ask again.
+        Assert.Null(watch.NextLook(s_t0, dwell, true, true));
         watch.Hear(EdgeEvent.Left, s_t0 + Ms(500));
         Assert.Null(watch.NextLook(s_t0 + Ms(500), dwell, true, false));
     }

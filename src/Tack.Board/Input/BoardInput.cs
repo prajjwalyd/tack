@@ -29,7 +29,7 @@ sealed unsafe class BoardInput : IDisposable
     public BoardInput(PrintRow row, RowScroller scroller, IBoardActions actions, IUiQueue ui)
     {
         _actions = actions;
-        Sight = new BoardSight(row, scroller);
+        Sight = new BoardSight(row, scroller) { Held = actions.Pressing };
         Pointer = new BoardPointer(Sight, actions, ui, new PrintDragOut(Sight, actions, ui));
         Taker = new ButtonPointer(Pointer, Sight);
         _drop = new BoardDrop(Sight, actions, ui);
@@ -68,6 +68,13 @@ sealed unsafe class BoardInput : IDisposable
     {
         add => _drop.Covered += value;
         remove => _drop.Covered -= value;
+    }
+
+    /// <summary>A drag from another app left the board, or was given up over it.</summary>
+    public event Action? DragLeft
+    {
+        add => _drop.Left += value;
+        remove => _drop.Left -= value;
     }
 
     /// <summary>A new frame: the pointer and drops come through its input window.</summary>

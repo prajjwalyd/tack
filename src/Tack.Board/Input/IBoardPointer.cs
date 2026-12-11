@@ -21,6 +21,12 @@ interface IBoardPointer
     /// <summary>The pointer left the board (the input window's region).</summary>
     void Left();
 
+    /// <summary>The pointer came onto the board itself (or its tip) from off it, perhaps from its way from the edge.</summary>
+    void Arrived();
+
+    /// <summary>A button went down beside the board, where the window took the pointer only on its way from the edge.</summary>
+    void PressedBeside();
+
     /// <summary>The window lost the pointer it had captured for a press.</summary>
     void CaptureLost();
 }

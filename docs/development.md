@@ -79,9 +79,11 @@ rest of the screen:
   `-Runs` (3), on synthetic homes of 0, 8 and 45 prints: memory tucked and
   never revealed, shown, and tucked 10 s after the board let go of
   everything (`TACK_DEBUG_GRACE_MS` shortens the grace for a build run
-  with `TACK_HOME`), wake-ups per thread over 60 s tucked and shown, the
-  cold and warm reveal to the first pixel (one screen pixel inside the
-  board), and Settings from start to visible. Everything is read from
+  with `TACK_HOME`), wake-ups per thread and the CPU time over 60 s
+  tucked and shown (flagged when the mouse or keyboard was used
+  meanwhile: measure that run again), the cold and warm reveal to the
+  first pixel (one screen pixel inside the board), and Settings from
+  start to visible. Everything is read from
   outside with `NtQuerySystemInformation`, so measuring never wakes Tack,
   and each build runs under `TACK_HOME` and a `TACK_DEV_INSTANCE` of its
   own, so it runs beside the installed Tack.
@@ -152,8 +154,36 @@ Chrome or Edge).
   Windows has something for it: a message, input, or an APC. Timers are
   one-shot (`IUiTimer`: a debounce, a delay, the board's grace) and never
   repeat on their own; motion runs in the compositor, not in Tack. A
-  tucked Tack wakes for nothing. The one exception today is the edge
-  poller, which follows the pointer while the board is down.
+  tucked Tack wakes for nothing, and neither does a board that is down
+  and left alone: the board's input window says when the pointer reaches
+  it and when it leaves (`WM_MOUSELEAVE`, asked for again whenever the
+  window shows or its region changes, so a pointer that never moved over
+  it is heard too; fresh from the edge its region also holds the way from
+  the strip to the board, `EdgeApproach`), the window that took the
+  keyboard for the shortcut says when another is activated (when a click
+  did it, the hook below decides, so a click on the tray icon does not
+  tuck the board only for the icon to bring it straight back), an
+  out-of-context `EVENT_SYSTEM_FOREGROUND` hook says when another window
+  comes to the front (a click elsewhere, or a full-screen app), and
+  whether a button was held off the taskbar as it did, an
+  appbar that takes no room (`ABM_NEW` only, never `ABM_SETPOS`) hears
+  the shell's `ABN_FULLSCREENAPP` while edge reveal is on, and the app
+  says when something holding the board down lets go; the edge poller
+  looks once then, and once more when the leave delay runs out. It
+  counts the pointer on the board only while a window of Tack's is under
+  it (`WindowFromPoint`), so a window over the board is off it, and a
+  press on the board (which holds the pointer) keeps the board down until
+  its button is up, whatever has the poller look meanwhile. The one
+  exception: fresh from the edge under a taskbar docked at the top, the
+  strip the pointer came from lies above the board's window, where no
+  window of Tack's can say when the pointer leaves, so while it rests
+  there the poller looks once every leave delay, and the board goes up
+  no later than a leave delay after it has gone. The
+  pointer is followed only while it rests on the top edge, for the
+  reveal's dwell. The edge strips look after themselves the same way, on
+  display, session, power, foreground and full-screen notifications
+  (`StripWatch`), with none on a monitor where a full-screen app is in
+  front.
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or

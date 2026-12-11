@@ -8,14 +8,15 @@ namespace Tack.Services;
 /// <summary>
 /// A print's native right-click menu (<see cref="PrintMenuModel"/>), at the
 /// pointer or, when the keyboard asked for it, under the print. While it is
-/// open the board never tucks.
+/// open the board never tucks; once it closes, the poller looks again.
 /// </summary>
 /// <param name="owner">
 /// Tack's hidden host window, which owns the menu. Not the board's window:
 /// that one is never activated, and a menu whose owner cannot come to the
 /// front does not close on a click elsewhere.
 /// </param>
-public sealed class PrintMenu(AppState state, PrintCommands commands, Prints prints, Unpinning unpinning, IUiQueue ui, nint owner)
+public sealed class PrintMenu(
+    AppState state, PrintCommands commands, Prints prints, Unpinning unpinning, Reveal reveal, IUiQueue ui, nint owner)
 {
     /// <summary>
     /// Opens the menu for <paramref name="id"/> at <paramref name="at"/> (physical
@@ -57,6 +58,7 @@ public sealed class PrintMenu(AppState state, PrintCommands commands, Prints pri
             {
                 state.View.MenuOpen = false;
             }
+            reveal.WakePoller();
         }
     }
 

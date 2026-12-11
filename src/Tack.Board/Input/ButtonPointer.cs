@@ -76,8 +76,14 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         board.Left();
     }
 
+    public void Arrived() => board.Arrived();
+
+    public void PressedBeside() => board.PressedBeside();
+
+    /// <summary>The press no longer holds the pointer, however it ended (released, or taken by another window).</summary>
     public void CaptureLost()
     {
+        sight.Held(false);
         _pressed = null;
         Light(null);
         board.CaptureLost();

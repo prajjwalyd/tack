@@ -62,8 +62,14 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>A measurement of a reveal ("commit kind=cold ms=12.3"), for development tools.</summary>
     public event Action<string>? Measured;
 
-    /// <summary>The pointer left the board (and its lift margin): what the XAML board's click-through said.</summary>
+    /// <summary>The pointer, or something carried from another app, left the board (and its lift margin): the app may tuck it.</summary>
     public event Action? PointerLeft;
+
+    /// <summary>The pointer came onto the board (its lift margin, the tip) from off it: the app may mark it visited.</summary>
+    public event Action? PointerArrived;
+
+    /// <summary>A press beside the board on the pointer's way from the edge (it goes no further): the app tucks it.</summary>
+    public event Action? PressedBeside;
 
     /// <summary>A short message from the board itself ("Can't pin that image"); it shows under the board too.</summary>
     public event Action<string>? Said;
@@ -193,9 +199,6 @@ public sealed class CompositionBoard : IDisposable
         _parts.Gusts.Start();
     }
 
-    /// <summary>The feed's PointerLeft: the app saw the pointer go; the hover goes too, unless a press is held.</summary>
-    internal void PointerGone() => _board.Input.Pointer.Gone();
-
     internal void ShowNotice(string text) => _parts.Notice.Notice(text);
 
     /// <summary>The feed's Cleared: the prints fall one after another and the notice offers Undo.</summary>
@@ -238,12 +241,12 @@ public sealed class CompositionBoard : IDisposable
         _parts.Tip.Moved += () =>
         {
             input.Sight.Tip = _parts.Tip.Area is null ? null : _parts.Tip;
-            if (_board.Frame is { } frame)
-            {
-                frame.Tip = _parts.Tip.Area;
-            }
+            _board.Frame?.Tip = _parts.Tip.Area;
         };
         input.Pointer.PointerLeft += () => PointerLeft?.Invoke();
+        input.Pointer.PointerArrived += () => PointerArrived?.Invoke();
+        input.Pointer.BesidePressed += () => PressedBeside?.Invoke();
+        input.DragLeft += () => PointerLeft?.Invoke();
         _parts.Gusts.Follow(input.Pointer.Hover);
         _parts.Clearing.Lay = _layout.Lay;
         input.Said += text =>

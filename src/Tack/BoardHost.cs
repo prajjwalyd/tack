@@ -11,9 +11,7 @@ namespace Tack;
 /// the board at a place is revealing it there, and it hides itself once it
 /// has folded up, so a tuck asks nothing more of it. Its keyboard window is
 /// whatever window the board has now: it makes new ones each time it is made.
-/// The board's own pointer leaving goes out through the feed, as the XAML
-/// board's click-through poller said it. Made before the board, which needs
-/// the services that need this; UI thread only.
+/// Made before the board, which needs the services that need this; UI thread only.
 /// </summary>
 sealed class BoardHost : IBoardHost, IDisposable
 {
@@ -21,11 +19,18 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     public nint KeyboardWindow => _board?.KeyboardWindow ?? 0;
 
-    /// <summary>The board, once the services it acts through are made; it hears the app through <paramref name="feed"/>.</summary>
-    public void Start(CompositionBoard board, BoardFeed feed)
+    /// <summary>
+    /// The board, once the services it acts through are made. The pointer
+    /// reaching the board marks it visited, leaving it has the edge poller look
+    /// again, and a press beside it on the pointer's way from the edge tucks
+    /// it, as a click elsewhere does.
+    /// </summary>
+    public void Start(CompositionBoard board, Reveal reveal)
     {
         _board = board;
-        board.PointerLeft += feed.RaisePointerLeft;
+        board.PointerArrived += reveal.Visited;
+        board.PointerLeft += reveal.WakePoller;
+        board.PressedBeside += reveal.Tuck;
         board.Measured += line => DevTrace.Write($"board: {line}");
     }
 
@@ -40,5 +45,5 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     public void Dispose() => _board?.Dispose();
 
-    static BoardPlace Place(Placement place) => new(place.Position, place.Size, place.MonitorTop, place.Scale);
+    static BoardPlace Place(Placement place) => new(place.Position, place.Size, place.Scale) { Approach = place.Approach };
 }

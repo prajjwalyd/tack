@@ -37,9 +37,6 @@ public sealed class BoardFeed(IUiQueue ui)
     /// <summary>The board goes up; the window hides once the fold is over.</summary>
     public event Action? Tucking;
 
-    /// <summary>The window went click-through: the pointer left the board.</summary>
-    public event Action? PointerLeft;
-
     /// <summary>A short message under the board, also read out.</summary>
     public event Action<string>? Notice;
 
@@ -67,8 +64,6 @@ public sealed class BoardFeed(IUiQueue ui)
     public void RaiseRevealed(RevealReason reason, double motionScale) => Post(() => Revealed?.Invoke(reason, motionScale));
 
     public void RaiseTucking() => Post(() => Tucking?.Invoke());
-
-    public void RaisePointerLeft() => Post(() => PointerLeft?.Invoke());
 
     public void RaiseCleared(IReadOnlyList<Print> prints, Action undo, Action dismiss) => Post(() => Cleared?.Invoke(prints, undo, dismiss));
 

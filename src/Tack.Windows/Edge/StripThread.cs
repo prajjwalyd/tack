@@ -2,20 +2,21 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using Tack.Core.Diagnostics;
+using Tack.Core.Edge;
 using Tack.Core.Geometry;
 using Tack.Windows.Display;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
-using Windows.Win32.System.Ole;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Tack.Windows.Edge;
 
 /// <summary>
-/// The edge strips' thread: its message loop, the strip windows, and what the
-/// pointer does on them (<see cref="StripPointer"/>). Everything here runs on
-/// that one thread.
+/// The edge strips' thread: its message loop, the strip windows, what the
+/// pointer does on them (<see cref="StripPointer"/>), and what Windows says
+/// that may leave them lost (<see cref="StripWatch"/>). Everything here runs
+/// on that one thread.
 /// </summary>
 internal sealed unsafe class StripThread
 {
@@ -24,23 +25,30 @@ internal sealed unsafe class StripThread
     /// <summary>From <see cref="EdgeStrips"/>: wParam 1 makes the strips, 0 takes them down.</summary>
     public static readonly uint EnableMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.Enable");
 
-    /// <summary>The monitors changed: the zones move.</summary>
-    static readonly uint s_relayoutMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.Relayout");
+    /// <summary>From <see cref="EdgeStrips"/>: wParam 1 hears full-screen apps open and close, 0 no longer.</summary>
+    public static readonly uint FullScreenMessage = PInvoke.RegisterWindowMessage("Tack.EdgeStrips.FullScreen");
 
     [ThreadStatic]
     static StripThread? t_current;
 
     readonly Action<EdgeEvent> _onEvent;
     readonly HINSTANCE _instance;
-    readonly List<(HWND Window, Rect Zone)> _strips = [];
+    readonly StripWatch _watch;
+    readonly List<StripWindow> _strips = [];
 
     /// <summary>Every strip's drop target, as the COM object OLE is given.</summary>
     readonly void* _dropTarget;
+
+    /// <summary>Zones whose strip Windows would not make: not tried again until the displays change or the strips are made afresh.</summary>
+    readonly HashSet<Rect> _failed = [];
     bool _enabled;
 
-    StripThread(Action<EdgeEvent> onEvent, HINSTANCE instance)
+    /// <summary>The strips are being made or taken down: what that does to them, or a notice heard meanwhile, is not looked at now.</summary>
+    bool _relaying;
+
+    StripThread(Action<EdgeEvent> onEvent, HINSTANCE instance, StripWatch watch)
     {
-        (_onEvent, _instance) = (onEvent, instance);
+        (_onEvent, _instance, _watch) = (onEvent, instance, watch);
         Pointer = new StripPointer(Emit);
         _dropTarget = ComInterfaceMarshaller<IOleDropTarget>.ConvertToUnmanaged(new StripDropTarget(Emit));
     }
@@ -54,16 +62,17 @@ internal sealed unsafe class StripThread
     public static void Run(Action<EdgeEvent> onEvent, TaskCompletionSource<uint> started)
     {
         HINSTANCE instance;
+        StripWatch watch;
         try
         {
-            instance = Setup();
+            (instance, watch) = Setup();
         }
         catch (ExternalException e)
         {
             started.SetException(e);
             return;
         }
-        var self = new StripThread(onEvent, instance);
+        var self = new StripThread(onEvent, instance, watch);
         t_current = self;
         MSG msg;
         // Makes the thread's queue, so it can be posted to.
@@ -77,6 +86,7 @@ internal sealed unsafe class StripThread
         {
             self._enabled = false;
             self.Relayout();
+            watch.Dispose();
             ComInterfaceMarshaller<IOleDropTarget>.Free(self._dropTarget);
             t_current = null;
             fixed (char* name = ClassName)
@@ -84,6 +94,46 @@ internal sealed unsafe class StripThread
                 PInvoke.UnregisterClass(name, instance);
             }
             PInvoke.OleUninitialize();
+        }
+    }
+
+    /// <summary>
+    /// Windows said something that may have left the strips lost: they are
+    /// looked at, made again if they no longer match the monitors (less one
+    /// where a full-screen app is in front) or a window is no longer as it was
+    /// made, and put back on top when another window came to the front or a
+    /// full-screen app opened or closed. The poller hears of those two as well.
+    /// </summary>
+    public void Heard(EdgeNotice notice)
+    {
+        if (_relaying)
+        {
+            // A hook's callback can come in while a window is being made: looked at once that is done.
+            _watch.Post(notice);
+            return;
+        }
+        if (notice == EdgeNotice.DisplaysChanged)
+        {
+            _failed.Clear();
+        }
+        var raises = StripUpkeep.Raises(notice);
+        if (notice == EdgeNotice.ForegroundChanged)
+        {
+            // Read as the hook tells it, while the button of a click that brought the window forward is still down.
+            Emit(Input.Pointer.ClickingOffTaskbar() ? EdgeEvent.Clicked : EdgeEvent.Foreground);
+        }
+        else if (raises)
+        {
+            Emit(EdgeEvent.FullScreen);
+        }
+        Relayout();
+        if (raises)
+        {
+            // None is left on a monitor where a full-screen app is in front.
+            foreach (var strip in _strips)
+            {
+                strip.Raise();
+            }
         }
     }
 
@@ -95,21 +145,21 @@ internal sealed unsafe class StripThread
             if (!msg.hwnd.IsNull)
             {
                 PInvoke.DispatchMessage(&msg);
-                continue;
             }
-            if (msg.message == EnableMessage)
+            else if (msg.message == EnableMessage)
             {
                 _enabled = msg.wParam.Value != 0;
+                _failed.Clear();
+                Relayout();
             }
-            else if (msg.message != s_relayoutMessage)
+            else if (msg.message == FullScreenMessage)
             {
-                continue;
+                _watch.HearsFullScreen = msg.wParam.Value != 0;
             }
-            Relayout();
         }
     }
 
-    static HINSTANCE Setup()
+    static (HINSTANCE, StripWatch) Setup()
     {
         Marshal.ThrowExceptionForHR(PInvoke.OleInitialize(null).Value);
         HINSTANCE instance = PInvoke.GetModuleHandle((PCWSTR)null);
@@ -130,28 +180,51 @@ internal sealed unsafe class StripThread
                 PInvoke.OleUninitialize();
                 throw error;
             }
+            try
+            {
+                return (instance, StripWatch.Start(instance));
+            }
+            catch (ExternalException)
+            {
+                PInvoke.UnregisterClass(name, instance);
+                PInvoke.OleUninitialize();
+                throw;
+            }
         }
-        return instance;
     }
 
     /// <summary>
     /// Makes the strips match the monitors (none when not enabled); leaves them
-    /// alone if they already do. A monitor added or removed, a resolution or DPI
-    /// change: the zones move.
+    /// alone if they already do and every window is still as it was made. A
+    /// monitor added or removed, a resolution or DPI change: the zones move.
     /// </summary>
     void Relayout()
     {
+        // None on a monitor where a full-screen app is in front: a strip there would sit over it.
+        var fullScreen = _enabled ? Monitors.FullScreenMonitor() : null;
         var zones = _enabled
-            ? Monitors.All().Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
+            ? Monitors.All().Where(m => m != fullScreen).Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
             : [];
-        if (_strips.Select(s => s.Zone).SequenceEqual(zones))
+        if (!StripUpkeep.Lost(zones, [.. _strips.Select(s => s.Seen())], _failed))
         {
             return;
         }
-        foreach (var (window, _) in _strips)
+        _relaying = true;
+        try
         {
-            PInvoke.RevokeDragDrop(window);
-            PInvoke.DestroyWindow(window);
+            Remake(zones);
+        }
+        finally
+        {
+            _relaying = false;
+        }
+    }
+
+    void Remake(List<Rect> zones)
+    {
+        foreach (var strip in _strips)
+        {
+            strip.Destroy();
         }
         _strips.Clear();
         // Gone with its window, so it is not on a strip any more.
@@ -160,55 +233,15 @@ internal sealed unsafe class StripThread
         {
             try
             {
-                _strips.Add((Create(zone), zone));
+                _strips.Add(StripWindow.Make(zone, _instance, _dropTarget));
+                _failed.Remove(zone);
             }
             catch (ExternalException e)
             {
+                _failed.Add(zone);
                 DevTrace.Write($"cannot make an edge strip at {zone}: {e.Message}");
             }
         }
-    }
-
-    HWND Create(Rect zone)
-    {
-        // Never activated, and not in Alt+Tab or the taskbar. Layered with a
-        // constant alpha of 1: all but invisible, yet still hit-tested.
-        const WINDOW_EX_STYLE Style = WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW
-            | WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_LAYERED;
-        HWND hwnd;
-        fixed (char* name = ClassName)
-        {
-            hwnd = PInvoke.CreateWindowEx(
-                Style, name, null, WINDOW_STYLE.WS_POPUP, zone.X, zone.Y, zone.W, zone.H,
-                HWND.Null, HMENU.Null, _instance, null);
-        }
-        if (hwnd.IsNull)
-        {
-            throw new Win32Exception();
-        }
-        try
-        {
-            if (!PInvoke.SetLayeredWindowAttributes(hwnd, default, 1, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA))
-            {
-                throw new Win32Exception();
-            }
-            Marshal.ThrowExceptionForHR(PInvoke.RegisterDragDrop(hwnd, (IDropTarget*)_dropTarget).Value);
-            // Again, in physical px: a window made on a monitor of another DPI
-            // may not come out where it was asked.
-            if (!PInvoke.SetWindowPos(
-                hwnd, HWND.HWND_TOPMOST, zone.X, zone.Y, zone.W, zone.H,
-                SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW))
-            {
-                throw new Win32Exception();
-            }
-        }
-        catch (ExternalException)
-        {
-            PInvoke.RevokeDragDrop(hwnd);
-            PInvoke.DestroyWindow(hwnd);
-            throw;
-        }
-        return hwnd;
     }
 
     /// <summary>Tells the poller; an exception must never unwind into Windows.</summary>
@@ -224,6 +257,12 @@ internal sealed unsafe class StripThread
         }
     }
 
+    /// <summary>The window moved, changed size or was hidden; a change of z-order alone is not looked at here.</summary>
+    static bool Displaced(WINDOWPOS* position) => position != null
+        && ((position->flags & (SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE))
+            != (SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE)
+            || position->flags.HasFlag(SET_WINDOW_POS_FLAGS.SWP_HIDEWINDOW));
+
     [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvStdcall)])]
     static LRESULT WndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
     {
@@ -237,10 +276,13 @@ internal sealed unsafe class StripThread
             case PInvoke.WM_TIMER when wParam.Value == StripPointer.LeaveTimer:
                 t_current?.Pointer.CheckLeave(hwnd);
                 break;
-            case PInvoke.WM_DISPLAYCHANGE or PInvoke.WM_DPICHANGED:
-                // Not rebuilt from inside a strip's own message.
-                PInvoke.PostThreadMessage(PInvoke.GetCurrentThreadId(), s_relayoutMessage, 0, 0);
+            case PInvoke.WM_DPICHANGED:
+                t_current?._watch.Post(EdgeNotice.DisplaysChanged);
                 return default;
+            // Not while the strips are being made or taken down: that is this thread's own doing.
+            case PInvoke.WM_WINDOWPOSCHANGED when t_current is { _relaying: false } && Displaced((WINDOWPOS*)lParam.Value):
+                t_current?._watch.Post(EdgeNotice.StripMoved);
+                break;
         }
         return PInvoke.DefWindowProc(hwnd, message, wParam, lParam);
     }
