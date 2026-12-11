@@ -28,6 +28,9 @@ public sealed class ShownWatch
     /// <summary>Since when nothing has kept the board down; null while something does.</summary>
     TimeSpan? _away;
 
+    /// <summary>When a look last found the pointer on the strip above the board's window, which cannot say when it leaves; null since one did not.</summary>
+    TimeSpan? _onStrip;
+
     /// <summary>
     /// A full-screen app in front sends the board back up: the edge's and a new
     /// capture's board, though Snipping Tool's overlay only the edge's, since a
@@ -86,8 +89,11 @@ public sealed class ShownWatch
         {
             _away = null;
             // On the strip above the board's window, which cannot say when the pointer leaves it: looked at again.
-            return covered && !kept ? now + leaveDelay : null;
+            _onStrip = covered && !kept ? now : null;
+            return _onStrip + leaveDelay;
         }
+        var leftStrip = LeftStripSince(view, now, pointer, leaveDelay);
+        _onStrip = null;
         if (!view.Entered && view.PeekUntil is { } until && now < until)
         {
             _away = until;
@@ -95,11 +101,25 @@ public sealed class ShownWatch
         else if (_away is not { } since || since > now)
         {
             // Nothing held it a moment ago, or a peek that no longer counts did.
-            _away = now;
+            _away = leftStrip ?? now;
         }
         return _away + leaveDelay;
     }
 
     /// <summary>The board went up: the next reveal starts afresh.</summary>
-    public void Forget() => _away = null;
+    public void Forget() => (_away, _onStrip) = (null, null);
+
+    /// <summary>
+    /// When the pointer, found gone at the look a look on the strip named, was
+    /// last seen there: it left some time since, unheard, so the leave delay
+    /// runs from then, or the board would stay down up to twice as long. Null
+    /// at a look before that, which something heard woke (the board saying the
+    /// pointer left its way, perhaps), and where the board's window takes the
+    /// pointer, which covered there may not be shown yet: from now, then.
+    /// </summary>
+    TimeSpan? LeftStripSince(View view, TimeSpan now, (int X, int Y)? pointer, TimeSpan leaveDelay)
+    {
+        var inWindow = pointer is { } p && (view.Hit(p.X, p.Y) || view.OnApproach(p.X, p.Y));
+        return _onStrip is { } seen && now >= seen + leaveDelay && !inWindow ? seen : null;
+    }
 }

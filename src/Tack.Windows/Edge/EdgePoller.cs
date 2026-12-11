@@ -25,7 +25,9 @@ namespace Tack.Windows.Edge;
 /// 40, fewer than that while the reveal dwell is about to end;</item>
 /// <item>tucked, something carried to the edge: 1 or 2, until its dwell ends;</item>
 /// <item>tucked just now under the pointer at the edge: 10, until it leaves;</item>
-/// <item>shown: 0, but for a look or two after each of those events;</item>
+/// <item>shown: 0, but for a look or two after each of those events, and
+/// one every leave delay while the pointer rests on the strip it came from
+/// above the board's window (a taskbar docked at the top);</item>
 /// <item>tucked, the strips could not be made: 10, and with the pointer
 /// unreadable (a UAC prompt) 1 for three seconds, then 0.1.</item>
 /// </list>

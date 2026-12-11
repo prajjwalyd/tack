@@ -59,6 +59,22 @@ public class ShownWatchTests
     }
 
     [Fact]
+    public void Gone_from_the_strip_above_the_board_window_before_the_look_it_named_or_onto_the_way_the_delay_runs_from_then()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        (view.Approach, view.Strip) = (s_approach with { Y = 48 }, new Rect(960, 0, 960, 2));
+        (int, int) onStrip = (1300, 1);
+
+        // Down the way and off it, said by the board's window before the look the strip named: from when it was said.
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, onStrip, false, s_delay, covered: true));
+        Assert.Equal(s_t0 + Ms(100) + s_delay, watch.TuckAt(view, s_t0 + Ms(100), s_off, false, s_delay, covered: true));
+        // On the way at the look the strip named, under no window of the app's (not shown yet): from now, as anywhere it does not say.
+        watch.Forget();
+        Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, onStrip, false, s_delay, covered: true));
+        Assert.Equal(s_t0 + s_delay * 2, watch.TuckAt(view, s_t0 + s_delay, (1000, 300), false, s_delay, covered: true));
+    }
+
+    [Fact]
     public void A_press_on_the_board_keeps_it_down_through_any_look_until_it_lets_go()
     {
         var (watch, view) = (new ShownWatch(), Down());
@@ -221,8 +237,8 @@ public class ShownWatchTests
         // On the taskbar there, under no window of the app's: kept down, looked at again.
         Assert.Equal(s_t0 + s_delay, watch.TuckAt(view, s_t0, onStrip, false, s_delay, covered: true));
         Assert.Equal(s_t0 + s_delay * 2, watch.TuckAt(view, s_t0 + s_delay, onStrip, false, s_delay, covered: true));
-        // Gone along the taskbar: up after the delay.
-        Assert.Equal(s_t0 + s_delay * 3, watch.TuckAt(view, s_t0 + s_delay * 2, (300, 1), false, s_delay, covered: true));
+        // Gone along the taskbar by the look it named: it left after it was last seen there, so up at once, not a whole delay more.
+        Assert.Equal(s_t0 + s_delay * 2, watch.TuckAt(view, s_t0 + s_delay * 2, (300, 1), false, s_delay, covered: true));
         // A visit ends it, as it ends the way.
         view.Visit();
         Assert.Null(view.Strip);

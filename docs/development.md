@@ -173,7 +173,12 @@ Chrome or Edge).
   counts the pointer on the board only while a window of Tack's is under
   it (`WindowFromPoint`), so a window over the board is off it, and a
   press on the board (which holds the pointer) keeps the board down until
-  its button is up, whatever has the poller look meanwhile. The
+  its button is up, whatever has the poller look meanwhile. The one
+  exception: fresh from the edge under a taskbar docked at the top, the
+  strip the pointer came from lies above the board's window, where no
+  window of Tack's can say when the pointer leaves, so while it rests
+  there the poller looks once every leave delay, and the board goes up
+  no later than a leave delay after it has gone. The
   pointer is followed only while it rests on the top edge, for the
   reveal's dwell. The edge strips look after themselves the same way, on
   display, session, power, foreground and full-screen notifications
