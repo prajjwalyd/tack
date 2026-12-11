@@ -120,4 +120,16 @@ public class BoardMotionsTests
             Assert.Equal(0.3 + 0.7 * ease.At(t), 1 - cover.ValueAt(Channel.Opacity, t), 3);
         }
     }
+
+    [Fact]
+    public void A_flash_leaves_its_layer_where_it_rests_so_nothing_snaps_at_its_end()
+    {
+        // Unfilled, the layer goes back to its own value once the flash ends: the cover's is clear, the paper's whole.
+        foreach (var (flash, rest) in new[] { (BoardMotions.PictureFlash(Slow).Sample(), 0.0), (BoardMotions.PaperFlash(Slow).Sample(), 1.0) })
+        {
+            Assert.Equal(Fill.None, flash.Fill);
+            Assert.Equal(rest, flash.Underlying(Channel.Opacity));
+            Assert.Equal(rest, flash.ValueAt(Channel.Opacity, 1));
+        }
+    }
 }
