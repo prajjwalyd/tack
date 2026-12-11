@@ -44,7 +44,6 @@ public class RevealSpeedTests
             ("flight peek", s => s.FlightPeek()),
             ("notice peek", s => s.NoticePeek()),
             ("leave delay", s => s.LeaveDelay()),
-            ("tuck hide delay", s => s.TuckHideDelay()),
         };
         foreach (var (name, wait) in waits)
         {
@@ -53,7 +52,7 @@ public class RevealSpeedTests
             Assert.True(instant < slow, $"{name}: Instant must be quicker than Slow");
         }
         // Where no floor interferes they are strictly ordered.
-        foreach (var wait in new Func<RevealSpeed, TimeSpan>[] { s => s.Peek(), s => s.NoticePeek(), s => s.TuckHideDelay() })
+        foreach (var wait in new Func<RevealSpeed, TimeSpan>[] { s => s.Peek(), s => s.NoticePeek() })
         {
             Assert.True(wait(RevealSpeed.Instant) < wait(RevealSpeed.Normal));
             Assert.True(wait(RevealSpeed.Normal) < wait(RevealSpeed.Slow));
@@ -89,17 +88,6 @@ public class RevealSpeedTests
     }
 
     [Fact]
-    public void The_window_hides_only_after_the_tuck_slide()
-    {
-        foreach (var speed in All)
-        {
-            var slide = speed.Scaled(Ms(RevealSpeedTimes.TuckMs));
-            Assert.True(speed.TuckHideDelay() >= slide + RevealSpeedTimes.TuckMargin, speed.ToString());
-            Assert.True(speed.TuckHideDelay() > slide);
-        }
-    }
-
-    [Fact]
     public void Scaling_rounds_to_whole_milliseconds_and_never_reaches_zero()
     {
         foreach (var speed in All)
@@ -124,11 +112,12 @@ public class RevealSpeedTests
     {
         // Pinned to Tack 0.2's arithmetic: halves round away from zero, and
         // 190 x 0.35 comes out at exactly 66.5 in doubles, so 67.
-        int[] Row(RevealSpeed s) => [.. new[] { s.Peek(), s.FlightPeek(), s.NoticePeek(), s.LeaveDelay(), s.TuckHideDelay() }
+        int[] Row(RevealSpeed s) => [.. new[] { s.Peek(), s.FlightPeek(), s.NoticePeek(), s.LeaveDelay() }
             .Select(t => (int)t.TotalMilliseconds)];
-        Assert.Equal([3000, 1750, 1600, 250, 300], Row(RevealSpeed.Slow));
-        Assert.Equal([1950, 1138, 1390, 163, 234], Row(RevealSpeed.Normal));
-        Assert.Equal([1200, 800, 1210, 120, 177], Row(RevealSpeed.Instant));
+        Assert.Equal([3000, 1750, 1600, 250], Row(RevealSpeed.Slow));
+        Assert.Equal([1950, 1138, 1390, 163], Row(RevealSpeed.Normal));
+        Assert.Equal([1200, 800, 1210, 120], Row(RevealSpeed.Instant));
+        Assert.Equal(Ms(67), RevealSpeed.Instant.Scaled(Ms(190)));
         // Slow plays any time as written.
         Assert.Equal(Ms(1234), RevealSpeed.Slow.Scaled(Ms(1234)));
         Assert.Equal(Ms(1234), RevealSpeed.Slow.ScaledMin(Ms(1234), Ms(5000)));
