@@ -46,12 +46,18 @@ public sealed unsafe class StripUpkeepTests
     public void A_display_change_heard_by_the_watch_makes_again_a_strip_no_longer_topmost()
     {
         using var strips = Started(enabled: true);
-        var first = OwnWindows.Of(StripThread.ClassName)[0];
-        // HWND_NOTOPMOST: only its z-order changes, which the strip itself does not look at.
-        PInvoke.SetWindowPos(first, (HWND)(-2), 0, 0, 0, 0,
-            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
-        Thread.Sleep(200);
-        Assert.Contains(first, OwnWindows.Of(StripThread.ClassName));
+        var first = HWND.Null;
+        // A real window come to the front meanwhile puts the strip back on top,
+        // or makes it again: lowered once more until it stays lowered.
+        Assert.True(OwnWindows.Until(() =>
+        {
+            first = OwnWindows.Of(StripThread.ClassName).FirstOrDefault();
+            // HWND_NOTOPMOST: only its z-order changes, which the strip itself does not look at.
+            PInvoke.SetWindowPos(first, (HWND)(-2), 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+            Thread.Sleep(200);
+            return OwnWindows.Of(StripThread.ClassName).Contains(first) && !ExStyle.Has(first, WINDOW_EX_STYLE.WS_EX_TOPMOST);
+        }));
 
         PInvoke.PostMessage(OwnWindows.Of(StripWatch.ClassName)[0], PInvoke.WM_DISPLAYCHANGE, 0, 0);
         Assert.True(OwnWindows.Until(() => !OwnWindows.Of(StripThread.ClassName).Contains(first)));
