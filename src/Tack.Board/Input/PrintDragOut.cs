@@ -24,8 +24,8 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
     /// <summary>The drag is over (or never started), after the app heard so.</summary>
     public event Action? Ended;
 
-    /// <summary>Asks the app for <paramref name="item"/>'s file, then drags it out; returns at once.</summary>
-    public void Start(PrintItem item)
+    /// <summary>Asks the app for <paramref name="item"/>'s file, then drags it out, held at <paramref name="grab"/> in its slot (logical px); returns at once.</summary>
+    public void Start(PrintItem item, (double X, double Y) grab)
     {
         Active = true;
         Task<string?> asked;
@@ -40,10 +40,10 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
             return;
         }
         // The drag loop runs on the UI thread, with the button still held: it starts as soon as the file is known.
-        asked.ContinueWith(task => ui.Post(() => Drag(item, task)), TaskScheduler.Default);
+        asked.ContinueWith(task => ui.Post(() => Drag(item, grab, task)), TaskScheduler.Default);
     }
 
-    void Drag(PrintItem item, Task<string?> asked)
+    void Drag(PrintItem item, (double X, double Y) grab, Task<string?> asked)
     {
         var path = asked.IsCompletedSuccessfully ? asked.Result : null;
         if (path is null || sight.Frame is not { } frame)
@@ -53,15 +53,18 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         }
         // The drag loop runs no dispatcher work, so the compositor commits nothing while it runs:
         // the peel the app just asked for is committed first.
-        frame.Compositor.RequestCommitAsync().Completed = (_, _) => ui.Post(() => Loop(item, path, frame));
+        frame.Compositor.RequestCommitAsync().Completed = (_, _) => ui.Post(() => Loop(item, path, frame, grab));
     }
 
-    void Loop(PrintItem item, string path, BoardFrame frame)
+    void Loop(PrintItem item, string path, BoardFrame frame, (double X, double Y) grab)
     {
         try
         {
             using var card = Card(item);
-            var effect = DragOutData.Drag(frame.Input.Handle, path, item.Print, sight.Painting()?.Devices, card);
+            // XAML held the card where it was grabbed, in the screen's pixels.
+            var scale = sight.Painting()?.Scale ?? 1;
+            var held = ((int)Math.Round(grab.X * scale), (int)Math.Round(grab.Y * scale));
+            var effect = DragOutData.Drag(frame.Input.Handle, path, item.Print, sight.Painting()?.Devices, card, held);
             DevTrace.Write($"drag: {item.Id} dropped with effect {effect}");
         }
         catch (Exception e)

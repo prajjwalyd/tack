@@ -139,5 +139,7 @@ public class BoardTreeTests
         Assert.Equal("Cleared 1 item ·", ClearLabels.Shown(1));
         Assert.Equal("Cleared 4 items. Undo available.", ClearLabels.Said(4));
         Assert.Equal("Restored 4 items", ClearLabels.Restored(4));
+        Assert.Equal("Clear 1 item", ClearLabels.Tip(1));
+        Assert.Equal("Clear 3 items", ClearLabels.Tip(3));
     }
 }

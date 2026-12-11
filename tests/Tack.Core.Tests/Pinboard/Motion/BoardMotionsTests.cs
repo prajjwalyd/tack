@@ -107,4 +107,17 @@ public class BoardMotionsTests
         Assert.Equal(-0.6, tip.Underlying(Channel.Rotation));
         Assert.Equal([Channel.Opacity], TipMotions.Out(Slow, reduced: true).Sample().Channels);
     }
+
+    [Fact]
+    public void A_new_picture_shows_through_its_cover_as_the_picture_fading_in_from_three_tenths_did()
+    {
+        var cover = BoardMotions.PictureFlash(Slow).Sample();
+        Assert.Equal(360, cover.Duration);
+        var ease = CubicBezier.EaseOut;
+        foreach (var t in new[] { 0, 0.25, 0.5, 0.75, 1 })
+        {
+            // The picture's share of what shows over the box's empty colour.
+            Assert.Equal(0.3 + 0.7 * ease.At(t), 1 - cover.ValueAt(Channel.Opacity, t), 3);
+        }
+    }
 }

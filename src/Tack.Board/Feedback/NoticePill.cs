@@ -167,6 +167,26 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         Showing = null;
     }
 
+    /// <summary>Less motion was asked for, as the XAML board's: a pill going out is gone, one coming in or up is simply there, its bar full.</summary>
+    public void ReducedChanged()
+    {
+        if (!board.Reduced || _look is null || Showing is null || board.Frame is not { } frame)
+        {
+            return;
+        }
+        if (_hideTimer is null)
+        {
+            Tucking();
+            return;
+        }
+        _motion?.Cancel();
+        _motion = null;
+        frame.Keyframer.Set(_look.Bar, Channel.ScaleX, 1);
+        frame.Keyframer.Set(_look.Visual, Channel.Opacity, 1);
+        frame.Keyframer.Set(_look.Visual, Channel.Y, 0);
+        frame.Keyframer.Set(_look.Visual, Channel.Scale, 1);
+    }
+
     /// <summary>The frame is let go of: the pill goes with it.</summary>
     public void Release()
     {
@@ -185,7 +205,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         }
         if (_look is null)
         {
-            _look = new NoticeLook(frame.Compositor);
+            _look = new NoticeLook(frame.Compositor, frame.Keyframer);
             frame.Scene.Overlay.Children.InsertAtTop(_look.Visual);
         }
         var look = _look;

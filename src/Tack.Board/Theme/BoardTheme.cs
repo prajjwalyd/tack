@@ -27,10 +27,14 @@ sealed class BoardTheme
         _choice = choice;
         // Raised on another thread, for the app theme, the accent and high contrast alike.
         _settings.ColorValuesChanged += (_, _) => ui.Post(() => Refresh());
+        _settings.AnimationsEnabledChanged += (_, _) => ui.Post(() => AnimationsChanged?.Invoke());
         Read();
     }
 
     public event Action? Changed;
+
+    /// <summary>Windows' "Animation effects" were turned on or off; on the UI thread, as the XAML board followed them.</summary>
+    public event Action? AnimationsChanged;
 
     public bool IsDark { get; private set; }
 

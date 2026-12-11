@@ -93,7 +93,7 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         parts.Motions.Forget(item);
         parts.Leaving.Leave(item, how, delayMs);
         // The broom goes with the last unkept print at once, before the row closes up.
-        board.Frame?.Broom.Show(Row.UnkeptCount);
+        board.Frame?.ShowBroom(Row.UnkeptCount);
         if (how == Removal.Fall && board.Revealed)
         {
             parts.Announcer.Say(Labels.Unpinned);
@@ -121,7 +121,7 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         var resized = Row.Update(item, print);
         PrintViews.Paint(item, board.Theme(), board.Painting());
         // A keep changes how many prints the broom would clear.
-        board.Frame?.Broom.Show(Row.UnkeptCount);
+        board.Frame?.ShowBroom(Row.UnkeptCount);
         if (resized)
         {
             Lay(glide: true);

@@ -46,7 +46,7 @@ sealed class TipSlip(BoardContext board)
         var reduced = board.Reduced;
         var look = new TipLook(frame.Compositor, painting);
         _at = ((frame.Place.LogicalWidth - TipLook.Width) / 2, BoardMetrics.BoardHeight - Overlap);
-        look.Visual.Offset = new System.Numerics.Vector3((float)_at.X, (float)_at.Y, 0);
+        frame.Keyframer.Place(look.Visual, _at.X, _at.Y);
         frame.Scene.Overlay.Children.InsertAtTop(look.Visual);
         _look = look;
         var angle = reduced ? 0 : TipMotions.RestAngle;

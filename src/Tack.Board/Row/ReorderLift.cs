@@ -10,13 +10,10 @@ namespace Tack.Board.Row;
 /// </summary>
 sealed class ReorderLift(BoardContext board)
 {
-    /// <summary>How much further than its own width a print must travel to lift.</summary>
-    const double Step = 30;
-
     readonly HashSet<PrintItem> _lifting = [];
 
     /// <summary>Whether a print that moved <paramref name="dx"/> along the row lifts on the way.</summary>
-    public static bool Lifts(PrintItem item, double dx) => Math.Abs(dx) > item.W + Step;
+    public static bool Lifts(PrintItem item, double dx) => RowMotions.Lifts(item.W, dx);
 
     public void Lift(PrintItem item)
     {
@@ -24,15 +21,9 @@ sealed class ReorderLift(BoardContext board)
         {
             return;
         }
-        var ms = board.Clock.LayoutMs;
-        var motion = new Timeline(ms, easing: CubicBezier.EaseInOut)
-            .Key(0, Pose.None)
-            .Key(0.45, new Pose { Y = -5, Scale = 1.03 })
-            .Key(1, Pose.None)
-            .Sample();
         view.Moving = true;
         _lifting.Add(item);
-        keyframer.Play(motion, view.Hang.Drop, () => Land(item));
+        keyframer.Play(RowMotions.Lift(board.Clock.LayoutMs).Sample(), view.Hang.Drop, () => Land(item));
     }
 
     /// <summary>Every lift cut short by a tuck is put down, once the motions are cancelled.</summary>

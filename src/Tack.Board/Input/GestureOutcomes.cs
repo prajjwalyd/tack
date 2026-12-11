@@ -13,7 +13,8 @@ namespace Tack.Board.Input;
 /// </summary>
 sealed class GestureOutcomes(BoardSight sight, IBoardActions actions, PrintDragOut drag)
 {
-    public void Run(IReadOnlyList<GestureOutcome> outcomes)
+    /// <summary>Does what <paramref name="outcomes"/> ask, the pointer at <paramref name="pointer"/> (logical px on the window), where a drag out is held.</summary>
+    public void Run(IReadOnlyList<GestureOutcome> outcomes, (double X, double Y)? pointer)
     {
         foreach (var (action, id) in outcomes)
         {
@@ -35,7 +36,7 @@ sealed class GestureOutcomes(BoardSight sight, IBoardActions actions, PrintDragO
                     actions.Edit(id);
                     break;
                 case GestureAction.StartDrag:
-                    drag.Start(item);
+                    drag.Start(item, pointer is { } at ? sight.InSlot(item, at.X, at.Y) : (item.W / 2, item.H / 2));
                     break;
                 case GestureAction.Menu:
                     actions.ShowMenu(id, null);

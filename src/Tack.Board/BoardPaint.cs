@@ -20,6 +20,9 @@ sealed class BoardPaint(IUiQueue ui, BoardOptions options, PrintRow row)
     /// <summary>The colours changed: everything is painted again.</summary>
     public event Action? Changed;
 
+    /// <summary>Windows' "Animation effects" were turned on or off.</summary>
+    public event Action? AnimationsChanged;
+
     /// <summary>The user's look as last set.</summary>
     public BoardLook Look { get; private set; } = BoardLook.Of(new TackSettings());
 
@@ -39,6 +42,7 @@ sealed class BoardPaint(IUiQueue ui, BoardOptions options, PrintRow row)
             _theme = new BoardTheme(ui, options.Theme);
             _theme.Follow(Look.Felt, Look.Paper);
             _theme.Changed += () => Changed?.Invoke();
+            _theme.AnimationsChanged += () => AnimationsChanged?.Invoke();
         }
         return _theme;
     }

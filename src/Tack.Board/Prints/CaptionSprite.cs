@@ -24,23 +24,24 @@ sealed unsafe class CaptionSprite : IDisposable
     static readonly Rgba Emboss = new(0, 10, 4, 0.45);
 
     readonly CompositionSurfaceBrush _brush;
+    readonly Motion.Keyframer _keyframer;
     CompositionDrawingSurface? _surface;
     string? _drawn;
 
-    public CaptionSprite(Compositor compositor)
+    public CaptionSprite(Compositor compositor, Motion.Keyframer keyframer)
     {
+        _keyframer = keyframer;
         _brush = compositor.CreateSurfaceBrush();
         _brush.Stretch = CompositionStretch.Fill;
         Visual = compositor.CreateSpriteVisual();
         Visual.Brush = _brush;
         Visual.Opacity = 0;
-        Motion.Keyframer.EnableTranslation(Visual);
     }
 
     public SpriteVisual Visual { get; }
 
     /// <summary>Places it under a print <paramref name="w"/> by <paramref name="h"/>, in the slot.</summary>
-    public void Place(double w, double h) => Visual.Offset = new Vector3((float)((w - BoxWidth) / 2), (float)(h + Gap), 0);
+    public void Place(double w, double h) => _keyframer.Place(Visual, (w - BoxWidth) / 2, h + Gap);
 
     /// <summary>Draws <paramref name="age"/> under <paramref name="line"/> (a link's address, already broken where it may wrap), unless it already shows them.</summary>
     public void Show(string age, string? line, Painting painting)

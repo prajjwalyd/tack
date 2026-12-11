@@ -14,7 +14,7 @@ namespace Tack.Board.Prints;
 /// <summary>
 /// One print's visuals, as the XAML board's print view, outermost first:
 /// <list type="bullet">
-/// <item>Slot: placed in the row (gliding there on its translation); holds the hang, the pin and the caption.</item>
+/// <item>Slot: placed in the row (gliding there on its offset); holds the hang, the pin and the caption.</item>
 /// <item>The hang (<see cref="HangLayers"/>): Drop, Swing and the gusts, for the print motions.</item>
 /// <item>Card: the resting tilt, hover lift and lean, press and peel, about the pin's centre (50%, 7 px).</item>
 /// <item>Peel: everything on the card, turned in depth as a drag peels it up: the lift shade, the rest shadow, the paper, the sheen, the curl, the copied badge and the Keep and unpin buttons.</item>
@@ -47,13 +47,10 @@ sealed unsafe class PrintVisual : IDisposable
     {
         (_kit, _stack) = (kit, stack);
         Slot = compositor.CreateContainerVisual();
-        Motion.Keyframer.EnableTranslation(Slot);
         Card = compositor.CreateContainerVisual();
-        Motion.Keyframer.EnableTranslation(Card);
         Hang = new HangLayers(compositor, Slot, Card);
         Peel = new PeelLayer(compositor);
         Shade = compositor.CreateContainerVisual();
-        Motion.Keyframer.EnableTranslation(Shade);
         _lift = new NineGridShadow(compositor);
         Shade.Children.InsertAtTop(_lift.Visual);
         _shadow = new NineGridShadow(compositor);
@@ -62,12 +59,12 @@ sealed unsafe class PrintVisual : IDisposable
         _face.Stretch = CompositionStretch.Fill;
         Paper = compositor.CreateSpriteVisual();
         Paper.Brush = _blank;
-        Sheen = new SheenLayer(compositor);
+        Sheen = new SheenLayer(compositor, kit.Keyframer);
         Badge = new BadgeSprite(compositor);
         Keep = new ButtonSprite(compositor, unpin: false);
         Unpin = new ButtonSprite(compositor, unpin: true);
         Pin = new PinVisual(compositor);
-        Caption = new CaptionSprite(compositor);
+        Caption = new CaptionSprite(compositor, kit.Keyframer);
         foreach (var piece in new Visual[] { Shade, _shadow.Visual, Paper, Sheen.Box, Peel.Curl, Badge.Visual, Keep.Visual, Unpin.Visual })
         {
             Peel.Visual.Children.InsertAtTop(piece);
@@ -157,11 +154,11 @@ sealed unsafe class PrintVisual : IDisposable
         Caption.Place(w, h);
         Sheen.Place(_kind == Kind.Note ? null : PhotoFit.Box(_kind, w, h));
         var pin = BoardMetrics.PinSize;
-        Pin.Visual.Offset = new Vector3((float)((w - pin) / 2), (float)(BoardMetrics.PinY - pin / 2), 0);
+        _kit.Keyframer.Place(Pin.Visual, (w - pin) / 2, BoardMetrics.PinY - pin / 2);
     }
 
     /// <summary>The slot's top left in the row's track, logical px.</summary>
-    public void PlaceAt(double x, double y) => Slot.Offset = new Vector3((float)x, (float)y, 0);
+    public void PlaceAt(double x, double y) => _kit.Keyframer.Place(Slot, x, y);
 
     /// <summary>The resting tilt, degrees; put in place at once.</summary>
     public void SetTilt(double degrees)
@@ -266,6 +263,7 @@ sealed unsafe class PrintVisual : IDisposable
         var art = contrast ? null : print.IsNote ? ShadowArt.Note : ShadowArt.Rest;
         _shadow.Show(art, art is null ? null : painting.Themed(art.Name), painting.ArtScale);
         _lift.Show(contrast ? null : ShadowArt.Lift, contrast ? null : painting.Themed(ShadowArt.Lift.Name), painting.ArtScale);
+        Sheen.Paint(FaceDrawer.Empty(FaceInk.Of(painting.Theme), print.Kind == Kind.File));
         Pin.Show(color, painting);
         Keep.Show(painting);
         Unpin.Show(painting);

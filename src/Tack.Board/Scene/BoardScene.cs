@@ -1,6 +1,5 @@
 using System.Numerics;
 using Tack.Board.Chrome;
-using Tack.Board.Motion;
 using Tack.Board.Theme;
 using Tack.Core.Pinboard;
 using Windows.UI.Composition;
@@ -15,7 +14,7 @@ namespace Tack.Board.Scene;
 /// <item>Board: the hinged board, 174 tall at y -24, turning about (50%, 24) to fold up under the edge.</item>
 /// <item>Cork: the chrome, the board's whole size.</item>
 /// <item>Rail: the row's viewport, from the screen edge 360 down into the overhang; clipped at the board's sides when the row overflows.</item>
-/// <item>Track: the row itself, at the board's centre, moved left by the scroll (its translation): prints sit at x relative to it.</item>
+/// <item>Track: the row itself, in a layer at the board's centre, moved left by the scroll (its X, apart from the centring, which changes with the width as the scroll glides): prints sit at x relative to it.</item>
 /// <item>Strips: the edge fades, just above the rail.</item>
 /// <item>Veil: the unlit veil over everything on the board, shown while folded.</item>
 /// <item>Overlay: over the whole window, in its logical px, never turning with the board: flights, the notice and the tip.</item>
@@ -25,6 +24,7 @@ sealed class BoardScene
 {
     readonly RoundedClip _veilClip;
     readonly CompositionColorBrush _veilBrush;
+    readonly ContainerVisual _middle;
 
     public BoardScene(Compositor compositor)
     {
@@ -32,12 +32,11 @@ sealed class BoardScene
         Stage = compositor.CreateContainerVisual();
         Board = compositor.CreateContainerVisual();
         Board.Offset = new Vector3(0, (float)-BoardMetrics.TopHidden, 0);
-        Keyframer.EnableTranslation(Board);
         Chrome = new BoardChrome(compositor);
         Rail = compositor.CreateContainerVisual();
         Rail.Offset = new Vector3(0, (float)BoardMetrics.TopHidden, 0);
         Track = compositor.CreateContainerVisual();
-        Keyframer.EnableTranslation(Track);
+        _middle = compositor.CreateContainerVisual();
         Strips = compositor.CreateContainerVisual();
         Strips.Offset = Rail.Offset;
         _veilBrush = compositor.CreateColorBrush();
@@ -49,7 +48,8 @@ sealed class BoardScene
         Stage.Children.InsertAtTop(Board);
         Board.Children.InsertAtTop(Chrome.Visual);
         Board.Children.InsertAtTop(Rail);
-        Rail.Children.InsertAtTop(Track);
+        Rail.Children.InsertAtTop(_middle);
+        _middle.Children.InsertAtTop(Track);
         Board.Children.InsertAtTop(Strips);
         Board.Children.InsertAtTop(Veil);
         Overlay = compositor.CreateContainerVisual();
@@ -80,7 +80,7 @@ sealed class BoardScene
     /// <summary>
     /// Lays the tree out for a board <paramref name="width"/> wide in a window
     /// <paramref name="window"/> wide (logical px) on a monitor at <paramref name="scale"/>,
-    /// The scroll is the track's translation, the scroller's to move.
+    /// The scroll is the track's X, the scroller's to move.
     /// </summary>
     public void Layout(double window, double width, double scale)
     {
@@ -92,7 +92,7 @@ sealed class BoardScene
         Board.Size = new Vector2(w, (float)BoardMetrics.ElementHeight);
         Chrome.Resize(width);
         Rail.Size = new Vector2(w, (float)BoardMetrics.RailHeight);
-        Track.Offset = new Vector3((float)(width / 2), 0, 0);
+        _middle.Offset = new Vector3((float)(width / 2), 0, 0);
         Veil.Size = Board.Size;
         _veilClip.Resize(width, BoardMetrics.ElementHeight);
     }

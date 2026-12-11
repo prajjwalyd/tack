@@ -60,9 +60,18 @@ public static class ClipboardWriter
         {
             throw new IOException("The file could not be found.", e);
         }
-        // An array: WinRT is handed a type it can project, which a collection expression's own type is not.
+        await PutAsync(package => SetFile(package, item)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Adds a file or folder to a package as storage items. WinRT is handed an
+    /// array, a type it can project (a collection expression's own type is not),
+    /// whose COM wrapper CsWinRT's generator makes for this library.
+    /// </summary>
+    internal static void SetFile(DataPackage package, IStorageItem item)
+    {
         IStorageItem[] items = [item];
-        await PutAsync(package => package.SetStorageItems(items, readOnly: false)).ConfigureAwait(false);
+        package.SetStorageItems(items, readOnly: false);
     }
 
     /// <summary>
