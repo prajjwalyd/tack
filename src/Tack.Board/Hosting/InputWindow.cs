@@ -35,7 +35,6 @@ sealed unsafe class InputWindow : IDisposable
     /// <summary>No title: screen readers see a nameless pane holding the board, as in the XAML board's window, under the drawing window's "Tack".</summary>
     const string Title = "";
 
-
     static readonly Dictionary<nint, InputWindow> s_windows = [];
     static bool s_registered;
 
@@ -296,5 +295,4 @@ sealed unsafe class InputWindow : IDisposable
                 return false;
         }
     }
-
 }

@@ -24,7 +24,7 @@ public static unsafe class Pointer
     /// <summary>The key or mouse button is held right now.</summary>
     internal static bool KeyDown(VIRTUAL_KEY key) => (PInvoke.GetAsyncKeyState((int)key) & 0x8000) != 0;
 
-    /// <summary>A window of this app (the board's, its menu, Settings) is under the point, not another app's.</summary>
+    /// <summary>A window of this process (the board's, its menu) is under the point, not another app's: Settings, a process of its own, counts as another app's.</summary>
     public static bool OnOwnWindow(int x, int y)
     {
         var hwnd = PInvoke.WindowFromPoint(new System.Drawing.Point(x, y));

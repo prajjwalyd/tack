@@ -12,9 +12,11 @@ namespace Tack.Windows.Edge;
 /// front: a video going full screen and back, a game leaving full screen. It
 /// is only registered (<c>ABM_NEW</c>) and never placed (no <c>ABM_SETPOS</c>),
 /// so it reserves no screen space and the work area stays as it is. The shell
-/// tells of the appbar's monitor, which for one never placed is the primary;
-/// SHQueryUserNotificationState, what Tack asks, also sees full screen only
-/// there. Strips' thread only.
+/// tells of the appbar's monitor, which for one never placed is the primary,
+/// as SHQueryUserNotificationState, which the poller and the reveals ask,
+/// sees full screen only there; the strips look at every monitor
+/// themselves (<see cref="Display.Monitors.FullScreenMonitor"/>). Strips'
+/// thread only.
 /// </summary>
 internal sealed class FullScreenBar(HWND window)
 {
