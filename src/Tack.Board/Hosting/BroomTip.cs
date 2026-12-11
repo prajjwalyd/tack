@@ -12,7 +12,8 @@ namespace Tack.Board.Hosting;
 /// The broom's tooltip ("Clear 3 items"), as the XAML board's: Windows' own
 /// tooltip control over the input window, which watches the pointer there,
 /// comes up when it rests on the broom and goes on a press, in the board's
-/// light or dark. Made with the input window and gone with it. UI thread only.
+/// light or dark. Made the first time the broom shows, over the input window,
+/// and gone with it. UI thread only.
 /// </summary>
 sealed unsafe class BroomTip : IDisposable
 {
