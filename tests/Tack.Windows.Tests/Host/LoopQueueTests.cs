@@ -28,6 +28,20 @@ public sealed class LoopQueueTests
         Assert.Equal([1, 2], ran);
     }
 
+    [Fact]
+    public void Sending_to_a_closed_loop_fails_rather_than_waiting_for_ever()
+    {
+        using var host = new HostWindow();
+        var queue = new LoopQueue(host);
+        var context = new LoopContext(queue);
+        queue.Close();
+        var cancel = TestContext.Current.CancellationToken;
+        var send = Task.Run(() => context.Send(_ => { }, null), cancel);
+        // Without its own failure, it would still be waiting when the wait gives up.
+        var failed = Assert.Throws<AggregateException>(() => send.Wait(TimeSpan.FromSeconds(5), cancel));
+        Assert.IsType<InvalidOperationException>(failed.InnerException);
+    }
+
     /// <summary>Dispatches every message waiting for the host window, as the message loop would.</summary>
     static unsafe void Pump(HostWindow host)
     {
