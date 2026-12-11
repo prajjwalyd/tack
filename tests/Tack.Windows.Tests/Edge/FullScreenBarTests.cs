@@ -58,6 +58,32 @@ public sealed unsafe class FullScreenBarTests
         }
     }
 
+    [Fact]
+    public void One_the_shell_did_not_take_is_registered_when_Explorer_starts_again()
+    {
+        var window = Window(0, 0, 0, 0);
+        var data = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = window };
+        try
+        {
+            // Already the shell's, the window takes no second registration: the bar's own fails, as with an Explorer starting again.
+            Assert.NotEqual(0u, (uint)PInvoke.SHAppBarMessage(PInvoke.ABM_NEW, ref data));
+            var bar = new FullScreenBar(window) { On = true };
+            PInvoke.SHAppBarMessage(PInvoke.ABM_REMOVE, ref data);
+            Assert.True(bar.On, "still wanted");
+            Assert.False(Registered(window));
+
+            bar.Renew();
+            Assert.True(Registered(window));
+            bar.On = false;
+            Assert.False(Registered(window));
+        }
+        finally
+        {
+            PInvoke.SHAppBarMessage(PInvoke.ABM_REMOVE, ref data);
+            PInvoke.DestroyWindow(window);
+        }
+    }
+
     // Explicit: a window of its own covers the main monitor for about a second
     // and takes the foreground, so it runs only when asked for
     // (dotnet test -- --explicit on), with nobody at the machine.

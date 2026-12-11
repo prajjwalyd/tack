@@ -26,43 +26,71 @@ internal sealed class FullScreenBar(HWND window)
     /// <summary>What Explorer broadcasts to top-level windows when it starts again, its appbars forgotten.</summary>
     public static readonly uint TaskbarCreated = PInvoke.RegisterWindowMessage("TaskbarCreated");
 
-    bool _on;
+    /// <summary>Wanted: registered with the shell, or removed.</summary>
+    bool _wanted;
 
-    /// <summary>Registered with the shell, or removed (<c>ABM_REMOVE</c>).</summary>
+    /// <summary>The shell took it (<c>ABM_NEW</c>): an Explorer that is starting again may take none.</summary>
+    bool _registered;
+
+    /// <summary>
+    /// Wanted registered with the shell, or removed (<c>ABM_REMOVE</c>). Should
+    /// the shell take none (Explorer starting again), it is registered once
+    /// Explorer says it has started (<see cref="Renew"/>).
+    /// </summary>
     public bool On
     {
-        get => _on;
+        get => _wanted;
         set
         {
-            if (value == _on)
+            if (value == _wanted)
             {
                 return;
             }
-            var data = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = window, uCallbackMessage = CallbackMessage };
-            if (!value)
+            _wanted = value;
+            if (value)
             {
-                PInvoke.SHAppBarMessage(PInvoke.ABM_REMOVE, ref data);
-                _on = false;
-                return;
+                Register();
             }
-            _on = PInvoke.SHAppBarMessage(PInvoke.ABM_NEW, ref data) != 0;
-            if (!_on)
+            else
             {
-                DevTrace.Write("edge watch: the shell took no appbar; full screen is heard of only as windows come to the front");
+                Remove();
             }
         }
     }
 
-    /// <summary>Explorer started again (<see cref="TaskbarCreated"/>): an appbar that was on is registered anew.</summary>
+    /// <summary>Explorer started again (<see cref="TaskbarCreated"/>), its appbars forgotten: one that is wanted is registered anew, whether the shell took it before or not.</summary>
     public void Renew()
     {
-        if (_on)
+        if (_wanted)
         {
-            On = false;
-            On = true;
+            Remove();
+            Register();
         }
     }
 
     /// <summary>Whether the message is the shell saying a full-screen app opened or closed.</summary>
     public static bool Says(uint message, WPARAM wParam) => message == CallbackMessage && wParam.Value == PInvoke.ABN_FULLSCREENAPP;
+
+    void Register()
+    {
+        var data = Data();
+        _registered = PInvoke.SHAppBarMessage(PInvoke.ABM_NEW, ref data) != 0;
+        if (!_registered)
+        {
+            DevTrace.Write("edge watch: the shell took no appbar; full screen is heard of only as windows come to the front, until Explorer starts again");
+        }
+    }
+
+    void Remove()
+    {
+        if (!_registered)
+        {
+            return;
+        }
+        var data = Data();
+        PInvoke.SHAppBarMessage(PInvoke.ABM_REMOVE, ref data);
+        _registered = false;
+    }
+
+    APPBARDATA Data() => new() { cbSize = (uint)Marshal.SizeOf<APPBARDATA>(), hWnd = window, uCallbackMessage = CallbackMessage };
 }
