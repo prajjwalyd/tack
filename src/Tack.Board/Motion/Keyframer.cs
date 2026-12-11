@@ -15,7 +15,8 @@ namespace Tack.Board.Motion;
 /// (<see cref="LayerPlaces"/>: a layer moved on X or Y is placed through
 /// <see cref="Place"/>, never by its offset), Scale (uniform) or Scale.X and
 /// .Y (not both on one layer), and RotationAngleInDegrees about the layer's
-/// own axis and centre point. UI thread only.
+/// own axis and centre point. A channel put somewhere and kept there has
+/// whatever ran on it stopped and is set straight on the layer. UI thread only.
 /// </summary>
 sealed class Keyframer(Compositor compositor)
 {
@@ -93,7 +94,7 @@ sealed class Keyframer(Compositor compositor)
         var rest = moves ? RestOf(visual) : default;
         if (moves)
         {
-            _places.Leave(visual, channel, target, moved: true);
+            _places.Leave(visual, channel, target);
         }
         var to = moves ? _places.Rest(visual, channel) + target : target;
         var playing = Start(visual, [(PropertyOf(channel), _frames.Transition(channel, to, durationMs, easing, delayMs))]);
@@ -124,16 +125,11 @@ sealed class Keyframer(Compositor compositor)
         {
             return;
         }
-        var running = Owns(visual, Channel.X) || Owns(visual, Channel.Y);
-        if (!running)
+        if (!Owns(visual, Channel.X) && !Owns(visual, Channel.Y))
         {
             visual.Offset = _places.Offset(visual);
-        }
-        if (!running && !_places.Moved(visual))
-        {
             return;
         }
-        // An animation may still hold the offset: the new place goes through one too.
         foreach (var channel in (Channel[])[Channel.X, Channel.Y])
         {
             if (!Owns(visual, channel))
@@ -141,13 +137,6 @@ sealed class Keyframer(Compositor compositor)
                 Hold(visual, channel, _places.Held(visual, channel));
             }
         }
-    }
-
-    /// <summary>Puts X or Y at <paramref name="value"/> straight on the offset, for a layer no motion has moved yet.</summary>
-    public void Put(Visual visual, Channel channel, double value)
-    {
-        _places.Leave(visual, channel, value, moved: false);
-        visual.Offset = _places.Offset(visual);
     }
 
     /// <summary>Puts a channel at <paramref name="value"/> now, taking it from any motion on it.</summary>
@@ -221,26 +210,68 @@ sealed class Keyframer(Compositor compositor)
             {
                 from = _places.Rest(visual, channel);
                 var left = motion.Fill is Fill.None or Fill.Backwards ? motion.Underlying(channel) : motion[channel][^1];
-                _places.Leave(visual, channel, left, moved: true);
+                _places.Leave(visual, channel, left);
             }
             animations.Add((PropertyOf(channel), _frames.Sampled(motion, channel, from, extraDelayMs)));
         }
         return animations;
     }
 
-    /// <summary>Puts a channel at <paramref name="value"/> and keeps it there: X and Y from the layer's rest place.</summary>
+    /// <summary>
+    /// Puts a channel at <paramref name="value"/> and keeps it there: X and Y
+    /// from the layer's rest place. Whatever ran on it stops, and the value is
+    /// set on the layer, unless a motion moves the other axis of its offset or
+    /// scale: setting the whole vector would stop that motion too, so this
+    /// axis alone is held there by an animation.
+    /// </summary>
     void Hold(Visual visual, Channel channel, double value)
     {
+        var property = PropertyOf(channel);
         var at = (float)value;
         if (Moves(channel))
         {
-            _places.Leave(visual, channel, value, moved: true);
+            _places.Leave(visual, channel, value);
             at += _places.Rest(visual, channel);
         }
-        visual.StartAnimation(PropertyOf(channel), _frames.Hold(channel, at));
+        if (OtherAxis(channel) is { } other && Owns(visual, other))
+        {
+            visual.StartAnimation(property, _frames.Hold(at));
+            return;
+        }
+        visual.StopAnimation(property);
+        switch (channel)
+        {
+            case Channel.Opacity:
+                visual.Opacity = at;
+                break;
+            case Channel.X or Channel.Y:
+                visual.Offset = _places.Offset(visual);
+                break;
+            case Channel.Scale:
+                visual.Scale = new Vector3(at, at, 1);
+                break;
+            case Channel.ScaleX:
+                visual.Scale = visual.Scale with { X = at };
+                break;
+            case Channel.ScaleY:
+                visual.Scale = visual.Scale with { Y = at };
+                break;
+            default:
+                visual.RotationAngleInDegrees = at;
+                break;
+        }
     }
 
     static bool Moves(Channel channel) => channel is Channel.X or Channel.Y;
+
+    static Channel? OtherAxis(Channel channel) => channel switch
+    {
+        Channel.X => Channel.Y,
+        Channel.Y => Channel.X,
+        Channel.ScaleX => Channel.ScaleY,
+        Channel.ScaleY => Channel.ScaleX,
+        _ => null,
+    };
 
     bool Owns(Visual visual, Channel channel) => _owners.ContainsKey((visual, PropertyOf(channel)));
 

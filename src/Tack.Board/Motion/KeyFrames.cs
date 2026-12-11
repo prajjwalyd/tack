@@ -8,8 +8,8 @@ namespace Tack.Board.Motion;
 /// <summary>
 /// Makes the <see cref="Keyframer"/>'s animations: Core's sampled frames
 /// played straight between them, transitions from wherever a channel is,
-/// and holds. A uniform scale is a Vector3 animation, every other channel a
-/// scalar one. UI thread only.
+/// and holds of one axis. A uniform scale is a Vector3 animation, every
+/// other channel a scalar one. UI thread only.
 /// </summary>
 sealed class KeyFrames(Compositor compositor)
 {
@@ -77,22 +77,11 @@ sealed class KeyFrames(Compositor compositor)
         return animation;
     }
 
-    /// <summary>Puts <paramref name="channel"/> at <paramref name="value"/> and keeps it there, sub-properties included.</summary>
-    public KeyFrameAnimation Hold(Channel channel, float value)
+    /// <summary>Puts one axis of an offset or scale at <paramref name="value"/> and keeps it there, the other axis left to its own motion.</summary>
+    public KeyFrameAnimation Hold(float value)
     {
-        KeyFrameAnimation animation;
-        if (channel == Channel.Scale)
-        {
-            var scale = compositor.CreateVector3KeyFrameAnimation();
-            scale.InsertKeyFrame(1, new Vector3(value, value, 1), Linear);
-            animation = scale;
-        }
-        else
-        {
-            var scalar = compositor.CreateScalarKeyFrameAnimation();
-            scalar.InsertKeyFrame(1, value, Linear);
-            animation = scalar;
-        }
+        var animation = compositor.CreateScalarKeyFrameAnimation();
+        animation.InsertKeyFrame(1, value, Linear);
         animation.Duration = TimeSpan.FromMilliseconds(1);
         return animation;
     }

@@ -15,12 +15,11 @@ namespace Tack.Board.Motion;
 /// </summary>
 sealed class LayerPlaces
 {
-    /// <summary>One layer's rest place, its X and Y from it, and whether a motion ever moved it.</summary>
+    /// <summary>One layer's rest place, and its X and Y from it.</summary>
     sealed class Place(Vector2 rest)
     {
         public Vector2 Rest = rest;
         public Vector2 Held;
-        public bool Moved;
     }
 
     readonly ConditionalWeakTable<Visual, Place> _places = new();
@@ -30,9 +29,6 @@ sealed class LayerPlaces
 
     /// <summary>The X or Y <paramref name="visual"/> was last left at, from its rest place.</summary>
     public float Held(Visual visual, Channel channel) => Pick(Of(visual).Held, channel);
-
-    /// <summary>Whether a motion ever moved <paramref name="visual"/>'s offset (it may still hold it).</summary>
-    public bool Moved(Visual visual) => Of(visual).Moved;
 
     /// <summary><paramref name="visual"/> now rests at <paramref name="rest"/>; true if that is a new place.</summary>
     public bool Rests(Visual visual, Vector2 rest)
@@ -46,12 +42,11 @@ sealed class LayerPlaces
         return true;
     }
 
-    /// <summary><paramref name="visual"/> is left at <paramref name="value"/> on <paramref name="channel"/>, by a motion when <paramref name="moved"/>.</summary>
-    public void Leave(Visual visual, Channel channel, double value, bool moved)
+    /// <summary><paramref name="visual"/> is left at <paramref name="value"/> on <paramref name="channel"/>.</summary>
+    public void Leave(Visual visual, Channel channel, double value)
     {
         var place = Of(visual);
         place.Held = channel == Channel.X ? place.Held with { X = (float)value } : place.Held with { Y = (float)value };
-        place.Moved |= moved;
     }
 
     /// <summary>The offset that puts <paramref name="visual"/> at its rest place plus what it is left at.</summary>

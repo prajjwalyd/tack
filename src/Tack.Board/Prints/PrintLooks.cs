@@ -233,39 +233,8 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
             _targets[key] = (target, Keyframer.Transition(visual, channel, target, ms, easing, delay, done));
             return;
         }
-        if (_targets.ContainsKey(key))
-        {
-            Keyframer.Set(visual, channel, target);
-        }
-        else
-        {
-            // A new print's first look: nothing runs on it yet.
-            Put(visual, channel, target);
-        }
+        Keyframer.Set(visual, channel, target);
         _targets[key] = (target, null);
         done?.Invoke();
-    }
-
-    /// <summary>Puts a channel at <paramref name="value"/> straight on the visual, for a layer no motion is running on.</summary>
-    void Put(Visual visual, Channel channel, double value)
-    {
-        var v = (float)value;
-        switch (channel)
-        {
-            case Channel.Opacity:
-                visual.Opacity = v;
-                break;
-            case Channel.X or Channel.Y:
-                Keyframer.Put(visual, channel, value);
-                break;
-            case Channel.Scale:
-                visual.Scale = new System.Numerics.Vector3(v, v, 1);
-                break;
-            case Channel.Rotation:
-                visual.RotationAngleInDegrees = v;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(channel), channel, "a print's looks never scale one axis");
-        }
     }
 }
