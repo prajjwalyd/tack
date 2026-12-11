@@ -4,7 +4,6 @@ using Tack.Core.Reveal;
 using Tack.Core.Settings;
 using Tack.Windows.Display;
 using Tack.Windows.Input;
-using Windows.Win32.UI.Input.KeyboardAndMouse;
 
 namespace Tack.Windows.Edge;
 
@@ -25,6 +24,9 @@ internal sealed class PointerLook(
     /// <summary>Another app's window came to the front since the last look.</summary>
     bool _foreground;
 
+    /// <summary>One did by a click off the taskbar (<see cref="EdgeEvent.Clicked"/>).</summary>
+    bool _clicked;
+
     /// <summary>The shell said a full-screen app opened or closed since the last look.</summary>
     bool _fullScreen;
 
@@ -37,13 +39,14 @@ internal sealed class PointerLook(
     /// <summary>What the strips said. Null strips (they could not be made) mean the tucked poller looks slowly.</summary>
     public EdgeWatch Edge { get; } = new();
 
-    /// <summary>What woke the poller: the strips' word on the edge, another window come to the front, or a full-screen app come or gone.</summary>
+    /// <summary>What woke the poller: the strips' word on the edge, another window come to the front (by a click or not), or a full-screen app come or gone.</summary>
     public void Hear(EdgeEvent edgeEvent, TimeSpan now)
     {
         switch (edgeEvent)
         {
-            case EdgeEvent.Foreground:
+            case EdgeEvent.Foreground or EdgeEvent.Clicked:
                 _foreground = true;
+                _clicked |= edgeEvent == EdgeEvent.Clicked;
                 break;
             case EdgeEvent.FullScreen:
                 _fullScreen = true;
@@ -62,8 +65,8 @@ internal sealed class PointerLook(
         {
             (shown, edgeReveal) = (view.Shown, settings().EdgeReveal);
         }
-        var (foreground, fullScreenChanged) = (_foreground, _fullScreen);
-        (_foreground, _fullScreen) = (false, false);
+        var (foreground, clicked, fullScreenChanged) = (_foreground, _clicked, _fullScreen);
+        (_foreground, _clicked, _fullScreen) = (false, false, false);
         // The strips are there for a tucked board and edge reveal on, no more;
         // full-screen apps are heard of while edge reveal is on.
         if (strips != null)
@@ -74,7 +77,7 @@ internal sealed class PointerLook(
         }
         if (shown)
         {
-            return Shown(now, foreground);
+            return Shown(now, clicked);
         }
         _shown.Forget();
         if (!edgeReveal)
@@ -97,7 +100,7 @@ internal sealed class PointerLook(
                 _unreadable <= EdgeTiming.UnreadableRetries ? EdgeTiming.PollUnreadable : EdgeTiming.PollUnreadableSlow);
         }
         _unreadable = 0;
-        var free = !Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON) && !Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON);
+        var free = !Pointer.ButtonHeld();
         var zone = EdgeZone.At(point.X, point.Y);
         var fullScreen = AskFullScreen(zone.Contains(point.X, point.Y), foreground || fullScreenChanged);
         lock (gate)
@@ -118,18 +121,14 @@ internal sealed class PointerLook(
     /// came to the front, a hold let go, a reveal) and at the time the last
     /// look named. Full screen is asked each time. A pointer that cannot be
     /// read (another desktop has the input) counts as off the board.
+    /// <paramref name="clicked"/>: another window came to the front by a click
+    /// off the taskbar since the last look, as the strips' thread saw it then.
     /// </summary>
-    Decision Shown(TimeSpan now, bool foreground)
+    Decision Shown(TimeSpan now, bool clicked)
     {
         Edge.Reset();
         var point = Pointer.Position();
-        // Not on the taskbar: a click on the tray icon toggles the board itself
-        // when the button comes up, and tucking here on the way down would make
-        // it bounce straight back. Not under the lock: WindowFromPoint may send
-        // the window under the pointer a message and wait for its answer.
-        var clicked = foreground && point is { } at
-            && (Pointer.KeyDown(VIRTUAL_KEY.VK_LBUTTON) || Pointer.KeyDown(VIRTUAL_KEY.VK_RBUTTON))
-            && !Pointer.OnTaskbar(at.X, at.Y);
+        // Not under the lock: WindowFromPoint may send the window under the pointer a message and wait for its answer.
         // Over the board by its coordinates, but under another window there (or the board's not shown yet): not on it.
         var covered = point is not { } on || !Pointer.OnOwnWindow(on.X, on.Y);
         var fullScreen = Monitors.FullScreenAppInFront();

@@ -117,10 +117,14 @@ internal sealed unsafe class StripThread
             _failed.Clear();
         }
         var raises = StripUpkeep.Raises(notice);
-        if (raises)
+        if (notice == EdgeNotice.ForegroundChanged)
         {
-            // The poller first, while the button of a click that brought another window forward is still down.
-            Emit(notice == EdgeNotice.ForegroundChanged ? EdgeEvent.Foreground : EdgeEvent.FullScreen);
+            // Read as the hook tells it, while the button of a click that brought the window forward is still down.
+            Emit(Input.Pointer.ClickingOffTaskbar() ? EdgeEvent.Clicked : EdgeEvent.Foreground);
+        }
+        else if (raises)
+        {
+            Emit(EdgeEvent.FullScreen);
         }
         Relayout();
         if (raises)

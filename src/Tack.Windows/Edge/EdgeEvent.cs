@@ -13,8 +13,16 @@ internal enum EdgeEvent
 
     DragLeft,
 
-    /// <summary>Another app's window came to the front: a click outside a board that is down, or a full-screen app, perhaps.</summary>
+    /// <summary>Another app's window came to the front with no click off the taskbar: the keyboard, a program, a full-screen app perhaps, or a press on the taskbar.</summary>
     Foreground,
+
+    /// <summary>
+    /// Another app's window came to the front while a mouse button was held
+    /// off the taskbar (<see cref="Input.Pointer.ClickingOffTaskbar"/>): a click
+    /// outside a board that is down. Told as it was then, not as the poller
+    /// would find it later, when the button of a quick click is up again.
+    /// </summary>
+    Clicked,
 
     /// <summary>The shell says a full-screen app opened or closed, with or without anything new in front.</summary>
     FullScreen,

@@ -162,7 +162,8 @@ Chrome or Edge).
   the strip to the board, `EdgeApproach`), the window that took the
   keyboard for the shortcut says when another is activated, an
   out-of-context `EVENT_SYSTEM_FOREGROUND` hook says when another window
-  comes to the front (a click elsewhere, or a full-screen app), an
+  comes to the front (a click elsewhere, or a full-screen app), and
+  whether a button was held off the taskbar as it did, an
   appbar that takes no room (`ABM_NEW` only, never `ABM_SETPOS`) hears
   the shell's `ABN_FULLSCREENAPP` while edge reveal is on, and the app
   says when something holding the board down lets go; the edge poller

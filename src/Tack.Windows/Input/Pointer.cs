@@ -24,6 +24,19 @@ public static unsafe class Pointer
     /// <summary>The key or mouse button is held right now.</summary>
     internal static bool KeyDown(VIRTUAL_KEY key) => (PInvoke.GetAsyncKeyState((int)key) & 0x8000) != 0;
 
+    /// <summary>The left or right mouse button is held right now.</summary>
+    public static bool ButtonHeld() => KeyDown(VIRTUAL_KEY.VK_LBUTTON) || KeyDown(VIRTUAL_KEY.VK_RBUTTON);
+
+    /// <summary>
+    /// A mouse button is held right now, off the taskbar: a window coming to
+    /// the front now was brought there by a click elsewhere. One on the
+    /// taskbar is not that: a click on the tray icon toggles the board itself
+    /// when the button comes up, and tucking on the way down would make it
+    /// bounce straight back. WindowFromPoint may send the window under the
+    /// pointer a message and wait for its answer: never under a lock.
+    /// </summary>
+    public static bool ClickingOffTaskbar() => ButtonHeld() && Position() is { } at && !OnTaskbar(at.X, at.Y);
+
     /// <summary>A window of this process (the board's, its menu) is under the point, not another app's: Settings, a process of its own, counts as another app's.</summary>
     public static bool OnOwnWindow(int x, int y)
     {
