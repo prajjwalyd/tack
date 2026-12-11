@@ -4,7 +4,6 @@ AppendMenu
 AttachThreadInput
 BitBlt
 BringWindowToTop
-CloseClipboard
 CloseHandle
 CoTaskMemFree
 CreateCompatibleDC
@@ -19,10 +18,7 @@ DestroyIcon
 DestroyMenu
 DestroyWindow
 DispatchMessage
-DragQueryFile
 DwmGetWindowAttribute
-EmptyClipboard
-EnumClipboardFormats
 EnumDisplayMonitors
 EnumWindows
 FlashWindowEx
@@ -30,8 +26,6 @@ FindWindowEx
 GetAncestor
 GetAsyncKeyState
 GetClassName
-GetClipboardData
-GetClipboardFormatName
 GetClipboardOwner
 GetClipboardSequenceNumber
 GetCurrentPackageFullName
@@ -57,11 +51,6 @@ GetWindow
 GetWindowLongPtr
 GetWindowRect
 GetWindowThreadProcessId
-GlobalAlloc
-GlobalFree
-GlobalLock
-GlobalSize
-GlobalUnlock
 IsClipboardFormatAvailable
 IsWindow
 IsWindowVisible
@@ -73,7 +62,6 @@ MapVirtualKey
 MonitorFromPoint
 OleInitialize
 OleUninitialize
-OpenClipboard
 OpenProcess
 PrintWindow
 PeekMessage
@@ -93,7 +81,6 @@ RemoveClipboardFormatListener
 RevokeDragDrop
 SelectObject
 SendInput
-SetClipboardData
 SetDefaultDllDirectories
 SetForegroundWindow
 SetLayeredWindowAttributes
@@ -125,7 +112,6 @@ DPI_AWARENESS_CONTEXT_UNAWARE
 DIB_USAGE
 DWMWINDOWATTRIBUTE
 E_ABORT
-E_NOINTERFACE
 FILE_FLAGS_AND_ATTRIBUTES
 FileOperation
 FILEOPERATION_FLAGS
@@ -143,7 +129,6 @@ IUIAutomationTextPattern
 IUIAutomationTextRange
 IUIAutomationTextRangeArray
 MA_NOACTIVATE
-S_OK
 SHGFI_FLAGS
 SIIGBF
 UIA_PATTERN_ID
