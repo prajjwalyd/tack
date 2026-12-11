@@ -4,6 +4,7 @@ using Tack.Core.Phone;
 using Tack.Core.Phone.Serving;
 using Tack.Core.Prints;
 using Tack.Core.Threading;
+using Tack.Services.Pinboard;
 
 namespace Tack.Services.Phone;
 
@@ -16,8 +17,10 @@ namespace Tack.Services.Phone;
 /// <remarks>
 /// NetBird is looked at when Tack starts with the switch on, when the switch
 /// flips, and, while it is on, when the network changes; nothing polls. The
-/// routes ask the gate from the server's connections, on the thread pool.
-/// <see cref="Changed"/> and <see cref="DeviceAsks"/> are raised on the UI thread.
+/// pages of allowed devices hear when the board's prints change, and a
+/// device's own pages when it is answered, allowed or removed. The routes ask the gate from the server's
+/// connections, on the thread pool. <see cref="Changed"/> and
+/// <see cref="DeviceAsks"/> are raised on the UI thread.
 /// </remarks>
 public sealed class PhoneLink : IPhoneLink, IDisposable
 {
@@ -29,6 +32,12 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
 
     /// <summary>The switch as last heard from the settings, to tell when it flips. UI thread only.</summary>
     bool _on;
+
+    /// <summary>The allowed devices as last heard, to tell the pages when they change. UI thread only.</summary>
+    IReadOnlyList<Device> _devices = [];
+
+    /// <summary>The pages are about to be told the prints changed. UI thread only.</summary>
+    bool _telling;
 
     /// <summary>The QR code for an address, made once per address. UI thread only.</summary>
     (string Address, QrMatrix? Qr)? _qr;
@@ -46,13 +55,20 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
 
     /// <summary>
     /// Starts following the switch, with <paramref name="host"/> for the routes,
-    /// and serves at once if the switch was left on. UI thread, once.
+    /// and serves at once if the switch was left on. The pages listening hear
+    /// of every change <paramref name="feed"/> tells the board about its
+    /// prints. UI thread, once.
     /// </summary>
-    public void Start(IPhoneHost host)
+    public void Start(IPhoneHost host, BoardFeed feed)
     {
         _serving.Start(host);
-        _on = _settings.Current.Phone.On;
+        (_on, _devices) = (_settings.Current.Phone.On, _settings.Current.Phone.Devices);
         _settings.Changed += OnSettingsChanged;
+        feed.PrintAdded += (_, _, _) => OnPrintsChanged();
+        feed.PrintRemoved += (_, _) => OnPrintsChanged();
+        feed.PrintUpdated += _ => OnPrintsChanged();
+        feed.OrderChanged += _ => OnPrintsChanged();
+        feed.Cleared += (_, _, _) => OnPrintsChanged();
         if (_on)
         {
             _serving.Nudge();
@@ -97,8 +113,24 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         {
             _settings.Change(s => s with { Phone = s.Phone.Allow(key, name, (ulong)now) });
         }
+        if (name is not null)
+        {
+            // The device's page waits on its stream for this answer.
+            _serving.TellDevice(key);
+        }
         RaiseChanged();
         return name is not null;
+    }
+
+    /// <summary>How much longer the device with <paramref name="key"/> waits for the person's answer (<see cref="PhoneGate.WaitLeftMs"/>). Any thread.</summary>
+    public TimeSpan? WaitLeft(string key)
+    {
+        long? ms;
+        lock (_lock)
+        {
+            ms = _gate.WaitLeftMs(key, History.NowMs());
+        }
+        return ms is { } left ? TimeSpan.FromMilliseconds(left) : null;
     }
 
     /// <summary>A request from the page on <paramref name="peer"/> (<see cref="PhoneGate.Check"/>). Any thread.</summary>
@@ -145,15 +177,48 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
         }
     }
 
-    /// <summary>The switch flipped, from Settings or the tray: serve or stop to match.</summary>
+    /// <summary>
+    /// The switch flipped, from Settings or the tray: serve or stop to match.
+    /// A device allowed or removed: its own pages look again, and a removed
+    /// one's streams end.
+    /// </summary>
     void OnSettingsChanged()
     {
-        var on = _settings.Current.Phone.On;
-        if (on != _on)
+        var phone = _settings.Current.Phone;
+        if (phone.On != _on)
         {
-            _on = on;
+            _on = phone.On;
             _serving.Nudge();
         }
+        if (!phone.Devices.SequenceEqual(_devices))
+        {
+            var keys = _devices.Select(d => d.Key).ToHashSet();
+            keys.SymmetricExceptWith(phone.Devices.Select(d => d.Key));
+            _devices = phone.Devices;
+            foreach (var key in keys)
+            {
+                _serving.TellDevice(key);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The board's prints changed. A change comes as a few of the feed's
+    /// events (a pin is its print, then the new order), queued on the UI
+    /// thread one after another, so the pages are told once, after them.
+    /// </summary>
+    void OnPrintsChanged()
+    {
+        if (_telling)
+        {
+            return;
+        }
+        _telling = true;
+        _ui.Post(() =>
+        {
+            _telling = false;
+            _serving.TellPrints();
+        });
     }
 
     QrMatrix? QrFor(string address)

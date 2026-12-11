@@ -1,4 +1,5 @@
 using Tack.Core.Phone.Http;
+using Tack.Core.Phone.Serving;
 
 namespace Tack.Core.Tests.Phone.Http;
 
@@ -54,6 +55,17 @@ public sealed class ResponseHeadTests
         var head = ResponseHead.Text(PhoneResponse.File("image/png", @"C:\x.png", 5_000_000_000), Csp);
 
         Assert.StartsWith("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 5000000000\r\n", head);
+    }
+
+    [Fact]
+    public void A_stream_has_no_length_and_is_never_kept()
+    {
+        using var events = new PageStreams(TimeProvider.System);
+        var head = ResponseHead.Text(PhoneResponse.Stream(events.Open("key", null, () => Task.FromResult(Listening.Allowed))!), Csp);
+
+        Assert.Equal(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n" + Common + "Cache-Control: no-store\r\n\r\n",
+            head);
     }
 
     [Theory]

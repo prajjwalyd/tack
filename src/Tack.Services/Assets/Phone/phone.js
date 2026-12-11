@@ -1,13 +1,20 @@
 // The phone board: shows what is pinned on the PC and pins photos and text
-// onto it. Talks only to the Tack that served it (its phone server's routes):
+// onto it. This file holds the page's state and talks to the PC; board.js,
+// loaded after it, draws. Talks only to the Tack that served it (its phone
+// server's routes):
 //   GET  /api/board       200 the board (kept first, then newest), 304 if unchanged
 //                         403 {state: "waiting", code} | {state: "denied" | "busy"}
 //                         anything else: the PC can't be reached
+//   GET  /api/events      a stream (Server-Sent Events) saying "change" whenever the
+//                         board, or the answer this phone waits for, may have changed,
+//                         and "bye" when a newer page took its place;
+//                         403 unless this phone is allowed or waiting for an answer
 //   POST /api/ask         ask the PC again after a denial
 //   GET  /api/thumb/<id>, /api/print/<id>  a print's pictures (addressed by content, so cached)
 //   GET  /api/file/<id>   a pinned file itself, as a download (never a folder)
 //   POST /api/pin         a JPEG or PNG, or text/plain
-// Every call carries X-Tack: 1, which tells the PC it comes from this page.
+// Every call but the stream carries X-Tack: 1, which tells the PC it comes from
+// this page (EventSource adds no headers, so the stream never asks the PC anything).
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -15,14 +22,16 @@ const $ = (id) => document.getElementById(id);
 // The longest side a photo is sent at. Phone cameras take 4000+ px; this
 // keeps a send quick on a relayed link and is still sharp on a PC screen.
 const MAX_SIDE = 2560;
-// How long to wait before the next look at the board, by what the last one found.
-const POLL_MS = { loading: 1500, ready: 3000, waiting: 2000, denied: 6000, busy: 5000, down: 4000 };
+// The states in which the PC may yet tell this page something: the stream stays
+// open in them, and the browser opens it again by itself after a drop.
+const LISTENING = ["ready", "waiting", "down"];
+// After the PC turns the stream away, it opens again no sooner than this, so
+// the board and the stream can never disagree in a tight loop.
+const REOPEN_MS = 2000;
 // A request with no answer by then counts as unreachable (a dead tunnel
 // often just hangs); a photo upload gets longer.
 const GET_TIMEOUT_MS = 6000;
 const SEND_TIMEOUT_MS = 90000;
-const PIN_COLOURS = 5; // p0 .. p4 in phone.css: tomato, cobalt, violet, lemon, white
-const TIP_KEY = "tack.tip.home-screen";
 
 // loading | ready | waiting | denied | busy | down ("down" is the unreachable card).
 let mode = "loading";
@@ -32,9 +41,9 @@ let code = ""; // shown while waiting, to match the one on the PC
 let etag = ""; // the board last drawn, so an unchanged one costs nothing
 let prints = [];
 let turn = 0; // which refresh is the latest; older answers are dropped
-let timer = 0;
-let view = ""; // which card or grid is on screen
-let shown = ""; // what the grid was built from
+let source = null; // the stream of changes, while the page is in view
+let bowedOut = false; // a newer page took the stream's place: wait to be looked at again
+let reopen = 0; // the stream waiting out REOPEN_MS after it was turned away
 
 // localStorage is optional (private windows, blocked storage): never throw.
 function keep(key, value) {
@@ -81,7 +90,6 @@ function json(text) {
 // ---- talking to the board ----
 
 async function refresh() {
-  clearTimeout(timer);
   const mine = ++turn;
   let next = "down";
   let data = null;
@@ -110,7 +118,43 @@ async function refresh() {
   }
   mode = next;
   render();
-  timer = setTimeout(() => document.visibilityState === "visible" && refresh(), POLL_MS[mode]);
+  if (LISTENING.includes(mode)) listen();
+  else hush();
+}
+
+// Holds the stream open while the page is in view. Every "change" (and every
+// open, which may follow a drop) is a cue to look at the board again.
+function listen() {
+  if (source || reopen || bowedOut || document.visibilityState !== "visible") return;
+  const stream = (source = new EventSource("/api/events"));
+  stream.onopen = stream.onmessage = () => refresh();
+  // Taking the place back would only push the newer page out in turn.
+  stream.addEventListener("bye", () => {
+    bowedOut = true;
+    hush();
+  });
+  stream.onerror = () => {
+    if (stream !== source) return;
+    if (stream.readyState === EventSource.CLOSED) {
+      // Turned away (no longer allowed, or not asking yet): the board says why.
+      source = null;
+      reopen = setTimeout(() => {
+        reopen = 0;
+        if (LISTENING.includes(mode)) listen();
+      }, REOPEN_MS);
+      refresh();
+    } else if (mode !== "down") {
+      // Dropped. While the browser opens it again, see whether the PC is still there.
+      refresh();
+    }
+  };
+}
+
+function hush() {
+  clearTimeout(reopen);
+  reopen = 0;
+  if (source) source.close();
+  source = null;
 }
 
 async function askAgain(button) {
@@ -119,149 +163,6 @@ async function askAgain(button) {
     await request("/api/ask", { method: "POST" }, GET_TIMEOUT_MS);
   } catch {}
   refresh();
-}
-
-// ---- drawing ----
-
-const on = () => pc || "your PC";
-
-function render() {
-  document.body.dataset.link = { ready: "ok", down: "down", denied: "down" }[mode] || "wait";
-  document.title = pc ? `Tack · ${pc}` : "Tack";
-  $("where").textContent = `on ${on()}`;
-  $("status").textContent = {
-    loading: "Connecting…",
-    ready: `Connected through NetBird as ${you}`,
-    waiting: `Waiting for approval as ${you}`,
-    denied: `Not approved as ${you}`,
-    busy: "Your PC is busy",
-    down: "Not connected",
-  }[mode];
-
-  const ready = mode === "ready";
-  const next = ready ? (prints.length ? "board" : "empty") : mode === "waiting" ? `waiting:${code}` : mode;
-  if (next !== view) {
-    view = next;
-    shown = "";
-    $("board").replaceChildren();
-    const card = CARDS[next.split(":")[0]];
-    $("state").replaceChildren(...(card ? card() : []));
-    $("state").hidden = !card;
-  }
-  $("board").hidden = next !== "board";
-  $("bar").hidden = !ready;
-  $("tip").hidden = !ready || Boolean(keep(TIP_KEY));
-  if (next === "board") drawBoard();
-}
-
-// One calm card per state: a title, one line or one action.
-const CARDS = {
-  loading: () => [pin(), h("h2", {}, "Connecting…"), h("p", {}, "Looking for your PC through NetBird.")],
-  waiting: () => [
-    pin(),
-    h("h2", {}, "Check your PC"),
-    h("p", {}, `Click Allow on ${on()} if it shows this code:`),
-    h("p", { class: "code", "aria-label": `Code ${code.split("").join(" ")}` }, code),
-  ],
-  busy: () => [pin(), h("h2", {}, "Your PC is busy"), h("p", {}, "Other devices are asking right now. Try again in a minute.")],
-  denied: () => [
-    pin(),
-    h("h2", {}, `${on()} didn't allow this phone.`),
-    h("button", { class: "btn felt", type: "button", onclick: (e) => askAgain(e.currentTarget) }, "Ask again"),
-  ],
-  down: () => [
-    pin(),
-    h("h2", {}, `Can't reach ${on()}`),
-    h("ul", { class: "check" }, h("li", {}, "NetBird is connected on this phone and the PC."), h("li", {}, "Tack is running with “Use on phone” on.")),
-  ],
-  empty: () => [pin(), h("h2", {}, "Nothing pinned yet"), h("p", {}, "Snip something on your PC, or pin a photo from here.")],
-};
-
-function pin() {
-  return h("span", { class: "pin p0", "aria-hidden": "true" });
-}
-
-function drawBoard() {
-  const key = JSON.stringify(prints.map((p) => [p.id, p.kept, p.text, p.thumb, p.name, p.size]));
-  if (key === shown) return;
-  shown = key;
-  // Pins count from the oldest print, so a new one doesn't recolour the rest.
-  $("board").replaceChildren(...prints.map((print, i) => item(print, prints.length - 1 - i)));
-}
-
-function item(print, order) {
-  const li = h("li", {});
-  const head = h("span", { class: print.kept ? "pin kept" : `pin p${order % PIN_COLOURS}`, "aria-hidden": "true" });
-  if (print.file) {
-    li.append(fileCard(print), head);
-    return li;
-  }
-  const button = h("button", { class: "print", type: "button" });
-  if (print.note) {
-    const link = Boolean(print.link);
-    button.classList.add("note");
-    button.append(h("span", { class: "note-text" + (link ? " link" : "") }, print.text || print.link || ""));
-    button.setAttribute("aria-label", `${link ? "Link" : "Note"}: ${print.text || print.link}. Tap to copy.`);
-    button.addEventListener("click", () => copy(print.link || print.text || "", button));
-  } else {
-    button.append(h("img", { src: print.thumb, alt: "" }));
-    button.setAttribute("aria-label", "Screenshot. Tap to view.");
-    button.addEventListener("click", () => openPrint(print));
-  }
-  li.append(button, head);
-  return li;
-}
-
-// A file pinned on the PC: its thumbnail, name, type and size. A file
-// downloads from the PC when tapped; a folder stays there.
-function fileCard(print) {
-  const about = [print.type, print.size].filter(Boolean).join(" · ");
-  const face = print.thumb ? h("img", { src: print.thumb, alt: "" }) : h("span", { class: "file-blank", "aria-hidden": "true" });
-  const words = [face, h("span", { class: "file-name" }, print.name || ""), h("span", { class: "file-about" }, about)];
-  if (!print.download) {
-    const button = h("button", { class: "print file", type: "button", "aria-label": `${print.name}, folder. Folders stay on the PC.` }, ...words);
-    button.addEventListener("click", () => toast("Folders stay on the PC. Pin the files inside to get them here."));
-    return button;
-  }
-  return h("a", { class: "print file", href: print.download, download: print.name || "", "aria-label": `${print.name}, ${about}. Tap to download.` }, ...words);
-}
-
-// ---- the tip ----
-
-$("tip-close").addEventListener("click", () => {
-  keep(TIP_KEY, "1");
-  $("tip").hidden = true;
-});
-
-// ---- tap a print or a note ----
-
-function openPrint(print) {
-  $("full").src = print.full;
-  $("viewer").showModal();
-}
-
-$("viewer-close").addEventListener("click", () => $("viewer").close());
-$("viewer").addEventListener("close", () => $("full").removeAttribute("src"));
-
-// Plain HTTP pages get no async clipboard API; the old copy command still
-// works from a tap.
-function copy(text, button) {
-  const area = h("textarea", { readonly: "" });
-  area.value = text;
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.append(area);
-  area.select();
-  area.setSelectionRange(0, text.length);
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {}
-  area.remove();
-  if (!ok) return toast("Couldn't copy here. Press and hold the note instead.", true);
-  const chip = h("span", { class: "chip" }, "Copied");
-  button.append(chip);
-  setTimeout(() => chip.remove(), 1400);
 }
 
 // ---- pinning ----
@@ -344,8 +245,16 @@ sheet.addEventListener("close", () => {
 
 // ---- go ----
 
-render();
-refresh();
-// Look again at once when the page comes back into view or the phone gets a network.
-document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refresh());
-window.addEventListener("online", refresh);
+// Once board.js, which draws, is in too.
+document.addEventListener("DOMContentLoaded", () => {
+  render();
+  refresh();
+});
+// Out of view the stream closes, so the PC holds nothing for a phone in a
+// pocket. Back in view, or with a network again, look at once.
+function lookAgain() {
+  bowedOut = false;
+  refresh();
+}
+document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? lookAgain() : hush()));
+window.addEventListener("online", lookAgain);

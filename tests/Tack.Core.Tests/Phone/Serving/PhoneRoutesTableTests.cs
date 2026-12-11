@@ -11,6 +11,7 @@ public class PhoneRoutesTableTests
     [Theory]
     [InlineData("/", "text/html; charset=utf-8", "page")]
     [InlineData("/phone.js", "text/javascript; charset=utf-8", "script")]
+    [InlineData("/board.js", "text/javascript; charset=utf-8", "board script")]
     [InlineData("/phone.css", "text/css; charset=utf-8", "style")]
     [InlineData("/manifest.webmanifest", "application/manifest+json", Manifest)]
     public async Task The_page_and_its_files_go_to_any_peer(string path, string type, string body)

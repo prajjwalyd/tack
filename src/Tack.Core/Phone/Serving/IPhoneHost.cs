@@ -15,6 +15,13 @@ public interface IPhoneHost
     bool Allows(string key);
 
     /// <summary>
+    /// How much longer the device with WireGuard key <paramref name="key"/>
+    /// waits for the user's answer before its request lapses; null if it
+    /// does not wait. Never asks.
+    /// </summary>
+    TimeSpan? WaitLeft(string key);
+
+    /// <summary>
     /// A request from the page on <paramref name="peer"/>: let in, made to wait
     /// (asking the user if it is the first request, with a fresh code), turned
     /// away, or told the PC is busy (<see cref="PhoneGate.Check"/>).

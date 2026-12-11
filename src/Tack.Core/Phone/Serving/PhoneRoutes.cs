@@ -5,12 +5,16 @@ namespace Tack.Core.Phone.Serving;
 
 /// <summary>
 /// What the phone board serves, and to whom. The page and its files go to
-/// any NetBird peer; everything under /api/ needs a device the user allowed. Every request must name this PC in
+/// any NetBird peer; everything else under /api/ but the stream of changes
+/// needs a device the user allowed. Every request must name this PC in
 /// Host (421 otherwise: DNS rebinding), a request with an Origin must come
 /// from this page (403), and API calls that act or may ask the user must carry
 /// X-Tack: 1, which another site open on the phone cannot add without a CORS
 /// preflight this server never answers. Without it, an API request is served
-/// only to a device already allowed, and never asks.
+/// only to a device already allowed, and never asks. The page's stream of
+/// changes (/api/events) cannot carry X-Tack, since EventSource adds no
+/// headers: it never asks, and goes to a device allowed or waiting for the
+/// answer it asked for, so the page hears that answer.
 /// </summary>
 public sealed class PhoneRoutes
 {
@@ -27,10 +31,11 @@ public sealed class PhoneRoutes
     readonly PhoneFiles _files;
     readonly PeerBook _peers;
     readonly PinRoute _pin;
+    readonly PageStreams _streams;
 
-    public PhoneRoutes(IPhoneHost host, PhoneFiles files, PeerBook peers, PinLimits limits)
+    public PhoneRoutes(IPhoneHost host, PhoneFiles files, PeerBook peers, PinLimits limits, PageStreams streams)
     {
-        (_host, _files, _peers) = (host, files, peers);
+        (_host, _files, _peers, _streams) = (host, files, peers, streams);
         _pin = new PinRoute(host, limits);
     }
 
@@ -79,6 +84,8 @@ public sealed class PhoneRoutes
                 return PhoneResponse.Bytes(200, "text/html; charset=utf-8", _files.Page);
             case "/phone.js":
                 return PhoneResponse.Bytes(200, "text/javascript; charset=utf-8", _files.Script);
+            case "/board.js":
+                return PhoneResponse.Bytes(200, "text/javascript; charset=utf-8", _files.BoardScript);
             case "/phone.css":
                 return PhoneResponse.Bytes(200, "text/css; charset=utf-8", _files.Style);
             case "/icon.png":
@@ -91,6 +98,10 @@ public sealed class PhoneRoutes
                     ? BoardResponse.Of(_host.Prints(), PhoneAddress.PcName(from.Me), from.Peer.ShortName,
                         head.Header("If-None-Match"))
                     : Refusal(verdict, from);
+            case "/api/events":
+                return FromThisPagesStream(head)
+                    ? await EventsAsync(from.Peer).ConfigureAwait(false)
+                    : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(ThumbPrefix, StringComparison.Ordinal))
         {
@@ -141,8 +152,7 @@ public sealed class PhoneRoutes
     /// </summary>
     async Task<Verdict> GateAsync(Peer peer, bool ours)
     {
-        var current = await _peers.FindAsync(peer.Ip, fresh: true).ConfigureAwait(false);
-        if (current is null || current.Peer.Key != peer.Key)
+        if (!await StillThereAsync(peer).ConfigureAwait(false))
         {
             return Verdict.Refused.Instance;
         }
@@ -152,6 +162,62 @@ public sealed class PhoneRoutes
         }
         return _host.Allows(peer.Key) ? Verdict.Allowed.Instance : Verdict.Refused.Instance;
     }
+
+    /// <summary>
+    /// Whether a request for the stream of changes can be this page's own
+    /// EventSource, so another site open on the phone cannot hold one (and
+    /// push the page's own out) with a request that carries no Origin: it asks
+    /// for text/event-stream, as EventSource always does and an image, a frame
+    /// or a script never does, and any Fetch Metadata says a same-origin cors
+    /// request. Browsers send Fetch Metadata only over HTTPS or to loopback,
+    /// so on NetBird the type is what tells; a no-cors fetch() that names the
+    /// type anyway can still open one, but never read it.
+    /// </summary>
+    static bool FromThisPagesStream(RequestHead head) =>
+        head.Header("Accept") is { } accept && accept.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase)
+        && head.Header("Sec-Fetch-Mode") is null or "cors"
+        && head.Header("Sec-Fetch-Site") is null or "same-origin";
+
+    /// <summary>
+    /// A stream of changes for <paramref name="peer"/>, if it is still at its
+    /// address and allowed, or waiting for an answer: then the stream ends
+    /// when the wait lapses. Never asks.
+    /// </summary>
+    async Task<PhoneResponse> EventsAsync(Peer peer)
+    {
+        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        {
+            return PhoneResponse.Empty(403);
+        }
+        TimeSpan? waitLeft = null;
+        if (!_host.Allows(peer.Key) && (waitLeft = _host.WaitLeft(peer.Key)) is null)
+        {
+            return PhoneResponse.Empty(403);
+        }
+        return _streams.Open(peer.Key, waitLeft, () => ListeningAsync(peer)) is { } stream
+            ? PhoneResponse.Stream(stream)
+            : PhoneResponse.Empty(403);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="peer"/> may hold a stream of changes, checked
+    /// before each event: still at its address, and allowed or waiting for an
+    /// answer. Never asks.
+    /// </summary>
+    async Task<Listening> ListeningAsync(Peer peer)
+    {
+        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        {
+            return Listening.No;
+        }
+        return _host.Allows(peer.Key) ? Listening.Allowed
+            : _host.WaitLeft(peer.Key) is not null ? Listening.Waiting
+            : Listening.No;
+    }
+
+    /// <summary>Whether a fresh look at NetBird's peers still puts <paramref name="peer"/> at its address.</summary>
+    async Task<bool> StillThereAsync(Peer peer) =>
+        await _peers.FindAsync(peer.Ip, fresh: true).ConfigureAwait(false) is { } current && current.Peer.Key == peer.Key;
 
     /// <summary>Not (yet) allowed: what the page shows instead of the board.</summary>
     static PhoneResponse Refusal(Verdict verdict, PeerMatch from) =>
