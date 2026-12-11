@@ -15,9 +15,10 @@ public class ViewTests
         view.Strip = new Rect(960, 0, 960, 2);
         view.EdgeArmed = true;
         view.SettingsHeld = true;
+        view.Pressing = true;
 
         Assert.Equal(5UL, view.Tuck());
-        Assert.False(view.Shown || view.StayOpen || view.EdgeArmed || view.SettingsHeld);
+        Assert.False(view.Shown || view.StayOpen || view.EdgeArmed || view.SettingsHeld || view.Pressing);
         Assert.Null(view.PeekUntil);
         Assert.Null(view.Tip);
         Assert.Null(view.Strip);

@@ -92,6 +92,18 @@ public sealed class BoardActions(
         return reveal.Focus.Take();
     }
 
+    /// <summary>
+    /// Kept in the view, so no look tucks the board under a press. Nothing more
+    /// on the release: the board's window then says if the pointer is off it.
+    /// </summary>
+    public void Pressing(bool on)
+    {
+        lock (state.Gate)
+        {
+            state.View.Pressing = on;
+        }
+    }
+
     /// <summary>A board the pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>) unless a click took the keyboard, which the poller decides on.</summary>
     public void KeyboardLost()
     {

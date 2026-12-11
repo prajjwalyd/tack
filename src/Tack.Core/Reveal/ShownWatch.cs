@@ -10,13 +10,14 @@ namespace Tack.Core.Reveal;
 /// <list type="bullet">
 /// <item>A click elsewhere that brings another window to the front tucks at
 /// once, as does a full-screen app (<see cref="FullScreenTucks"/>), unless a
-/// print is being dragged out or its menu is open.</item>
+/// print is being dragged out, its menu is open or a press on the board holds
+/// the pointer.</item>
 /// <item>The pointer on the board (its region: the board, its lift margin, the
 /// tip, the notice while it offers Undo), and not on another window over it,
 /// keeps it down, and so does the pointer on its way from the edge until it
 /// reaches the board (<see cref="EdgeApproach"/>) or on the strip it came
-/// from, a drag out, the menu, Settings holding it, or a reveal by the
-/// shortcut or the tray the pointer has not visited yet.</item>
+/// from, a drag out, the menu, a press on the board, Settings holding it, or
+/// a reveal by the shortcut or the tray the pointer has not visited yet.</item>
 /// <item>A new print's peek keeps it down until the peek ends, unless the
 /// pointer has been on the board since.</item>
 /// <item>Otherwise it goes up the leave delay after the last of those ended.</item>
@@ -69,7 +70,7 @@ public sealed class ShownWatch
         var onBoard = seen is { } p && view.Hit(p.X, p.Y);
         // Fresh from the edge, still on the way to the board, or on the strip it came from.
         var onTheWay = !onBoard && (seen is { } q && view.OnApproach(q.X, q.Y) || pointer is { } e && view.OnStrip(e.X, e.Y));
-        var held = view.Dragging != null || view.MenuOpen;
+        var held = view.Dragging != null || view.MenuOpen || view.Pressing;
         // Not in Settings, which counts as outside the board but is what holds it down.
         var clickedOutside = clicked && !onBoard && !view.SettingsHeld;
         if (!held && (clickedOutside || FullScreenTucks(view)))

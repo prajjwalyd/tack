@@ -58,6 +58,22 @@ public class ShownWatchTests
         Assert.Null(watch.TuckAt(new View { Shown = true, Fullscreen = true, MenuOpen = true }, s_t0, s_off, false, s_delay));
     }
 
+    [Fact]
+    public void A_press_on_the_board_keeps_it_down_through_any_look_until_it_lets_go()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        Assert.Null(watch.TuckAt(view, s_t0, s_on, false, s_delay));
+        view.Pressing = true;
+        // Carried off the board with the button held, while something else has the poller look: a click or a full-screen app too.
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(100), s_off, false, s_delay, covered: true));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(5000), s_off, clicked: true, s_delay, covered: true));
+        view.Fullscreen = true;
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(5100), s_off, false, s_delay, covered: true));
+        (view.Fullscreen, view.Pressing) = (false, false);
+        // Let go off the board: the leave delay from then.
+        Assert.Equal(s_t0 + Ms(6000) + s_delay, watch.TuckAt(view, s_t0 + Ms(6000), s_off, false, s_delay, covered: true));
+    }
+
     [Theory]
     [InlineData(RevealReason.Edge, false, false, true)]
     [InlineData(RevealReason.Edge, true, false, true)]

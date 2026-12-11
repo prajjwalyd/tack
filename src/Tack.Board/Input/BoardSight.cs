@@ -78,11 +78,15 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
     /// <summary>Presses one of the board's buttons (the tip's close, the broom, Undo), as a click on it does.</summary>
     public Func<KeyStop, bool> Press { get; set; } = _ => false;
 
+    /// <summary>Told when a press starts holding the pointer, and when it no longer does.</summary>
+    public Action<bool> Held { get; set; } = _ => { };
+
     /// <summary>Keeps the pointer for a press until released (<paramref name="on"/> false), wherever it goes.</summary>
     public void Capture(bool on)
     {
         if (Frame?.Input is not { } input)
         {
+            Held(false);
             return;
         }
         if (on)
@@ -93,5 +97,6 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
         {
             input.Release();
         }
+        Held(on);
     }
 }

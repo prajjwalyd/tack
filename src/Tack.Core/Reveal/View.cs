@@ -62,6 +62,13 @@ public sealed class View
 
     public bool MenuOpen { get; set; }
 
+    /// <summary>
+    /// A press on the board holds the pointer (a capture) until its button
+    /// comes up: the board stays down meanwhile, wherever the pointer goes and
+    /// whatever comes to the front, as under a drag out.
+    /// </summary>
+    public bool Pressing { get; set; }
+
     /// <summary>Settings has the keyboard focus and holds the board down, so changes show live.</summary>
     public bool SettingsHeld { get; set; }
 
@@ -74,7 +81,8 @@ public sealed class View
     /// <summary>
     /// Starts a tuck: the new generation, or null if the board is not shown.
     /// Everything that kept it open is forgotten, the Settings hold too: a tuck
-    /// is the user's say or a full-screen app's.
+    /// is the user's say or a full-screen app's. A press ends with it: the
+    /// board lets the pointer go as it goes up.
     /// </summary>
     public ulong? Tuck()
     {
@@ -90,6 +98,7 @@ public sealed class View
         Tip = null;
         (Approach, Strip) = (null, null);
         SettingsHeld = false;
+        Pressing = false;
         return Generation;
     }
 

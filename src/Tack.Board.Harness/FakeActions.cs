@@ -164,6 +164,8 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
         return _previous is not null;
     }
 
+    public void Pressing(bool on) => Log(on ? "pressing" : "press let go");
+
     public void KeyboardLost() => Log("keyboard lost");
 
     public void ReleaseFocus()

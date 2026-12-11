@@ -161,8 +161,8 @@ Chrome or Edge).
   it is heard too; fresh from the edge its region also holds the way from
   the strip to the board, `EdgeApproach`), the window that took the
   keyboard for the shortcut says when another is activated (when a click
-  did it, the hook below decides, so a click on the tray icon does not tuck the
-  board only for the icon to bring it straight back), an
+  did it, the hook below decides, so a click on the tray icon does not
+  tuck the board only for the icon to bring it straight back), an
   out-of-context `EVENT_SYSTEM_FOREGROUND` hook says when another window
   comes to the front (a click elsewhere, or a full-screen app), and
   whether a button was held off the taskbar as it did, an
@@ -171,7 +171,9 @@ Chrome or Edge).
   says when something holding the board down lets go; the edge poller
   looks once then, and once more when the leave delay runs out. It
   counts the pointer on the board only while a window of Tack's is under
-  it (`WindowFromPoint`), so a window over the board is off it. The
+  it (`WindowFromPoint`), so a window over the board is off it, and a
+  press on the board (which holds the pointer) keeps the board down until
+  its button is up, whatever has the poller look meanwhile. The
   pointer is followed only while it rests on the top edge, for the
   reveal's dwell. The edge strips look after themselves the same way, on
   display, session, power, foreground and full-screen notifications

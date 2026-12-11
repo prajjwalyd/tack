@@ -29,7 +29,7 @@ sealed unsafe class BoardInput : IDisposable
     public BoardInput(PrintRow row, RowScroller scroller, IBoardActions actions, IUiQueue ui)
     {
         _actions = actions;
-        Sight = new BoardSight(row, scroller);
+        Sight = new BoardSight(row, scroller) { Held = actions.Pressing };
         Pointer = new BoardPointer(Sight, actions, ui, new PrintDragOut(Sight, actions, ui));
         Taker = new ButtonPointer(Pointer, Sight);
         _drop = new BoardDrop(Sight, actions, ui);
