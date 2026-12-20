@@ -1,11 +1,19 @@
+using System.Collections.Concurrent;
 using Tack.Windows.Sound;
+using Windows.Win32.Foundation;
 
 namespace Tack.Windows.Tests.Sound;
 
 // Real XAudio2 on the default output, playing silence only; skipped on a
-// machine with no output.
-public sealed class SoundMixerTests
+// machine with no output. What the mixer posts runs when a test drains it.
+public sealed unsafe class SoundMixerTests
 {
+    /// <summary>XAUDIO2_E_DEVICE_INVALIDATED: the output went.</summary>
+    const int OutputLost = unchecked((int)0x88960004);
+
+    readonly ConcurrentQueue<Action> _posted = new();
+    int _lost;
+
     [Fact]
     public void Sounds_overlap_up_to_the_most_and_one_more_is_dropped()
     {
@@ -45,9 +53,53 @@ public sealed class SoundMixerTests
         Assert.Throws<ObjectDisposedException>(() => mixer.Play(Clip(20)));
     }
 
-    static SoundMixer Open()
+    [Fact]
+    public void The_engine_stops_once_nothing_has_played_for_a_moment_and_starts_for_the_next_sound()
     {
-        var mixer = SoundMixer.Open();
+        using var mixer = Open();
+        Settle();
+        Assert.False(mixer.Running);
+        Assert.True(mixer.Play(Clip(1000)));
+        Assert.True(mixer.Running);
+        Settle();
+        Assert.True(mixer.Running);
+        Assert.True(mixer.Play(Clip(20)));
+        Thread.Sleep(1000);
+        Settle();
+        Assert.False(mixer.Running);
+    }
+
+    [Fact]
+    public void A_lost_output_leaves_it_broken_and_says_so_once()
+    {
+        using var mixer = Open();
+        Assert.True(mixer.Play(Clip(20)));
+        mixer.Hooks.Engine->OnCriticalError(new HRESULT(OutputLost));
+        mixer.Hooks.Engine->OnCriticalError(new HRESULT(OutputLost));
+        Drain();
+        Assert.True(mixer.Broken);
+        Assert.Equal(1, _lost);
+        Assert.False(mixer.Play(Clip(20)));
+    }
+
+    /// <summary>Waits past the quiet passes, then runs what was posted.</summary>
+    void Settle()
+    {
+        Thread.Sleep(400);
+        Drain();
+    }
+
+    void Drain()
+    {
+        while (_posted.TryDequeue(out var work))
+        {
+            work();
+        }
+    }
+
+    SoundMixer Open()
+    {
+        var mixer = SoundMixer.Open(_posted.Enqueue, () => _lost++);
         Assert.SkipWhen(mixer is null, "This machine has no sound output.");
         return mixer;
     }

@@ -11,8 +11,10 @@ namespace Tack.Board.Feedback;
 /// play on a mixer opened aside as the board comes down (it takes about a
 /// tenth of a second) and let go of, aside too, once the board has
 /// tucked or sound is turned off, so nothing plays and nothing of it is left
-/// while tucked. A sound asked for while the mixer opens plays when it is
-/// open, unless it would by then be <see cref="Late"/>. The WAVs are embedded
+/// while tucked. A mixer that loses its output (headphones unplugged) is
+/// replaced by one on the output there is then. A sound asked for while the
+/// mixer opens plays when it is open, unless it would by then be
+/// <see cref="Late"/>. The WAVs are embedded
 /// in the board. UI thread only.
 /// </summary>
 sealed class Sounds(BoardContext board)
@@ -46,7 +48,7 @@ sealed class Sounds(BoardContext board)
             var wanted = _wanted;
             Aside(() =>
             {
-                var mixer = SoundMixer.Open();
+                var mixer = SoundMixer.Open(work => board.Ui.Post(work), Renew);
                 if (!board.Ui.Post(() => Opened(mixer, wanted)))
                 {
                     mixer?.Dispose();
@@ -65,6 +67,19 @@ sealed class Sounds(BoardContext board)
         {
             _mixer = null;
             Aside(mixer.Dispose);
+        }
+    }
+
+    /// <summary>The mixer lost its output: a new one opens on whatever output there is now.</summary>
+    void Renew()
+    {
+        if (_mixer is { Broken: true })
+        {
+            Stop();
+            if (board.Revealed)
+            {
+                Ready();
+            }
         }
     }
 
@@ -100,8 +115,11 @@ sealed class Sounds(BoardContext board)
         }
         if (_mixer is { } mixer)
         {
-            mixer.Play(clip);
-            return;
+            if (mixer.Play(clip) || !mixer.Broken)
+            {
+                return;
+            }
+            Renew();
         }
         _waiting = clip;
         _waitingSince = Stopwatch.GetTimestamp();
