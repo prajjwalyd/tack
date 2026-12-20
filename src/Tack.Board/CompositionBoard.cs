@@ -135,6 +135,9 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>Acts as if the GPU device were lost, to try the recovery (development tools).</summary>
     public void LoseDevice() => _life.LoseDevice();
 
+    /// <summary>The middle of print <paramref name="index"/> as the row shows now, physical px on <see cref="KeyboardWindow"/>; null for none (development tools: a scripted drag).</summary>
+    public (int X, int Y)? PrintPoint(int index) => _board.Input.Sight.PrintPoint(index);
+
     public void Dispose()
     {
         _life.Dispose();

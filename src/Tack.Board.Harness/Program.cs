@@ -66,7 +66,8 @@ static class Program
             });
         }
         using var curtain = new Curtain();
-        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, command)));
+        var drags = new DragScenes(board, actions, scenes, curtain, ui);
+        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, drags, command)));
         return 0;
     }
 
@@ -154,11 +155,26 @@ static class Program
         }
     }
 
-    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal; or the board as it is.</summary>
-    static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, HarnessWindow.Command command)
+    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal, a print dragged along the row (<see cref="DragScenes"/>); or the board as it is.</summary>
+    static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, DragScenes drags, HarnessWindow.Command command)
     {
         switch (command)
         {
+            case HarnessWindow.Command.StillDrag:
+                drags.Along();
+                break;
+            case HarnessWindow.Command.StillDragEdge:
+                drags.Edge();
+                break;
+            case HarnessWindow.Command.StillDragCancel:
+                drags.Escape();
+                break;
+            case HarnessWindow.Command.StillDragOut:
+                drags.Out();
+                break;
+            case HarnessWindow.Command.StillDragTuck:
+                drags.Tuck();
+                break;
             case HarnessWindow.Command.StillSnip:
                 Harness.Stills.Take(board, curtain, ui, "flight", 200, 350, 500, 650, 800, 1000, 1600);
                 _ = scenes.SnipAsync(tip: false);

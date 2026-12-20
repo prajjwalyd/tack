@@ -39,3 +39,11 @@ GetWindowThreadProcessId
 IsWindowVisible
 GetClassName
 GetWindow
+PostMessage
+GetWindowRect
+WM_LBUTTONDOWN
+WM_LBUTTONUP
+WM_MOUSEMOVE
+WM_KEYDOWN
+DwmGetWindowAttribute
+DWMWINDOWATTRIBUTE

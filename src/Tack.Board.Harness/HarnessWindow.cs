@@ -49,6 +49,11 @@ static unsafe class HarnessWindow
         StillKeep,
         StillReorder,
         StillReveal,
+        StillDrag,
+        StillDragEdge,
+        StillDragCancel,
+        StillDragOut,
+        StillDragTuck,
     }
 
     /// <summary>Each hotkey (with Ctrl+Alt+Shift) and what it does.</summary>
@@ -116,7 +121,7 @@ static unsafe class HarnessWindow
                 }
                 return default;
             }
-            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.StillReveal)
+            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.StillDragTuck)
             {
                 s_handler?.Invoke((Command)(message - PInvoke.WM_APP));
                 return default;
