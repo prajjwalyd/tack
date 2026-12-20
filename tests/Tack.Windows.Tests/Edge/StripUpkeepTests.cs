@@ -37,9 +37,13 @@ public sealed unsafe class StripUpkeepTests
         Assert.DoesNotContain(first, OwnWindows.Of(StripThread.ClassName));
 
         var second = OwnWindows.Of(StripThread.ClassName)[0];
+        var place = OwnWindows.Rect(second);
         PInvoke.ShowWindow(second, SHOW_WINDOW_CMD.SW_HIDE);
+        // Made again where it was, unless an app gone full screen there meanwhile
+        // leaves that monitor without one: what is in front elsewhere is no matter.
         Assert.True(OwnWindows.Until(() => OwnWindows.Of(StripThread.ClassName) is var now
-            && !now.Contains(second) && now.Count == Monitors.All().Count - Monitors.FullScreen().Count && now.All(s => PInvoke.IsWindowVisible(s))));
+            && !now.Contains(second) && now.All(s => PInvoke.IsWindowVisible(s))
+            && (now.Any(s => OwnWindows.Rect(s).Equals(place)) || Monitors.FullScreen().Any(m => m.Contains(place.left, place.top)))));
     }
 
     [Fact]
