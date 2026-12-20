@@ -74,6 +74,24 @@ sealed class BoardScene
 
     public ContainerVisual Overlay { get; }
 
+    /// <summary>
+    /// Where a print's <paramref name="slot"/> on the track shows on the
+    /// window, the board flat, as a term of <paramref name="expression"/>
+    /// (whose references it sets): it follows the row's glides and scroll and
+    /// the board's width as the compositor plays them.
+    /// </summary>
+    public string SlotOnWindow(ExpressionAnimation expression, Visual slot)
+    {
+        expression.SetReferenceParameter("stage", Stage);
+        expression.SetReferenceParameter("board", Board);
+        expression.SetReferenceParameter("rail", Rail);
+        expression.SetReferenceParameter("middle", _middle);
+        expression.SetReferenceParameter("track", Track);
+        expression.SetReferenceParameter("slot", slot);
+        return "Vector3(stage.Offset.X + middle.Offset.X + track.Offset.X + slot.Offset.X, "
+            + "board.Offset.Y + rail.Offset.Y + track.Offset.Y + slot.Offset.Y, 0)";
+    }
+
     /// <summary>The cork's visual, which the edge fades show a picture of.</summary>
     public Visual Cork => Chrome.Visual;
 

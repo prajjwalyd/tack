@@ -161,7 +161,8 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         var stand = new FlightStandIn(frame.Compositor, item, rest, surface, painting);
         flying.StandIn = stand;
         flying.Surface = surface;
-        frame.Scene.Overlay.Children.InsertAtTop(stand.Visual);
+        frame.Scene.Overlay.Children.InsertAtTop(stand.Anchor);
+        stand.Home(frame.Scene, view.Slot, path.Times);
         frame.DrawWhole(true);
 
         var keyframer = frame.Keyframer;
@@ -199,7 +200,7 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         }
         if (flying.StandIn is { } stand)
         {
-            stand.Visual.Parent?.Children.Remove(stand.Visual);
+            stand.Anchor.Parent?.Children.Remove(stand.Anchor);
             stand.Dispose();
         }
         flying.Surface?.Dispose();
