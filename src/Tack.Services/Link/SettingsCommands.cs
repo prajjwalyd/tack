@@ -75,6 +75,7 @@ sealed class SettingsCommands(SettingsChanges settings, Reveal reveal, IPhoneLin
             SettingSwitch.EdgeReveal => settings.SetEdgeReveal,
             SettingSwitch.Flight => settings.SetFlight,
             SettingSwitch.Slide => settings.SetSlide,
+            SettingSwitch.Welcome => settings.SetWelcome,
             SettingSwitch.UpdatesCheck => settings.SetUpdatesCheck,
             SettingSwitch.Phone => settings.SetPhoneOn,
             SettingSwitch.Autostart => settings.SetAutostart,

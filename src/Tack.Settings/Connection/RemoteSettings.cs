@@ -53,6 +53,9 @@ sealed class RemoteSettings
 
     public void SetSlide(bool on) => Switch(SettingSwitch.Slide, on);
 
+    /// <summary>The welcome has been shown: Tack never asks for it again.</summary>
+    public void WelcomeShown() => Switch(SettingSwitch.Welcome, false);
+
     public void SetUpdatesCheck(bool on) => Switch(SettingSwitch.UpdatesCheck, on);
 
     public void SetPhoneOn(bool on) => Switch(SettingSwitch.Phone, on);

@@ -47,7 +47,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
     {
         _storage = new Storage(paths);
         var state = AppState.Load(_storage);
-        _host = new HostWindow();
+        _host = new HostWindow(identity.WindowName);
         // Signing out or shutting down ends Tack without Quit: write board.json then, as 0.2 did on every exit.
         SessionEnd.Follow(_host, () =>
         {
@@ -124,6 +124,14 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         _poller = StartPoller(state, reveal);
         DevBoardShot.Start(state, reveal, restore.Done);
         DevSettingsOpen.Start(_host, _settings);
+        // Tack started again while running (Start, the desktop): Settings opens, in front.
+        _host.Listen(SecondLaunch.Message, (_, _) => _settings?.Open());
+        // The very first start on this PC opens Settings with a welcome; every later one, Windows' at sign-in too, stays in the tray.
+        if (state.Welcomes)
+        {
+            changes.Change(s => s with { Welcome = true });
+            _settings.Open();
+        }
     }
 
     /// <summary>What the board asks of the app, each command handed to the service that does it.</summary>

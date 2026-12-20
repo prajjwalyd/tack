@@ -33,7 +33,11 @@ public sealed class AppState
         Settings = saved.Settings;
         _restore = saved.Prints;
         _holdSaves = loaded.MustNotSave;
+        Welcomes = FirstStart.Welcomes(loaded);
     }
+
+    /// <summary>This is the very first start of Tack on this PC (<see cref="FirstStart"/>): Settings opens with a welcome.</summary>
+    public bool Welcomes { get; }
 
     /// <summary>The lock over everything here.</summary>
     public Lock Gate { get; } = new();
