@@ -24,8 +24,8 @@
                         <TextBlock x:Name="SizeDescription" Text="The board and everything on it."
                                    Style="{StaticResource SettingsRowDescription}" />
                     </StackPanel>
-                    <!-- A choice of the sizes there are, named by their percentage as Windows Settings names a display's scale.
-                         (A Slider was the first choice, but WinUI 2.3.9 fails to lay one out in this app.) -->
+                    <!-- A choice of the sizes there are, named by their percentage as Windows Settings names a display's scale,
+                         a dropdown like the speed's. -->
                     <ComboBox x:Name="Sizes" Grid.Column="2" Width="164" VerticalAlignment="Center" AutomationProperties.Name="Board size" />
                 </Grid>
             </Border>
