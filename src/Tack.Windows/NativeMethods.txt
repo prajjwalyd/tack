@@ -65,7 +65,6 @@ OleUninitialize
 OpenProcess
 PrintWindow
 PeekMessage
-PlaySound
 PostMessage
 PostThreadMessage
 Process32FirstW

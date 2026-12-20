@@ -104,6 +104,7 @@ public sealed class CompositionBoard : IDisposable
         {
             _board.Revealed = true;
             _board.Input.Revealed(true);
+            _parts.Sounds.Ready();
         }
         _timer.Start(_life.State);
         _life.Reveal();
