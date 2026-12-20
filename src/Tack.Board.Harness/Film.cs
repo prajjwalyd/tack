@@ -4,9 +4,7 @@ using Tack.Core.Geometry;
 using Tack.Core.Threading;
 using Windows.Win32;
 using Windows.Win32.Foundation;
-using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
-using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Tack.Board.Harness;
 
@@ -45,7 +43,7 @@ static unsafe class Film
         {
             // Never before the curtain is drawn.
             Thread.Sleep(150);
-            var frames = Record(area, (HWND)curtain.Handle, Lead + ms, () => ui.Post(() =>
+            var frames = Record(area, curtain.Handle, Lead + ms, () => ui.Post(() =>
             {
                 HarnessLog.Write($"motion: {name}");
                 start();
@@ -60,7 +58,7 @@ static unsafe class Film
     /// Grabs <paramref name="area"/> once a composed frame for <paramref name="ms"/> ms,
     /// calling <paramref name="start"/> after the lead; each frame's time is from then.
     /// </summary>
-    static List<(double Ms, byte[] Pixels)> Record(Rect area, HWND curtain, int ms, Action start)
+    static List<(double Ms, byte[] Pixels)> Record(Rect area, nint curtain, int ms, Action start)
     {
         var frames = new List<(double, byte[])>();
         var (cols, rows) = (area.W / Step, area.H / Step);
@@ -95,9 +93,9 @@ static unsafe class Film
                 }
                 PInvoke.DwmFlush();
                 var at = Stopwatch.GetElapsedTime(begun).TotalMilliseconds - Lead;
-                var others = Others(curtain, area);
+                var others = ForeignWindows.Over(curtain, area);
                 PInvoke.BitBlt(memory, 0, 0, area.W, area.H, screen, area.X, area.Y, ROP_CODE.SRCCOPY);
-                others.AddRange(Others(curtain, area));
+                others.AddRange(ForeignWindows.Over(curtain, area));
                 masked.UnionWith(others.Select(o => o.Who));
                 var kept = new byte[cols * rows * 4];
                 var from = (byte*)bits;
@@ -130,35 +128,5 @@ static unsafe class Film
             HarnessLog.Write($"film: blacked out another program's window: {other}");
         }
         return frames;
-    }
-
-    /// <summary>Where other programs' windows above the curtain cover <paramref name="area"/>, physical px.</summary>
-    static List<(Rect Rect, string Who)> Others(HWND curtain, Rect area)
-    {
-        var others = new List<(Rect, string)>();
-        var name = stackalloc char[128];
-        var own = (uint)Environment.ProcessId;
-        for (var w = PInvoke.GetWindow(curtain, GET_WINDOW_CMD.GW_HWNDPREV); !w.IsNull; w = PInvoke.GetWindow(w, GET_WINDOW_CMD.GW_HWNDPREV))
-        {
-            uint pid;
-            _ = PInvoke.GetWindowThreadProcessId(w, &pid);
-            if (pid == own || !PInvoke.IsWindowVisible(w) || Cloaked(w) || !PInvoke.GetWindowRect(w, out var r))
-            {
-                continue;
-            }
-            if (r.left < area.X + area.W && r.right > area.X && r.top < area.Y + area.H && r.bottom > area.Y)
-            {
-                var length = PInvoke.GetClassName(w, name, 128);
-                var rect = new Rect(r.left, r.top, r.right - r.left, r.bottom - r.top);
-                others.Add((rect, $"process {pid}, {new string(name, 0, length)}, {rect}"));
-            }
-        }
-        return others;
-    }
-
-    static bool Cloaked(HWND window)
-    {
-        uint cloaked = 0;
-        return PInvoke.DwmGetWindowAttribute(window, DWMWINDOWATTRIBUTE.DWMWA_CLOAKED, &cloaked, sizeof(uint)).Succeeded && cloaked != 0;
     }
 }

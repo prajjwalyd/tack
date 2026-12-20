@@ -46,13 +46,17 @@ static class BoardPicture
 
     static bool Grab(Curtain curtain, Rect rect, string file)
     {
-        var others = OtherWindows.Above(curtain.Handle, rect);
+        var before = ForeignWindows.Over(curtain.Handle, rect);
         if (ScreenGrab.GrabPicture(rect) is not { } picture)
         {
             return false;
         }
-        others.AddRange(OtherWindows.Above(curtain.Handle, rect));
-        OtherWindows.BlackOut(picture, rect, others);
+        List<(Rect Rect, string Who)> over = [.. before, .. ForeignWindows.Over(curtain.Handle, rect)];
+        if (over.Count > 0)
+        {
+            ForeignWindows.BlackOut(picture, rect, over.Select(o => o.Rect));
+            HarnessLog.Write($"picture: blacked out {string.Join("; ", over.Select(o => o.Who).Distinct())}");
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllBytes(file, PictureEncoder.PngAsync(picture).GetAwaiter().GetResult());
         return true;
