@@ -104,6 +104,7 @@ public sealed class CompositionBoard : IDisposable
         {
             _board.Revealed = true;
             _board.Input.Revealed(true);
+            _parts.Sounds.Ready();
         }
         _timer.Start(_life.State);
         _life.Reveal();
@@ -266,7 +267,7 @@ public sealed class CompositionBoard : IDisposable
         _life.Measured += line => Measured?.Invoke(line);
         _life.Shown += () => _board.Frame?.PaintCards(_paint.Painting());
         _life.Drawn += Drawn;
-        _life.Hidden += Hidden;
+        _life.Hidden += _parts.Hidden;
         _life.Releasing += () =>
         {
             _parts.Leaving.ForgetAll();
@@ -286,15 +287,5 @@ public sealed class CompositionBoard : IDisposable
         _timer.Commit(frame.Compositor, "prints");
         _parts.Notice.DevicesReady();
         _parts.Flights.DevicesReady();
-    }
-
-    /// <summary>The board has folded up and hidden: every motion stops and every layer is put back at rest.</summary>
-    void Hidden()
-    {
-        _parts.Swings.Clear();
-        _parts.Leaving.ForgetAll();
-        _parts.Lift.Settle();
-        _parts.Motions.Rest();
-        _parts.Sounds.Stop();
     }
 }

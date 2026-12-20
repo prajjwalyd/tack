@@ -77,6 +77,16 @@ sealed class BoardParts
     /// <summary>Clear board: the prints falling, and Undo hanging them back.</summary>
     public Clearing Clearing { get; }
 
+    /// <summary>The board has folded up and hidden: every motion stops and every layer is put back at rest.</summary>
+    public void Hidden()
+    {
+        Swings.Clear();
+        Leaving.ForgetAll();
+        Lift.Settle();
+        Motions.Rest();
+        Sounds.Stop();
+    }
+
     /// <summary>
     /// Windows' "Animation effects" changed, as the XAML board followed them:
     /// with less motion every swing, breeze and fall stops where it is, a

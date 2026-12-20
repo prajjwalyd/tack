@@ -65,7 +65,6 @@ OleUninitialize
 OpenProcess
 PrintWindow
 PeekMessage
-PlaySound
 PostMessage
 PostThreadMessage
 Process32FirstW
@@ -182,3 +181,16 @@ ABM_REMOVE
 ABN_FULLSCREENAPP
 MonitorFromWindow
 IsZoomed
+XAudio2CreateWithVersionInfo
+IXAudio2
+IXAudio2SourceVoice
+IXAudio2MasteringVoice
+XAUDIO2_BUFFER
+XAUDIO2_VOICE_STATE
+XAUDIO2_END_OF_STREAM
+XAUDIO2_VOICE_NOSAMPLESPLAYED
+XAUDIO2_DEFAULT_PROCESSOR
+NTDDI_WIN10_CO
+WAVEFORMATEX
+IXAudio2EngineCallback
+IXAudio2VoiceCallback
