@@ -2,8 +2,8 @@ namespace Tack.Core.Pinboard.Layout;
 
 /// <summary>
 /// The pins' colours: a stable first colour from each print's id, and no two
-/// neighbouring unkept pins of one colour. On a clash the newer print changes,
-/// so pins already seen keep theirs.
+/// neighbouring unkept pins of one colour. On a clash the newer print changes
+/// (or the one moved along the row by hand), so pins already seen keep theirs.
 /// </summary>
 public static class PinPalette
 {

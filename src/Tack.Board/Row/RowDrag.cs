@@ -17,7 +17,10 @@ namespace Tack.Board.Row;
 /// the pointer's moves or the step's own end, and the print rides each glide
 /// of the row on the same curve, so it stays under the pointer. Let go, it
 /// glides into its place and settles, and the app, the phone and screen
-/// readers hear the new order; given up, the row glides back as it was. With
+/// readers hear the new order; given up, the row glides back as it was. No pin
+/// changes colour while prints pass each other; let go in a new place, only
+/// the carried print's pin changes if it matches a neighbour's (or, where two
+/// pins of one colour meet in the gap it left, the right one, as ever). With
 /// less motion it does not lift, and the others simply move. UI thread only.
 /// </summary>
 sealed class RowDrag : IRowDrag
@@ -68,6 +71,7 @@ sealed class RowDrag : IRowDrag
         (_item, _grab, _x, _from) = (item, grab, x, Row.IndexOf(item));
         _before = [.. Row.Items.Select(each => each.Id)];
         _lift.Raise(item);
+        Row.HoldPins();
         Carry();
         return true;
     }
@@ -84,9 +88,14 @@ sealed class RowDrag : IRowDrag
         {
             return;
         }
-        Settle(item, Seen(item, _scroller.Position));
         var to = Row.IndexOf(item);
-        if (to < 0 || to == _from)
+        var moved = to >= 0 && to != _from;
+        if (moved)
+        {
+            PrintRow.Yield(item);
+        }
+        Settle(item, Seen(item, _scroller.Position));
+        if (!moved)
         {
             return;
         }
@@ -159,10 +168,11 @@ sealed class RowDrag : IRowDrag
         return RowDrags.Within(Row.Current, Row.IndexOf(item), left, first, last);
     }
 
-    /// <summary>The carry is over: the print, seen at <paramref name="seen"/>, glides into its place and settles from its lift.</summary>
+    /// <summary>The carry is over: the print, seen at <paramref name="seen"/>, glides into its place and settles from its lift, and the pins clash no more.</summary>
     void Settle(PrintItem item, double seen)
     {
         _item = null;
+        Row.ReleasePins();
         if (!item.Leaving)
         {
             _board.Frame?.Views.Let(item, seen, Animate ? _board.Clock.LayoutMs : null);
