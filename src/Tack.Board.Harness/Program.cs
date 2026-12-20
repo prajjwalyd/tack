@@ -35,7 +35,7 @@ static class Program
         }
         if (options.MakeHome is { } home)
         {
-            SyntheticHome.WriteAsync(home, options.Prints, options.Felt, options.Frame, options.Paper).GetAwaiter().GetResult();
+            SyntheticHome.WriteAsync(home, options.Prints, options.Felt, options.Frame, options.Paper, options.Size).GetAwaiter().GetResult();
             HarnessLog.Write($"home: {options.Prints} prints in {home}");
             return 0;
         }
@@ -49,7 +49,7 @@ static class Program
         actions.Use(prints);
         using var board = new CompositionBoard(ui, actions, feed, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
         actions.KeyboardWindow = () => board.KeyboardWindow;
-        var scenes = new HarnessScenes(board, actions, look, ui);
+        var scenes = new HarnessScenes(board, actions, look, ui, BoardSizes.Scale(options.Size ?? settings.BoardSize));
         board.Measured += line => HarnessLog.Write(line);
         board.PointerLeft += () => HarnessLog.Write("pointer left");
         board.PointerArrived += () => HarnessLog.Write("pointer arrived");
