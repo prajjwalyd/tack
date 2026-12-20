@@ -104,6 +104,23 @@ public sealed class BoardActions(
         }
     }
 
+    /// <summary>
+    /// Kept in the view, so the pointer leaving cannot take Undo away. Once
+    /// Undo goes the poller looks again: a pointer off the board by then tucks
+    /// it the leave delay later, as no window would say it left.
+    /// </summary>
+    public void OfferingUndo(bool on)
+    {
+        lock (state.Gate)
+        {
+            state.View.UndoOffered = on;
+        }
+        if (!on)
+        {
+            reveal.WakePoller();
+        }
+    }
+
     /// <summary>A board the pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>) unless a click took the keyboard, which the poller decides on.</summary>
     public void KeyboardLost()
     {

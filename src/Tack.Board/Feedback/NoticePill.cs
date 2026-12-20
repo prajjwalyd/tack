@@ -278,11 +278,12 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         dismiss?.Invoke();
     }
 
-    /// <summary>The board takes the pointer down to the pill while Undo is offered, and the app hears where.</summary>
+    /// <summary>The board takes the pointer down to the pill while Undo is offered, and the app hears where and keeps it down.</summary>
     void Hold(BoardFrame frame, bool on)
     {
         frame.UndoWidth = on ? Math.Max(_clearedWidth, frame.Width) : null;
         board.Input.Laid(frame);
+        board.Actions.OfferingUndo(on);
         UndoChanged?.Invoke();
     }
 

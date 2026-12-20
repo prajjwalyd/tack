@@ -166,6 +166,8 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 
     public void Pressing(bool on) => Log(on ? "pressing" : "press let go");
 
+    public void OfferingUndo(bool on) => Log(on ? "offering undo" : "undo gone");
+
     public void KeyboardLost() => Log("keyboard lost");
 
     public void ReleaseFocus()

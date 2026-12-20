@@ -69,10 +69,17 @@ public sealed class View
     /// </summary>
     public bool Pressing { get; set; }
 
+    /// <summary>
+    /// The notice offers Undo after a clear: the board stays down meanwhile,
+    /// wherever the pointer goes, so leaving it cannot take Undo away. A click
+    /// elsewhere, a full-screen app or a tuck asked for still send it up.
+    /// </summary>
+    public bool UndoOffered { get; set; }
+
     /// <summary>Settings has the keyboard focus and holds the board down, so changes show live.</summary>
     public bool SettingsHeld { get; set; }
 
-    /// <summary>A full-screen app is in front.</summary>
+    /// <summary>A full-screen app is in front on the monitor last asked about: the board's while it is down, the edge's the pointer reached, or a new print's.</summary>
     public bool Fullscreen { get; set; }
 
     /// <summary>What is in front is Snipping Tool's own overlay: it keeps the edge from revealing, but never holds back a new capture's board.</summary>
@@ -82,7 +89,8 @@ public sealed class View
     /// Starts a tuck: the new generation, or null if the board is not shown.
     /// Everything that kept it open is forgotten, the Settings hold too: a tuck
     /// is the user's say or a full-screen app's. A press ends with it: the
-    /// board lets the pointer go as it goes up.
+    /// board lets the pointer go as it goes up. So does Undo: the notice goes
+    /// with the board.
     /// </summary>
     public ulong? Tuck()
     {
@@ -99,6 +107,7 @@ public sealed class View
         (Approach, Strip) = (null, null);
         SettingsHeld = false;
         Pressing = false;
+        UndoOffered = false;
         return Generation;
     }
 

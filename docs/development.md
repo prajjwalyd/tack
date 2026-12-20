@@ -194,7 +194,11 @@ Chrome or Edge).
   counts the pointer on the board only while a window of Tack's is under
   it (`WindowFromPoint`), so a window over the board is off it, and a
   press on the board (which holds the pointer) keeps the board down until
-  its button is up, whatever has the poller look meanwhile. The one
+  its button is up, whatever has the poller look meanwhile. Undo after a
+  clear keeps it down while the notice offers it, wherever the pointer
+  goes (though a click elsewhere or a full-screen app still sends it up),
+  and the app says when Undo goes, so a pointer off the board by then
+  tucks it a leave delay later. The one
   exception: fresh from the edge under a taskbar docked at the top, the
   strip the pointer came from lies above the board's window, where no
   window of Tack's can say when the pointer leaves, so while it rests
@@ -204,7 +208,19 @@ Chrome or Edge).
   reveal's dwell. The edge strips look after themselves the same way, on
   display, session, power, foreground and full-screen notifications
   (`StripWatch`), with none on a monitor where a full-screen app is in
-  front.
+  front. Each monitor counts on its own (`FullScreenMonitors`): in front
+  on a monitor is the first window from the top of the z-order that shows
+  on it, passing over topmost windows that leave some of it uncovered, so
+  a video full screen on one monitor keeps the edge and the board off that
+  monitor only, whichever window has the keyboard. The shell's word on
+  full screen may cover the main monitor only, and a window that already
+  has the keyboard going full screen (a browser's F11) brings nothing to
+  the front, so the edge asks the monitor the pointer reached as it gets
+  there, a walk of the windows that costs a fraction of a millisecond and
+  nothing before. Following the window in front's moves instead
+  (`EVENT_OBJECT_LOCATIONCHANGE` on its thread) was measured and left
+  out: the pointer's and the caret's moves over that window come with
+  it, some 40 a second while the mouse moves.
   The phone board is the same: Tack hears of a phone's request from its
   listening socket and of network changes from Windows, and the phone
   page, rather than asking every few seconds, holds one long-lived request
