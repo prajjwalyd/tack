@@ -55,6 +55,9 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
     /// <summary>Whether a Snipping Tool capture flies onto the board; the board follows at once.</summary>
     public void SetFlight(bool on) => Change(s => s with { Flight = on });
 
+    /// <summary>Whether the board slides down rather than swinging down; the board follows from its next reveal or tuck.</summary>
+    public void SetSlide(bool on) => Change(s => s with { Slide = on });
+
     /// <summary>The board colour.</summary>
     public void SetFelt(Felt felt) => Change(s => s with { Appearance = s.Appearance with { Felt = felt } });
 

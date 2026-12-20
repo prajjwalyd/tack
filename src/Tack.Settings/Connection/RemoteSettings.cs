@@ -51,6 +51,8 @@ sealed class RemoteSettings
 
     public void SetFlight(bool on) => Switch(SettingSwitch.Flight, on);
 
+    public void SetSlide(bool on) => Switch(SettingSwitch.Slide, on);
+
     public void SetUpdatesCheck(bool on) => Switch(SettingSwitch.UpdatesCheck, on);
 
     public void SetPhoneOn(bool on) => Switch(SettingSwitch.Phone, on);
