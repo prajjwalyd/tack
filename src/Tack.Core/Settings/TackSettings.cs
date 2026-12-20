@@ -32,6 +32,9 @@ public sealed record TackSettings
     /// <summary>The one-time tip about Snipping Tool's own notification has been shown.</summary>
     public bool SnipTipShown { get; init; }
 
+    /// <summary>The welcome at the top of Settings is still to be shown: set on the very first start of Tack on a PC, cleared once Settings has shown it.</summary>
+    public bool Welcome { get; init; }
+
     /// <summary>Shows or hides the board, as "Win+Alt+S"; empty for none.</summary>
     public string ToggleShortcut { get; init; } = Chord.DefaultToggle;
 

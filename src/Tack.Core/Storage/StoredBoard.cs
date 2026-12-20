@@ -41,6 +41,8 @@ internal sealed class StoredBoard
 
     public bool SnipTipShown { get; set; }
 
+    public bool Welcome { get; set; }
+
     public string ToggleShortcut { get; set; } = Chord.DefaultToggle;
 
     public string PinShortcut { get; set; } = Chord.DefaultPin;
@@ -58,6 +60,7 @@ internal sealed class StoredBoard
         Appearance = Appearance.ToSettings(),
         Updates = Updates.ToSettings(),
         SnipTipShown = SnipTipShown,
+        Welcome = Welcome,
         ToggleShortcut = ToggleShortcut,
         PinShortcut = PinShortcut,
         Phone = Phone.ToSettings(),
@@ -76,6 +79,7 @@ internal sealed class StoredBoard
         Appearance = StoredAppearance.Of(settings.Appearance),
         Updates = StoredUpdates.Of(settings.Updates),
         SnipTipShown = settings.SnipTipShown,
+        Welcome = settings.Welcome,
         ToggleShortcut = settings.ToggleShortcut,
         PinShortcut = settings.PinShortcut,
         Phone = StoredPhone.Of(settings.Phone),

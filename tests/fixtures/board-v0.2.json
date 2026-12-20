@@ -39,6 +39,7 @@
     "check": true
   },
   "snipTipShown": true,
+  "welcome": false,
   "toggleShortcut": "Win+Alt+S",
   "pinShortcut": "Win+Alt+C",
   "phone": {
