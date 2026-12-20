@@ -22,6 +22,9 @@ public sealed record TackSettings
     /// <summary>The board slides straight down from the top edge and back up; off, it swings down on its hinge and folds back up.</summary>
     public bool Slide { get; init; }
 
+    /// <summary>How big the board is drawn, a percentage (<see cref="BoardSizes"/>): 100 as it always was.</summary>
+    public int BoardSize { get; init; } = BoardSizes.Default;
+
     public AppearanceSettings Appearance { get; init; } = new();
 
     public UpdateSettings Updates { get; init; } = new();

@@ -32,6 +32,9 @@ internal sealed class StoredBoard
 
     public bool Slide { get; set; }
 
+    [JsonConverter(typeof(BoardSizeJsonConverter))]
+    public int BoardSize { get; set; } = BoardSizes.Default;
+
     public StoredAppearance Appearance { get; set; } = new();
 
     public StoredUpdates Updates { get; set; } = new();
@@ -51,6 +54,7 @@ internal sealed class StoredBoard
         Reveal = Reveal,
         Flight = Flight,
         Slide = Slide,
+        BoardSize = BoardSize,
         Appearance = Appearance.ToSettings(),
         Updates = Updates.ToSettings(),
         SnipTipShown = SnipTipShown,
@@ -68,6 +72,7 @@ internal sealed class StoredBoard
         Reveal = settings.Reveal,
         Flight = settings.Flight,
         Slide = settings.Slide,
+        BoardSize = settings.BoardSize,
         Appearance = StoredAppearance.Of(settings.Appearance),
         Updates = StoredUpdates.Of(settings.Updates),
         SnipTipShown = settings.SnipTipShown,

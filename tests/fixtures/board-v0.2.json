@@ -29,6 +29,7 @@
   "reveal": "normal",
   "flight": true,
   "slide": false,
+  "boardSize": 100,
   "appearance": {
     "felt": "green",
     "frame": "aluminium",
