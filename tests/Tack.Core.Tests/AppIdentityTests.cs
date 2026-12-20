@@ -35,6 +35,15 @@ public class AppIdentityTests
     }
 
     [Fact]
+    public void The_host_window_is_named_after_its_copy_so_a_second_start_reaches_only_its_own()
+    {
+        Assert.Equal("app.tack.board", AppIdentity.Release.WindowName);
+        Assert.Equal("app.tack.board.dev", AppIdentity.Development.WindowName);
+        Assert.Equal("app.tack.board.dev.shot1", AppIdentity.Development.Instance("shot1").WindowName);
+        Assert.NotEqual(AppIdentity.Development.Instance("manual").WindowName, AppIdentity.Development.Instance("shot1").WindowName);
+    }
+
+    [Fact]
     public void A_copy_run_beside_others_has_a_mutex_and_pipe_of_its_own_and_the_same_run_value()
     {
         var copy = AppIdentity.Development.Instance("shot1");

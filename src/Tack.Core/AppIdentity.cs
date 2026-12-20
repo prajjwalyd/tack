@@ -23,7 +23,14 @@ public sealed record AppIdentity(string MutexName, string RunValueName, string D
     /// to it. It follows the mutex, so whatever runs as another Tack (a debug
     /// build, a dev instance) has a pipe of its own too.
     /// </summary>
-    public string LinkName => MutexName[(MutexName.IndexOf('\\', StringComparison.Ordinal) + 1)..] + ".link";
+    public string LinkName => WindowName + ".link";
+
+    /// <summary>
+    /// The title of Tack's hidden host window: the mutex's name without its
+    /// namespace, so a second start of this Tack finds its window and never
+    /// another copy's.
+    /// </summary>
+    public string WindowName => MutexName[(MutexName.IndexOf('\\', StringComparison.Ordinal) + 1)..];
 
     /// <summary>The mutex that keeps Settings to one window per Tack.</summary>
     public string SettingsMutexName => MutexName + ".settings";
