@@ -200,10 +200,17 @@ Chrome or Edge).
   (`StripWatch`), with none on a monitor where a full-screen app is in
   front.
   The phone board is the same: Tack hears of a phone's request from its
-  listening socket and of network changes from Windows, and the phone
-  page, rather than asking every few seconds, holds one long-lived request
-  (Server-Sent Events) on which Tack writes only when the board changes.
-  With no page open, it adds no timer and no wake-up.
+  listening socket, and of NetBird from NetBird's own service, which, while
+  the switch is on, streams its status to Tack over its local pipe (the
+  DaemonService's SubscribeStatus, gRPC over HTTP/2 from .NET's own
+  HttpClient, with the few fields Tack reads taken by hand from the
+  protobuf): one message at once, then one per change, and nothing in
+  between. When the service stops, Tack waits for Windows to say it started
+  again (the Service Control Manager's change notifications) or for an
+  address to change. The phone page, rather than asking every few seconds,
+  holds one long-lived request (Server-Sent Events) on which Tack writes
+  only when the board changes. With no page open, it adds no timer and no
+  wake-up.
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or

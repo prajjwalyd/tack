@@ -77,16 +77,18 @@ Who gets in, layer by layer:
    that allows only the phone to reach the PC on TCP port 7717.
 2. **Tack listens only on the PC's NetBird address** (100.x.y.z, port
    7717): never on your Wi-Fi, office network or the internet.
-3. **Every request must come from a device NetBird lists**, which Tack reads
-   from NetBird's own client (`netbird status`, run from NetBird's folder
-   in Program Files only, which Windows names, and given 5 seconds to
-   answer). A connection from anything else is closed before Tack reads a
-   byte of it. WireGuard ties each address to a device's key, so the sender
-   is who NetBird says it is, and Tack checks that again before it answers
-   an API request and before each word it sends down the page's stream
-   (below). Once its list of peers is 10 seconds old, the next check asks
-   NetBird again; checks that come while it is asking use the list it has,
-   and if NetBird does not answer, Tack keeps the last list it got.
+3. **Every request must come from a device NetBird lists**, which Tack hears
+   from the NetBird service on this PC itself, through the local pipe
+   NetBird's own app and `netbird` tool use (opened under the name only an
+   administrator's NetBird can create, as NetBird's own clients do). While
+   the switch is on, NetBird tells Tack its list at once and again each
+   time it changes, so Tack's list is as fresh as NetBird's. A connection
+   from anything else is closed before Tack reads a byte of it. WireGuard
+   ties each address to a device's key, so the sender is who NetBird says
+   it is, and Tack checks that again, against NetBird's latest list, before
+   it answers an API request and before each word it sends down the page's
+   stream (below). When NetBird stops or disconnects, Tack stops serving
+   the board until it is back.
 4. **Nothing of the board reaches a device you have not allowed.** The first
    time a device asks, Settings opens at its phone page showing "pixel wants
    to use your board" with the device's name and address in NetBird and a
@@ -262,8 +264,9 @@ Every connection Tack makes comes from `Tack.exe` itself. With Tack running,
 this lists them once a second for 3 minutes. Turn off the update check in
 Settings first, or the list also shows the check of GitHub (443) about 45
 seconds in. With **Use on your phone** on, it also shows your devices
-(100.x.y.z addresses) connecting to port 7717, and Tack runs NetBird's own
-`netbird.exe status` now and then to read the list of devices:
+(100.x.y.z addresses) connecting to port 7717. Tack hears the list of
+devices from the NetBird service over a local pipe, which is not a network
+connection and so is not listed:
 
 ```powershell
 $tack = (Get-Process tack).Id
