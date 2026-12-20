@@ -15,7 +15,6 @@ public sealed class WaveClipTests
         Assert.Equal(44100u, clip.Format.nSamplesPerSec);
         Assert.Equal(16, clip.Format.wBitsPerSample);
         Assert.Equal(8820u, clip.Length);
-        Assert.Equal(100, clip.Duration.TotalMilliseconds, 3);
     }
 
     [Fact]

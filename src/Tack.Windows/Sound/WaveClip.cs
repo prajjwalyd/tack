@@ -30,9 +30,6 @@ public sealed unsafe class WaveClip
     /// <summary>The samples' size in bytes.</summary>
     internal uint Length { get; }
 
-    /// <summary>How long it plays.</summary>
-    public TimeSpan Duration => TimeSpan.FromSeconds((double)Length / Format.nAvgBytesPerSec);
-
     /// <summary>The clip in a whole RIFF WAV file; null if it is not one, or not plain PCM or float.</summary>
     public static WaveClip? Read(ReadOnlySpan<byte> wave)
     {
