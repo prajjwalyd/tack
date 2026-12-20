@@ -7,7 +7,7 @@
 # deleted afterwards. Nothing leaves the machine.
 #
 # -Section is where Settings opens: "top", "phone" (the phone page) or a group
-# of the list ("general", "speed", "appearance", "shortcuts", "updates"), or
+# of the list ("board", "snips", "appearance", "shortcuts", "startup", "updates"), or
 # "all": a picture of each in turn, as <Out>-<id>.png, from one start.
 # -Theme draws it "light" or "dark" whatever Windows uses.
 param(

@@ -38,12 +38,15 @@
         <Rectangle x:Name="HeadLine" Style="{StaticResource SettingsDivider}" VerticalAlignment="Bottom" Opacity="0" />
 
         <ScrollViewer x:Name="ListScroll" Grid.Row="1">
-            <StackPanel x:Name="List" Spacing="20" Padding="20,4,20,24">
-                <sections:PhoneCard x:Name="PhoneCardSection" />
-                <sections:GeneralSection x:Name="GeneralSection" />
-                <sections:SpeedSection x:Name="SpeedSection" />
+            <!-- Most used first: how the board comes down and its size, then what a snip does, the look and the
+                 shortcuts; the phone, a place of its own; and what is set once, startup and updates, last. -->
+            <StackPanel x:Name="List" Spacing="28" Padding="20,4,20,24">
+                <sections:BoardSection x:Name="BoardSection" />
+                <sections:SnipsSection x:Name="SnipsSection" />
                 <sections:AppearanceSection x:Name="AppearanceSection" />
                 <sections:ShortcutsSection x:Name="ShortcutsSection" />
+                <sections:PhoneCard x:Name="PhoneCardSection" />
+                <sections:StartupSection x:Name="StartupSection" />
                 <sections:UpdatesSection x:Name="UpdatesSection" />
             </StackPanel>
         </ScrollViewer>

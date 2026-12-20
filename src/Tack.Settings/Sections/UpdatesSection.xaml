@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Updates: this version, the check-when-Tack-starts switch, and a row saying how updates stand
+<!-- About and updates: this version, the check-when-Tack-starts switch, and a row saying how updates stand
      with the one button that fits, a progress bar while it downloads, and the release notes. -->
 <UserControl
     x:Class="Tack.Settings.Sections.UpdatesSection"
@@ -13,7 +13,7 @@
         <Thickness x:Key="ExpanderHeaderBorderThickness">0</Thickness>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="Updates" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
+        <TextBlock Text="About &amp; updates" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
         <StackPanel Spacing="4">
             <Border Style="{StaticResource SettingsCard}">
                 <Grid Style="{StaticResource SettingsRow}">

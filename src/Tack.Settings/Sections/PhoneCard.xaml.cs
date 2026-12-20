@@ -8,7 +8,7 @@ using Tack.Settings.Connection;
 namespace Tack.Settings.Sections;
 
 /// <summary>
-/// Use on your phone: the card at the top of Settings. It says how the phone
+/// Phone: a group of its own, one card, Use on your phone. It says how the phone
 /// link stands (<see cref="PhoneWords.Card"/>), with a dot by tone, and holds
 /// one button that opens the phone page, where the switch, the code and the
 /// allowed devices are. A change of its line is said aloud while the list shows.

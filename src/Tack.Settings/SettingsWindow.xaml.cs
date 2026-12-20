@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Tack.Core.Diagnostics;
 using Tack.Core.Settings;
+using Tack.Link;
 using Tack.Link.FromSettings;
 using Tack.Link.FromTack;
 using Tack.Settings.Connection;
@@ -37,6 +38,8 @@ public sealed partial class SettingsWindow : Window
     readonly ISettingsSection[] _sections;
     bool _loaded;
     bool _active;
+    BoardMonitor? _monitor;
+    int _placedFor;
     string? _wanted;
 
     /// <param name="session">Tack: the settings, the phone board and updates, which the sections show and render again when they change.</param>
@@ -54,7 +57,7 @@ public sealed partial class SettingsWindow : Window
             presenter.IsMinimizable = false;
         }
         _context = new SettingsContext(_settings, session.Version, Root, DispatcherQueue, Go, () => PhoneScroll.Visibility == Visibility.Visible, FocusTop, Announce);
-        _sections = [PhoneCardSection, GeneralSection, SpeedSection, AppearanceSection, ShortcutsSection, UpdatesSection, PhonePage];
+        _sections = [BoardSection, SnipsSection, AppearanceSection, ShortcutsSection, PhoneCardSection, StartupSection, UpdatesSection, PhonePage];
         foreach (var section in _sections)
         {
             section.Start(_context);
@@ -97,7 +100,7 @@ public sealed partial class SettingsWindow : Window
     /// </summary>
     internal void Open(string? page, bool quietly)
     {
-        SettingsPlacer.Place(this, Handle, _session.Monitor);
+        Place(_session.Monitor);
         if (quietly)
         {
             AppWindow.Show(activateWindow: false);
@@ -123,7 +126,7 @@ public sealed partial class SettingsWindow : Window
             Attention.Ask(Handle);
             return;
         }
-        SettingsPlacer.Place(this, Handle, show.Monitor);
+        Place(show.Monitor);
         Activate();
         if (show.Page is not null)
         {
@@ -188,6 +191,11 @@ public sealed partial class SettingsWindow : Window
     void Render()
     {
         var settings = _settings.Current;
+        if (_monitor is { } monitor && settings.BoardSize != _placedFor)
+        {
+            // The board grew or shrank under it: the window moves to stay clear of it, up or down only.
+            Place(monitor);
+        }
         foreach (var section in _sections)
         {
             section.Render(settings);
@@ -200,6 +208,13 @@ public sealed partial class SettingsWindow : Window
         var settings = _settings.Current;
         ((ISettingsSection)PhoneCardSection).Render(settings);
         ((ISettingsSection)PhonePage).Render(settings);
+    }
+
+    /// <summary>Under the board on <paramref name="monitor"/>, clear of it at the size it is drawn at now.</summary>
+    void Place(BoardMonitor monitor)
+    {
+        (_monitor, _placedFor) = (monitor, _settings.Current.BoardSize);
+        SettingsPlacer.Place(this, Handle, monitor, _placedFor);
     }
 
     /// <summary>The settings hold: the board stays down while this window has the keyboard focus.</summary>
