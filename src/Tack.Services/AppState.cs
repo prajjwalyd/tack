@@ -48,6 +48,30 @@ public sealed class AppState
 
     public View View { get; } = new();
 
+    /// <summary>The board's size setting as a scale: what <see cref="Placement.Scale"/> multiplies the monitor's by. Takes the lock.</summary>
+    public double BoardScale
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return BoardSizes.Scale(Settings.BoardSize);
+            }
+        }
+    }
+
+    /// <summary>How fast the board comes down and how long it peeks. Takes the lock.</summary>
+    public RevealSpeed RevealSpeed
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return Settings.Reveal;
+            }
+        }
+    }
+
     /// <summary>The Screenshots folder's files in hand, so a burst of events for one file decodes it once.</summary>
     public FolderEvents Files { get; } = new();
 
