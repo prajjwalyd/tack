@@ -126,6 +126,23 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
         feed.RaiseOrderChanged([.. _prints.Select(print => print.Id)]);
     }
 
+    /// <summary>The print moves along the row as the app moves it, within its group, and the board hears the new order.</summary>
+    public void Move(string id, int index)
+    {
+        var from = _prints.FindIndex(print => print.Id == id);
+        var (first, last) = RowPlaces.Group(_prints.Count(print => print.Kept), _prints.Count, from);
+        var to = Math.Clamp(index, first, last);
+        Log(from < 0 ? $"move {id}: gone" : $"move {Name(id)} from {from} to {to}");
+        if (from < 0 || to == from)
+        {
+            return;
+        }
+        var print = _prints[from];
+        _prints.RemoveAt(from);
+        _prints.Insert(to, print);
+        feed.RaiseOrderChanged([.. _prints.Select(p => p.Id)]);
+    }
+
     /// <summary>A new print, first among the unkept ones, as the app pins one.</summary>
     public void Add(Print print, Flight? flight)
     {

@@ -72,6 +72,8 @@ public sealed class BoardActions(
 
     public void SetKept(string id, bool kept) => prints.SetKept(id, kept);
 
+    public void Move(string id, int index) => prints.Move(id, index);
+
     public void ShowMenu(string id, (int X, int Y)? at) => menu.Show(id, at);
 
     public void PinText(string text) => pinning.PinDroppedText(text);
