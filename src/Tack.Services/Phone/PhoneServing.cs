@@ -8,16 +8,18 @@ namespace Tack.Services.Phone;
 
 /// <summary>
 /// Keeps the phone server in step with the switch and NetBird: serving on this
-/// PC's NetBird address while the switch is on and NetBird is connected, and
+/// PC's NetBird address while the switch is on and NetBird gives it one, and
 /// stopping when NetBird goes or moves this PC to another address
 /// (<see cref="ServingPlan"/>). Also says how NetBird stands, and why the
 /// board could not be served. Safe on any thread.
 /// </summary>
 /// <remarks>
-/// Each look is a reconcile on the thread pool, one at a time: nudges during
-/// one make it run once more (<see cref="OneAtATime"/>). While the switch is
-/// on it holds a <see cref="NetworkWatch"/>, whose changes nudge it. Its lock
-/// is never held while waiting on NetBird, the server or the app's own lock.
+/// While the switch is on it follows NetBird (<see cref="NetBirdFollow"/>),
+/// which tells it each change NetBird makes; with it off, NetBird is only
+/// looked at when Settings asks. Each change is a reconcile on the thread
+/// pool, one at a time: nudges during one make it run once more
+/// (<see cref="OneAtATime"/>). Its lock is never held while waiting on
+/// NetBird, the server or the app's own lock.
 /// </remarks>
 /// <param name="changed">Something it shows changed. Called on the thread pool.</param>
 /// <param name="stopped">A server stopped, so the requests waiting on it go. Called on the thread pool.</param>
@@ -27,7 +29,10 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
     IPhoneHost? _host;
     OneAtATime? _reconcile;
     PhoneServer? _server;
-    NetworkWatch? _watch;
+    NetBirdFollow? _follow;
+
+    /// <summary>What following NetBird last told; null until it has, and while the switch is off.</summary>
+    NetBirdLook? _latest;
 
     /// <summary>Taken as connected until a look says otherwise, as Settings shows it from board.json alone.</summary>
     NetBirdState _netBird = NetBirdState.Connected;
@@ -57,7 +62,7 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
         _reconcile = new OneAtATime("phone: reconcile", ReconcileAsync);
     }
 
-    /// <summary>Looks at the switch and NetBird again, in the background.</summary>
+    /// <summary>Looks at the switch again, in the background.</summary>
     public void Nudge() => _reconcile?.Nudge();
 
     /// <summary>The board's prints changed: the allowed devices' pages listening, if any, look again.</summary>
@@ -85,8 +90,8 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
             var found = false;
             try
             {
-                var now = NetBirdStates.Of(await NetBirdCli.StatusAsync().ConfigureAwait(false), NetBirdCli.Installed);
-                // Once the switch is on, the reconciles say how NetBird is.
+                var now = (await NetBirdDaemon.LookAsync().ConfigureAwait(false)).State;
+                // Once the switch is on, following NetBird says how it is.
                 var off = !settings.Current.Phone.On;
                 lock (_lock)
                 {
@@ -110,37 +115,38 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
         });
     }
 
-    /// <summary>Stops serving and watching the network, for good: Tack is quitting.</summary>
+    /// <summary>Stops serving and following NetBird, for good: Tack is quitting.</summary>
     public void Dispose()
     {
         PhoneServer? server;
-        NetworkWatch? watch;
+        NetBirdFollow? follow;
         lock (_lock)
         {
             _disposed = true;
-            (server, watch, _server, _watch) = (_server, _watch, null, null);
+            (server, follow, _server, _follow) = (_server, _follow, null, null);
         }
-        watch?.Dispose();
+        follow?.Dispose();
         server?.Dispose();
     }
 
-    /// <summary>Serves or stops serving to match the switch and NetBird, which is asked only while the switch is on.</summary>
-    async Task ReconcileAsync()
+    /// <summary>Serves or stops serving to match the switch and what NetBird last told.</summary>
+    Task ReconcileAsync()
     {
         var on = settings.Current.Phone.On;
-        HoldWatch(on);
-        var status = on ? await NetBirdCli.StatusAsync().ConfigureAwait(false) : null;
-        NetBirdState? netBird = on ? NetBirdStates.Of(status, NetBirdCli.Installed) : null;
+        Follow(on);
         var shown = false;
         PhoneServer? gone = null, kept = null;
+        NetBirdStatus? status;
         ServingPlan plan;
         lock (_lock)
         {
-            if (_disposed)
+            // Switched on, and nothing told yet: the first look is on its way, and nudges again.
+            if (_disposed || (on && _latest is null))
             {
-                return;
+                return Task.CompletedTask;
             }
-            if (netBird is { } now && now != _netBird)
+            status = _latest?.Status;
+            if (_latest is { State: var now } && now != _netBird)
             {
                 (_netBird, shown) = (now, true);
             }
@@ -160,18 +166,21 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
             gone.Dispose();
             stopped();
         }
-        if (status is not null)
+        if (kept is not null)
         {
-            kept?.Update(status);
-            if (plan.Start)
-            {
-                shown |= Serve(status);
-            }
+            var address = kept.Address;
+            kept.Update(status!);
+            shown |= kept.Address != address;
+        }
+        if (plan.Start)
+        {
+            shown |= Serve(status!);
         }
         if (shown)
         {
             changed();
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>Starts a server on <paramref name="status"/>'s address, or keeps why it could not. False if Tack is quitting.</summary>
@@ -209,22 +218,36 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
         }
     }
 
-    /// <summary>Holds the network watch while the switch is on, and lets it go when it is off.</summary>
-    void HoldWatch(bool on)
+    /// <summary>Follows NetBird while the switch is on, and lets it go, forgetting what it told, when it is off.</summary>
+    void Follow(bool on)
     {
-        NetworkWatch? dropped = null;
+        NetBirdFollow? dropped = null;
         lock (_lock)
         {
-            if (on && _watch is null && !_disposed)
+            if (on && _follow is null && !_disposed)
             {
-                _watch = new NetworkWatch();
-                _watch.Changed += Nudge;
+                _follow = new NetBirdFollow(Seen);
             }
             else if (!on)
             {
-                (dropped, _watch) = (_watch, null);
+                (dropped, _follow, _latest) = (_follow, null, null);
             }
         }
         dropped?.Dispose();
+    }
+
+    /// <summary>Following NetBird told something new: keep it, and reconcile.</summary>
+    void Seen(NetBirdLook look)
+    {
+        lock (_lock)
+        {
+            if (_follow is null)
+            {
+                // Told just as the switch went off.
+                return;
+            }
+            _latest = look;
+        }
+        Nudge();
     }
 }

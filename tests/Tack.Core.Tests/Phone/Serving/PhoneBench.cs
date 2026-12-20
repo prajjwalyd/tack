@@ -26,7 +26,7 @@ sealed class PhoneBench
 
     public PhoneBench(NetBirdStatus? booked = null)
     {
-        Peers = new PeerBook(booked ?? Me, () => Task.FromResult<NetBirdStatus?>(null), Time);
+        Peers = new PeerBook(booked ?? Me);
         Limits = new PinLimits(Time);
         Routes = new PhoneRoutes(Host, PageFiles, Peers, Limits, Streams);
     }

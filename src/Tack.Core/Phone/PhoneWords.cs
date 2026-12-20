@@ -47,9 +47,9 @@ public static class PhoneWords
         {
             return new("Off", PhoneTone.None, button);
         }
-        if (state.NetBird == NetBirdState.Disconnected)
+        if (NotReady(state.NetBird) is (var status, _))
         {
-            return new("NetBird isn't connected", PhoneTone.Warn, button);
+            return new(status, PhoneTone.Warn, button);
         }
         if (pending > 0)
         {
@@ -80,9 +80,9 @@ public static class PhoneWords
         {
             return new(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in.");
         }
-        if (state.NetBird == NetBirdState.Disconnected)
+        if (NotReady(state.NetBird) is (_, var why))
         {
-            return new(PhoneBodyKind.Disconnected, "NetBird isn't connected on this PC. Connect it, and Tack picks it up.");
+            return new(PhoneBodyKind.Disconnected, why);
         }
         if (state.Serving && !string.IsNullOrEmpty(state.Address))
         {
@@ -95,6 +95,24 @@ public static class PhoneWords
         }
         return new(PhoneBodyKind.GettingReady, GettingReady);
     }
+
+    /// <summary>
+    /// Why NetBird cannot carry the board yet, with the switch on: the card's
+    /// line and the page's words. Null when it is connected (or not installed,
+    /// which has words of its own).
+    /// </summary>
+    static (string Card, string Page)? NotReady(NetBirdState netBird) => netBird switch
+    {
+        NetBirdState.NotRunning => ("NetBird isn't running",
+            "NetBird's service isn't running on this PC. Start NetBird, and Tack picks it up."),
+        NetBirdState.Disconnected => ("NetBird isn't connected",
+            "NetBird isn't connected on this PC. Connect it, and Tack picks it up."),
+        NetBirdState.SignIn => ("NetBird needs you to sign in",
+            "NetBird on this PC needs you to sign in again. Sign in, and Tack picks it up."),
+        NetBirdState.OtherAccount => ("NetBird is in use by another account",
+            "Another Windows account on this PC has NetBird connected. Tack can share your board once NetBird is connected in yours."),
+        _ => null,
+    };
 
     /// <summary>"On · no devices yet", "On · 1 device", "On · 2 devices": the count after "On · ".</summary>
     public static string DeviceCount(int count) => count switch

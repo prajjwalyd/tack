@@ -194,3 +194,11 @@ NTDDI_WIN10_CO
 WAVEFORMATEX
 IXAudio2EngineCallback
 IXAudio2VoiceCallback
+OpenSCManager
+OpenService
+CloseServiceHandle
+QueryServiceStatus
+SubscribeServiceChangeNotifications
+UnsubscribeServiceChangeNotifications
+SC_MANAGER_CONNECT
+SERVICE_QUERY_STATUS
