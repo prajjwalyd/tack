@@ -25,6 +25,7 @@ public class TackSettingsTests
         var settings = new TackSettings();
         Assert.Equal(RevealSpeed.Normal, settings.Reveal);
         Assert.True(settings.Flight, "captures fly in");
+        Assert.False(settings.Slide, "the board swings down");
         Assert.Equal(Felt.Default, settings.Appearance.Felt);
         Assert.Equal("aluminium", settings.Appearance.Frame.Id);
         Assert.Equal("white", settings.Appearance.Paper.Id);
@@ -35,7 +36,7 @@ public class TackSettingsTests
     public void They_are_saved_as_camel_case_json()
     {
         var json = Written(new TackSettings());
-        Assert.Contains("\"reveal\": \"normal\",\n  \"flight\": true,", json);
+        Assert.Contains("\"reveal\": \"normal\",\n  \"flight\": true,\n  \"slide\": false,", json);
         Assert.Contains("\"appearance\": {\n    \"felt\": \"green\",\n    \"frame\": \"aluminium\",\n    \"paper\": \"white\"\n  }", json);
         Assert.Contains("\"updates\": {\n    \"check\": true\n  }", json);
     }
@@ -47,11 +48,12 @@ public class TackSettingsTests
         {
             Reveal = RevealSpeed.Instant,
             Flight = false,
+            Slide = true,
             Appearance = new AppearanceSettings { Felt = Felt.Parse("#A1B2C3"), Frame = Frame.Parse("brass"), Paper = NotePaper.Parse("mint") },
             Updates = new UpdateSettings { Check = false },
         };
         var json = Written(settings);
-        Assert.Contains("\"flight\": false", json);
+        Assert.Contains("\"flight\": false,\n  \"slide\": true,", json);
         Assert.Contains("\"felt\": \"#a1b2c3\",\n    \"frame\": \"brass\",\n    \"paper\": \"mint\"", json);
         Assert.Equal(settings, Parse(json).Saved.Settings);
     }
@@ -64,6 +66,7 @@ public class TackSettingsTests
         Assert.Equal("Win+Alt+Q", settings.ToggleShortcut);
         Assert.Equal(RevealSpeed.Normal, settings.Reveal);
         Assert.True(settings.Flight, "a file from before the switch keeps the flight");
+        Assert.False(settings.Slide, "a file from before the slide keeps the swing");
         Assert.Equal(new AppearanceSettings(), settings.Appearance);
         Assert.True(settings.Updates.Check);
         // Or with only part of a group.
@@ -73,10 +76,11 @@ public class TackSettingsTests
     [Fact]
     public void Bad_values_fall_back_and_never_stop_the_file_loading()
     {
-        var settings = Read("""  "sound": false, "flight": false, "reveal": "turbo", "appearance": { "felt": "#12", "frame": "gold", "paper": 3 }, "updates": { "check": false } """);
+        var settings = Read("""  "sound": false, "flight": false, "slide": true, "reveal": "turbo", "appearance": { "felt": "#12", "frame": "gold", "paper": 3 }, "updates": { "check": false } """);
         Assert.Equal(RevealSpeed.Normal, settings.Reveal);
         Assert.Equal(new AppearanceSettings(), settings.Appearance);
         Assert.False(settings.Sound || settings.Flight || settings.Updates.Check, "the good values stay");
+        Assert.True(settings.Slide);
         var wrongTypes = Read("""  "reveal": 3, "appearance": { "felt": null, "frame": [], "paper": {} } """);
         Assert.Equal((RevealSpeed.Normal, new AppearanceSettings()), (wrongTypes.Reveal, wrongTypes.Appearance));
     }

@@ -19,6 +19,9 @@ public sealed record TackSettings
     /// <summary>A Snipping Tool capture flies from where it was snipped onto the board; off, it pins on like any screenshot.</summary>
     public bool Flight { get; init; } = true;
 
+    /// <summary>The board slides straight down from the top edge and back up; off, it swings down on its hinge and folds back up.</summary>
+    public bool Slide { get; init; }
+
     public AppearanceSettings Appearance { get; init; } = new();
 
     public UpdateSettings Updates { get; init; } = new();

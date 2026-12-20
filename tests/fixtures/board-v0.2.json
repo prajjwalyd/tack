@@ -28,6 +28,7 @@
   "edgeReveal": true,
   "reveal": "normal",
   "flight": true,
+  "slide": false,
   "appearance": {
     "felt": "green",
     "frame": "aluminium",

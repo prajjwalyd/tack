@@ -30,6 +30,8 @@ internal sealed class StoredBoard
 
     public bool Flight { get; set; } = true;
 
+    public bool Slide { get; set; }
+
     public StoredAppearance Appearance { get; set; } = new();
 
     public StoredUpdates Updates { get; set; } = new();
@@ -48,6 +50,7 @@ internal sealed class StoredBoard
         EdgeReveal = EdgeReveal,
         Reveal = Reveal,
         Flight = Flight,
+        Slide = Slide,
         Appearance = Appearance.ToSettings(),
         Updates = Updates.ToSettings(),
         SnipTipShown = SnipTipShown,
@@ -64,6 +67,7 @@ internal sealed class StoredBoard
         EdgeReveal = settings.EdgeReveal,
         Reveal = settings.Reveal,
         Flight = settings.Flight,
+        Slide = settings.Slide,
         Appearance = StoredAppearance.Of(settings.Appearance),
         Updates = StoredUpdates.Of(settings.Updates),
         SnipTipShown = settings.SnipTipShown,
