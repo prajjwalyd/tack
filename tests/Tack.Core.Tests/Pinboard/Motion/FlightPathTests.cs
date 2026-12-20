@@ -134,6 +134,22 @@ public class FlightPathTests
         Assert.Equal((170.0, 790.0, Fill.Backwards), (pin.Duration, pin.Delay, pin.Fill));
         var hold = path.PrintHold().Sample();
         Assert.Equal(890, hold.Duration);
-        Assert.All(hold[Channel.Opacity], o => Assert.Equal(0, o));
+        Assert.Equal(Fill.None, hold.Fill);
+    }
+
+    [Fact]
+    public void The_print_shows_on_the_frame_the_stand_in_hides_with_no_frame_of_neither()
+    {
+        var path = Found();
+        var stand = path.StandIn().Sample();
+        var hold = path.PrintHold().Sample();
+        var handOver = path.Frames[^2].Offset;
+        Assert.Equal(1, stand.ValueAt(Channel.Opacity, handOver));
+        Assert.Equal(0, hold.ValueAt(Channel.Opacity, handOver));
+        Assert.Equal(0, stand.ValueAt(Channel.Opacity, 1));
+        Assert.Equal(1, hold.ValueAt(Channel.Opacity, 1));
+        Assert.All(hold.Times.Where(t => t <= handOver), t => Assert.Equal(0, hold.ValueAt(Channel.Opacity, t)));
+        // Its last frame is its underlying value, so the end Tack hears later changes nothing on screen.
+        Assert.Equal(hold.Underlying(Channel.Opacity), hold[Channel.Opacity][^1]);
     }
 }
