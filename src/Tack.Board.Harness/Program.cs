@@ -79,7 +79,7 @@ static class Program
         return (SyntheticBoard.MakeAsync(options.Prints).GetAwaiter().GetResult(), new TackSettings());
     }
 
-    /// <summary>The board's look: the home's settings, with the command line's felt, frame and paper over them.</summary>
+    /// <summary>The board's look: the home's settings, with the command line's felt, frame, paper, sound, flight, slide and speed over them.</summary>
     static BoardLook Look(TackSettings settings, HarnessOptions options)
     {
         var look = BoardLook.Of(settings);
@@ -90,6 +90,7 @@ static class Program
             Paper = options.Paper is { } paper ? NotePaper.Parse(paper) : look.Paper,
             Sound = look.Sound && !options.Mute,
             Flight = look.Flight && !options.NoFlight,
+            Slide = look.Slide || options.Slide,
             Speed = options.Speed ?? look.Speed,
         };
     }
