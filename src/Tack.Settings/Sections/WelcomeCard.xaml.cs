@@ -50,23 +50,22 @@ public sealed partial class WelcomeCard : UserControl, ISettingsSection
         Ways.Children.Clear();
         if (settings.EdgeReveal)
         {
-            Ways.Children.Add(Line("\uE74A", "Move the pointer to the top edge of the screen", []));
+            Ways.Children.Add(Line("Move the pointer to the top edge of the screen", []));
         }
         if (keys.Length > 0)
         {
-            Ways.Children.Add(Line("\uE765", settings.EdgeReveal ? "Or press" : "Press", keys));
+            Ways.Children.Add(Line(settings.EdgeReveal ? "Or press" : "Press", keys));
         }
         if (Ways.Children.Count == 0)
         {
-            Ways.Children.Add(Line("\uE8B7", "Click Tack's icon in the tray", []));
+            Ways.Children.Add(Line("Click Tack's icon in the tray", []));
         }
     }
 
-    /// <summary>One way down: its icon, its words, and the keys to press as keycaps.</summary>
-    StackPanel Line(string glyph, string words, string[] keys)
+    /// <summary>One way down: its words, and the keys to press as keycaps.</summary>
+    StackPanel Line(string words, string[] keys)
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        line.Children.Add(new FontIcon { Glyph = glyph, Style = Look("WelcomeWayIcon") });
         line.Children.Add(new TextBlock { Text = words, Style = Look("WelcomeWay") });
         var caps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(2, 0, 0, 0) };
         foreach (var key in keys)
