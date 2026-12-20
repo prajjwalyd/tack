@@ -70,6 +70,9 @@ public interface IBoardActions
     /// <summary>A press on the board holds the pointer (<paramref name="on"/>), or no longer: the board stays down meanwhile.</summary>
     void Pressing(bool on);
 
+    /// <summary>The notice offers Undo after a clear (<paramref name="on"/>), or no longer: the pointer leaving does not tuck the board meanwhile.</summary>
+    void OfferingUndo(bool on);
+
     /// <summary>The window that took the keyboard (<see cref="TakeFocus"/>) lost it: another window was activated.</summary>
     void KeyboardLost();
 

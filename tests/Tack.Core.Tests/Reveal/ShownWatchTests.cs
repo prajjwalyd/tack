@@ -90,6 +90,37 @@ public class ShownWatchTests
         Assert.Equal(s_t0 + Ms(6000) + s_delay, watch.TuckAt(view, s_t0 + Ms(6000), s_off, false, s_delay, covered: true));
     }
 
+    [Fact]
+    public void Undo_after_a_clear_keeps_the_board_down_wherever_the_pointer_goes_until_it_is_gone()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        Assert.Null(watch.TuckAt(view, s_t0, s_on, false, s_delay));
+        view.UndoOffered = true;
+        // Off the board, under another window, for as long as Undo is offered.
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(100), s_off, false, s_delay));
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(4000), s_off, false, s_delay, covered: true));
+        view.UndoOffered = false;
+        // Gone with the pointer off the board: the leave delay from then.
+        Assert.Equal(s_t0 + Ms(5000) + s_delay, watch.TuckAt(view, s_t0 + Ms(5000), s_off, false, s_delay));
+        // Gone with the pointer on it: it stays down until the pointer leaves.
+        view.UndoOffered = true;
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(6000), s_on, false, s_delay));
+        view.UndoOffered = false;
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(11000), s_on, false, s_delay));
+    }
+
+    [Fact]
+    public void Undo_does_not_hold_the_board_against_a_click_elsewhere_a_full_screen_app_or_a_tuck()
+    {
+        var view = Down();
+        view.UndoOffered = true;
+        Assert.Equal(s_t0, new ShownWatch().TuckAt(view, s_t0, s_off, clicked: true, s_delay));
+        view.Fullscreen = true;
+        Assert.Equal(s_t0, new ShownWatch().TuckAt(view, s_t0, s_off, false, s_delay));
+        view.Tuck();
+        Assert.False(view.UndoOffered);
+    }
+
     [Theory]
     [InlineData(RevealReason.Edge, false, false, true)]
     [InlineData(RevealReason.Edge, true, false, true)]

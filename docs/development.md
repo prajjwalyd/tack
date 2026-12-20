@@ -188,7 +188,11 @@ Chrome or Edge).
   counts the pointer on the board only while a window of Tack's is under
   it (`WindowFromPoint`), so a window over the board is off it, and a
   press on the board (which holds the pointer) keeps the board down until
-  its button is up, whatever has the poller look meanwhile. The one
+  its button is up, whatever has the poller look meanwhile. Undo after a
+  clear keeps it down while the notice offers it, wherever the pointer
+  goes (though a click elsewhere or a full-screen app still sends it up),
+  and the app says when Undo goes, so a pointer off the board by then
+  tucks it a leave delay later. The one
   exception: fresh from the edge under a taskbar docked at the top, the
   strip the pointer came from lies above the board's window, where no
   window of Tack's can say when the pointer leaves, so while it rests
