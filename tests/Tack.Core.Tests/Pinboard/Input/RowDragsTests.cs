@@ -12,11 +12,12 @@ public class RowDragsTests
 
     [Theory]
     [InlineData(5, 0, true)]
-    [InlineData(-5, 3, true)]
+    [InlineData(-5, 2, true)]
+    [InlineData(-5, 3, false)]
+    [InlineData(4, 2, false)]
     [InlineData(3, 4, false)]
     [InlineData(0, -5, false)]
-    [InlineData(4, 4, false)]
-    public void A_drag_more_sideways_than_up_or_down_goes_along_the_row(double dx, double dy, bool along) =>
+    public void A_drag_clearly_sideways_goes_along_the_row_and_any_other_way_out(double dx, double dy, bool along) =>
         Assert.Equal(along, RowDrags.AlongRow(dx, dy));
 
     [Fact]

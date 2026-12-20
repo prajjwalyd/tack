@@ -48,6 +48,9 @@ public sealed class GestureMachine
     /// <summary>The press shows its sinking look: not yet held long enough, not a drag, not a double click's second press.</summary>
     public bool Sinking => _pressId is not null && !_held && !_dragged && !_spent;
 
+    /// <summary>Where the press held now went down, in the units of the press.</summary>
+    public (double X, double Y) PressedAt => (_x, _y);
+
     /// <summary>The press became a drag; it ends through <see cref="EndPress"/> once the drag is over.</summary>
     public bool Dragged => _pressId is not null && _dragged;
 

@@ -28,6 +28,9 @@ public class LabelsTests
     static string Label(Print print) => Labels.For(print, Now);
 
     [Fact]
+    public void A_move_says_where_the_print_went() => Assert.Equal("Moved to 3 of 7", Labels.Moved(3, 7));
+
+    [Fact]
     public void A_screenshot_says_what_it_is_its_age_and_kept()
     {
         Assert.Equal("Screenshot, 3 minutes ago", Label(Screenshot()));
