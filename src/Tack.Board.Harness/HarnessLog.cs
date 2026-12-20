@@ -4,10 +4,11 @@ using Tack.Core.Diagnostics;
 
 namespace Tack.Board.Harness;
 
-/// <summary>What the harness did and measured, one line each with the ms since it started, in a file if asked and in the debug trace.</summary>
+/// <summary>What the harness did and measured, one line each with the ms since it started, in a file if asked and in the debug trace; from any thread.</summary>
 static class HarnessLog
 {
     static readonly long Started = Stopwatch.GetTimestamp();
+    static readonly Lock Gate = new();
     static string? s_file;
 
     public static void To(string? file) => s_file = file;
@@ -18,7 +19,11 @@ static class HarnessLog
         DevTrace.Write($"harness: {text}");
         if (s_file is { } file)
         {
-            File.AppendAllText(file, text + "\n");
+            // The probe and the stills write from threads of their own: two at once would fail to open the file.
+            lock (Gate)
+            {
+                File.AppendAllText(file, text + "\n");
+            }
         }
     }
 }
