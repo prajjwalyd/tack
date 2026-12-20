@@ -41,6 +41,7 @@
             <!-- Most used first: how the board comes down and its size, then what a snip does, the look and the
                  shortcuts; the phone, a place of its own; and what is set once, startup and updates, last. -->
             <StackPanel x:Name="List" Spacing="28" Padding="20,4,20,24">
+                <sections:WelcomeCard x:Name="WelcomeCard" />
                 <sections:BoardSection x:Name="BoardSection" />
                 <sections:SnipsSection x:Name="SnipsSection" />
                 <sections:AppearanceSection x:Name="AppearanceSection" />

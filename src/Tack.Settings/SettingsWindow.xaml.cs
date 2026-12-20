@@ -57,7 +57,7 @@ public sealed partial class SettingsWindow : Window
             presenter.IsMinimizable = false;
         }
         _context = new SettingsContext(_settings, session.Version, Root, DispatcherQueue, Go, () => PhoneScroll.Visibility == Visibility.Visible, FocusTop, Announce);
-        _sections = [BoardSection, SnipsSection, AppearanceSection, ShortcutsSection, PhoneCardSection, StartupSection, UpdatesSection, PhonePage];
+        _sections = [WelcomeCard, BoardSection, SnipsSection, AppearanceSection, ShortcutsSection, PhoneCardSection, StartupSection, UpdatesSection, PhonePage];
         foreach (var section in _sections)
         {
             section.Start(_context);
