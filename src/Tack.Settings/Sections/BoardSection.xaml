@@ -10,7 +10,7 @@
         <TextBlock Text="Board" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
         <StackPanel Spacing="4">
             <controls:SwitchRow x:Name="EdgeReveal" Glyph="&#xE74A;" Title="Reveal at top edge"
-                                Description="Show the board when the pointer reaches the top of the screen." />
+                                Description="Show the board when the pointer reaches the top." />
             <Border Style="{StaticResource SettingsCard}">
                 <Grid Style="{StaticResource SettingsRow}">
                     <Grid.ColumnDefinitions>
@@ -21,7 +21,7 @@
                     <FontIcon Glyph="&#xE740;" Style="{StaticResource SettingsRowIcon}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="Size" Style="{StaticResource SettingsRowTitle}" />
-                        <TextBlock x:Name="SizeDescription" Text="The board, its prints and pins, smaller or larger."
+                        <TextBlock x:Name="SizeDescription" Text="The board and everything on it."
                                    Style="{StaticResource SettingsRowDescription}" />
                     </StackPanel>
                     <!-- A choice of the sizes there are, named by their percentage as Windows Settings names a display's scale.
@@ -39,7 +39,7 @@
                     <FontIcon Glyph="&#xE916;" Style="{StaticResource SettingsRowIcon}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="Speed" Style="{StaticResource SettingsRowTitle}" />
-                        <TextBlock x:Name="SpeedDescription" Text="How soon the board appears and how fast it moves."
+                        <TextBlock x:Name="SpeedDescription" Text="How soon it appears and how fast it moves."
                                    Style="{StaticResource SettingsRowDescription}" />
                     </StackPanel>
                     <ComboBox x:Name="Speeds" Grid.Column="2" Width="164" VerticalAlignment="Center" AutomationProperties.Name="Speed">
