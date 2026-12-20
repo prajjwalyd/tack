@@ -198,7 +198,10 @@ OpenSCManager
 OpenService
 CloseServiceHandle
 QueryServiceStatus
-SubscribeServiceChangeNotifications
-UnsubscribeServiceChangeNotifications
+NotifyServiceStatusChange
+SERVICE_NOTIFY_2W
+SERVICE_NOTIFY_STATUS_CHANGE
+SERVICE_NOTIFY
+SleepEx
 SC_MANAGER_CONNECT
 SERVICE_QUERY_STATUS

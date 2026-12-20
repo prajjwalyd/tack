@@ -2,6 +2,7 @@ using Tack.Core.Diagnostics;
 using Tack.Core.NetBird;
 using Tack.Core.Phone;
 using Tack.Core.Phone.Serving;
+using Tack.Core.Threading;
 using Tack.Windows.NetBird;
 
 namespace Tack.Services.Phone;
@@ -21,9 +22,10 @@ namespace Tack.Services.Phone;
 /// (<see cref="OneAtATime"/>). Its lock is never held while waiting on
 /// NetBird, the server or the app's own lock.
 /// </remarks>
+/// <param name="ui">The UI thread, where NetBird's service is watched (<see cref="NetBirdFollow"/>).</param>
 /// <param name="changed">Something it shows changed. Called on the thread pool.</param>
 /// <param name="stopped">A server stopped, so the requests waiting on it go. Called on the thread pool.</param>
-sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopped) : IDisposable
+sealed class PhoneServing(SettingsChanges settings, IUiQueue ui, Action changed, Action stopped) : IDisposable
 {
     readonly Lock _lock = new();
     IPhoneHost? _host;
@@ -226,7 +228,7 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
         {
             if (on && _follow is null && !_disposed)
             {
-                _follow = new NetBirdFollow(Seen);
+                _follow = new NetBirdFollow(Seen, ui);
             }
             else if (!on)
             {

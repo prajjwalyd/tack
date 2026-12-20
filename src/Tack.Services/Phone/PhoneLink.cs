@@ -45,7 +45,7 @@ public sealed class PhoneLink : IPhoneLink, IDisposable
     public PhoneLink(SettingsChanges settings, IUiQueue ui)
     {
         (_settings, _ui) = (settings, ui);
-        _serving = new PhoneServing(settings, RaiseChanged, ClearGate);
+        _serving = new PhoneServing(settings, ui, RaiseChanged, ClearGate);
     }
 
     public event Action? Changed;

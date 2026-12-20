@@ -134,7 +134,7 @@ public sealed class NetBirdFollowTests
         Assert.Equal(NetBirdLook.Missing, await NetBirdDaemon.LookAsync($"tack-test-nothing-{Guid.NewGuid():N}", NoService));
     }
 
-    NetBirdFollow Follow(string pipe) => new(look => _told.Writer.TryWrite(look), pipe, NoService);
+    NetBirdFollow Follow(string pipe) => new(look => _told.Writer.TryWrite(look), pipe, NoService, null);
 
     async Task<NetBirdLook> NextAsync()
     {

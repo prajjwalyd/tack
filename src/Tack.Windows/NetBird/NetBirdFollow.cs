@@ -2,6 +2,7 @@ using System.Net.NetworkInformation;
 using Tack.Core.Diagnostics;
 using Tack.Core.NetBird;
 using Tack.Core.Phone;
+using Tack.Core.Threading;
 
 namespace Tack.Windows.NetBird;
 
@@ -10,8 +11,9 @@ namespace Tack.Windows.NetBird;
 /// (SubscribeStatus): a first look at once, then another at each change, each
 /// told as it comes, and nothing in between. When the stream ends (the service
 /// stopped, or another Windows account holds the connection), what that means
-/// is told, and Tack asks again only when the service starts or stops or this
-/// PC's addresses change, as Windows tells it. Nothing polls.
+/// is told, and Tack asks again only when the service starts or stops (heard
+/// on the UI thread: <see cref="ServiceWatch"/>) or this PC's addresses change,
+/// as Windows tells it. Nothing polls.
 /// </summary>
 /// <remarks>
 /// A service that has just started can take a moment to open its pipe, so
@@ -26,30 +28,41 @@ public sealed class NetBirdFollow : IDisposable
     readonly string _pipe;
     readonly CancellationTokenSource _stop = new();
     readonly SemaphoreSlim _wake = new(0);
+    readonly ServiceWatch? _watch;
 
     /// <summary>The last look told, so one that says the same again is not.</summary>
     NetBirdLook? _told;
 
     /// <param name="seen">Told each new look, in order, on the thread pool. It must not throw.</param>
-    public NetBirdFollow(Action<NetBirdLook> seen) : this(seen, DaemonPipe.Name, NetBirdService.Name)
+    /// <param name="loop">The UI thread, which waits alertably: the service's starts and stops are heard there.</param>
+    public NetBirdFollow(Action<NetBirdLook> seen, IUiQueue loop) : this(seen, DaemonPipe.Name, NetBirdService.Name, loop)
     {
     }
 
-    internal NetBirdFollow(Action<NetBirdLook> seen, string pipe, string service)
+    /// <param name="loop">Where the service is watched; none, and only an address change or <see cref="Wake"/> asks again.</param>
+    internal NetBirdFollow(Action<NetBirdLook> seen, string pipe, string service, IUiQueue? loop)
     {
         (_seen, _pipe) = (seen, pipe);
+        _watch = loop is null ? null : ServiceWatch.Start(service, loop, Wake);
         _ = Task.Run(() => RunAsync(service));
     }
 
-    public void Dispose() => _stop.Cancel();
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _watch?.Dispose();
+    }
 
     async Task RunAsync(string name)
     {
-        using var service = NetBirdService.Watch(name);
-        service.Changed += Wake;
         var settle = 0;
         try
         {
+            if (_watch is not null)
+            {
+                // A start or stop after this is heard, so the first look misses none.
+                await _watch.Ready.WaitAsync(_stop.Token).ConfigureAwait(false);
+            }
 #if DEBUG
             if (DevNetBird.File is { } file)
             {
@@ -61,7 +74,7 @@ public sealed class NetBirdFollow : IDisposable
             {
                 var ended = await FollowAsync(name).ConfigureAwait(false);
                 Tell(ended);
-                if (ended.State == NetBirdState.NotRunning && service.Running && settle < s_settleMs.Length)
+                if (ended.State == NetBirdState.NotRunning && NetBirdService.IsRunning(name) && settle < s_settleMs.Length)
                 {
                     await Task.Delay(s_settleMs[settle++], _stop.Token).ConfigureAwait(false);
                     continue;
