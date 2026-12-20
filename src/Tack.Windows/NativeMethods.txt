@@ -182,3 +182,11 @@ ABM_REMOVE
 ABN_FULLSCREENAPP
 MonitorFromWindow
 IsZoomed
+OpenSCManager
+OpenService
+CloseServiceHandle
+QueryServiceStatus
+SubscribeServiceChangeNotifications
+UnsubscribeServiceChangeNotifications
+SC_MANAGER_CONNECT
+SERVICE_QUERY_STATUS

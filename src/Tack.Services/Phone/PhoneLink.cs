@@ -15,8 +15,8 @@ namespace Tack.Services.Phone;
 /// the gate, which is not thread-safe, is used under this link's own lock.
 /// </summary>
 /// <remarks>
-/// NetBird is looked at when Tack starts with the switch on, when the switch
-/// flips, and, while it is on, when the network changes; nothing polls. The
+/// While the switch is on, NetBird tells Tack each change itself; with it
+/// off, NetBird is looked at only when Settings shows the phone. Nothing polls. The
 /// pages of allowed devices hear when the board's prints change, and a
 /// device's own pages when it is answered, allowed or removed. The routes ask the gate from the server's
 /// connections, on the thread pool. <see cref="Changed"/> and

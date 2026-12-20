@@ -27,7 +27,7 @@ public sealed class PhoneListener : IDisposable
     public const int MaxConnections = 16;
 
     readonly TcpListener _listener;
-    readonly Func<IPAddress, Task<PeerMatch?>> _peerAt;
+    readonly Func<IPAddress, PeerMatch?> _peerAt;
     readonly PhoneHandler _handle;
     readonly string _csp;
     readonly ConnectionTimeouts _timeouts;
@@ -35,7 +35,7 @@ public sealed class PhoneListener : IDisposable
     int _stopped;
 
     PhoneListener(
-        TcpListener listener, Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, string csp,
+        TcpListener listener, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp,
         ConnectionTimeouts timeouts)
     {
         (_listener, _peerAt, _handle, _csp, _timeouts) = (listener, peerAt, handle, csp, timeouts);
@@ -51,16 +51,16 @@ public sealed class PhoneListener : IDisposable
     /// the headers all responses carry and <paramref name="csp"/> as its
     /// Content-Security-Policy. <paramref name="peerAt"/> names the peer at a
     /// connection's address, or null for one NetBird does not list (in the app,
-    /// <c>PeerBook.FindAsync(ip, fresh: false)</c>). Throws
+    /// <c>PeerBook.Find</c>). Throws
     /// <see cref="PhoneServeException"/> when it cannot listen.
     /// </summary>
     public static PhoneListener Start(
-        IPAddress ip, int port, Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, string csp) =>
+        IPAddress ip, int port, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp) =>
         Start(ip, port, peerAt, handle, csp, ConnectionTimeouts.Default);
 
     /// <summary>As the public <c>Start</c>, with the timeouts given: tests shorten them.</summary>
     internal static PhoneListener Start(
-        IPAddress ip, int port, Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, string csp,
+        IPAddress ip, int port, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp,
         ConnectionTimeouts timeouts)
     {
         var listener = new TcpListener(ip, port);
@@ -145,7 +145,7 @@ public sealed class PhoneListener : IDisposable
             address = address.MapToIPv4();
         }
         if (address.AddressFamily != AddressFamily.InterNetwork
-            || await _peerAt(address).ConfigureAwait(false) is not { } from)
+            || _peerAt(address) is not { } from)
         {
             DevTrace.Write($"phone: closed a connection from {address}, not a NetBird peer");
             return;

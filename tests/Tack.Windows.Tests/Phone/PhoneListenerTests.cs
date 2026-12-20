@@ -92,7 +92,7 @@ public sealed class PhoneListenerTests
             ip =>
             {
                 looked = ip;
-                return Task.FromResult<PeerMatch?>(null);
+                return null;
             },
             (_, _, _) =>
             {
@@ -181,13 +181,13 @@ public sealed class PhoneListenerTests
         Assert.Equal(port, again.Port);
     }
 
-    static Task<PeerMatch?> Peer(IPAddress ip) => Task.FromResult<PeerMatch?>(PhoneClient.Match);
+    static PeerMatch? Peer(IPAddress ip) => PhoneClient.Match;
 
     static Task<PhoneResponse> Unreachable(RequestHead head, IRequestBody body, PeerMatch from) =>
         throw new InvalidOperationException("No request should reach the routes.");
 
     static PhoneListener Start(
-        Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, ConnectionTimeouts? timeouts = null, int port = 0) =>
+        Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, ConnectionTimeouts? timeouts = null, int port = 0) =>
         PhoneListener.Start(IPAddress.Loopback, port, peerAt, handle, PhoneRoutes.Csp, timeouts ?? Loopback.Short);
 
     static Task Until(Func<bool> done) => Until(() => Task.FromResult(done()));
