@@ -31,6 +31,13 @@ public sealed record Print
     /// <summary>When it was kept, ms since the Unix epoch; null if it is not kept.</summary>
     public long? KeptAt { get; init; }
 
+    /// <summary>
+    /// Where the print was moved to along the row, as a time that stands in
+    /// for when it was kept (or pinned, if it is not kept) in the row's
+    /// order; null if it was never moved. Keeping it or letting it go clears it.
+    /// </summary>
+    public long? PlacedAt { get; init; }
+
     /// <summary>A note's text and link; null for a screenshot.</summary>
     public NoteBody? Note { get; init; }
 

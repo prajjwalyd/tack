@@ -14,6 +14,6 @@ public abstract record Arrival
     /// </summary>
     public sealed record Live(TimeSpan At) : Arrival;
 
-    /// <summary>A print from last session, put back at startup as it was.</summary>
-    public sealed record Restored(long PinnedAt, long? KeptAt) : Arrival;
+    /// <summary>A print from last session, put back at startup as it was, where it was moved to along the row too (<see cref="Print.PlacedAt"/>).</summary>
+    public sealed record Restored(long PinnedAt, long? KeptAt, long? PlacedAt = null) : Arrival;
 }

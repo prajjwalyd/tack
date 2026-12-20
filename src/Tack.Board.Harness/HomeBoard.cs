@@ -27,7 +27,7 @@ static class HomeBoard
             {
                 continue;
             }
-            var arrival = new Arrival.Restored(print.PinnedAt, print.KeptAt);
+            var arrival = new Arrival.Restored(print.PinnedAt, print.KeptAt, print.PlacedAt);
             switch (print.Kind)
             {
                 case Kind.Note:
