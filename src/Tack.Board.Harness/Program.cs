@@ -154,7 +154,7 @@ static class Program
         }
     }
 
-    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal; or the board as it is.</summary>
+    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal; quick reveals and tucks with the board's reach probed; or the board as it is.</summary>
     static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, HarnessWindow.Command command)
     {
         switch (command)
@@ -188,6 +188,9 @@ static class Program
             case HarnessWindow.Command.StillReveal:
                 Motion(board, curtain, ui, "reveal", () => scenes.Reveal(s_reason), 0, 40, 80, 120, 200, 300, 450, 700, 1100);
                 scenes.Tuck();
+                break;
+            case HarnessWindow.Command.StillStress:
+                RevealStress.Run(board, curtain, ui, scenes, s_reason);
                 break;
             default:
                 Harness.Stills.Take(board, curtain, ui, "board", 150);

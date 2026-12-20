@@ -30,9 +30,10 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
 
     bool Down => board.State is Core.Pinboard.Life.LifeState.FrameFirst or Core.Pinboard.Life.LifeState.Shown;
 
-    public void Reveal(RevealReason reason)
+    /// <summary>The board comes down under the pointer, or at <paramref name="at"/>.</summary>
+    public void Reveal(RevealReason reason, BoardPlace? at = null)
     {
-        var place = BoardPlace.UnderPointer();
+        var place = at ?? BoardPlace.UnderPointer();
         board.Reveal(reason == RevealReason.Edge ? FromEdge(place) : place);
         app.Feed.RaiseRevealed(reason, look.MotionScale);
     }
