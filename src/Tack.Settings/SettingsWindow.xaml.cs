@@ -91,7 +91,7 @@ public sealed partial class SettingsWindow : Window
 
     /// <summary>Every place a link can go, for pictures of each: "top", each group of the list in order, and "phone".</summary>
     internal IEnumerable<string> PageIds =>
-        ["top", .. _sections.Where(s => s is not Pages.PhonePage && s.Id != SettingsRoute.PhoneId).Select(s => s.Id), SettingsRoute.PhoneId];
+        ["top", .. _sections.Where(s => s is not Pages.PhonePage and not Sections.WelcomeCard && s.Id != SettingsRoute.PhoneId).Select(s => s.Id), SettingsRoute.PhoneId];
 
     /// <summary>
     /// Shows the window for the first time at <paramref name="page"/> (null
