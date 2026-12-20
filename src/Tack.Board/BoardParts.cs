@@ -10,8 +10,8 @@ namespace Tack.Board;
 /// The board's motion and feedback parts, made once, as the XAML board's
 /// parts: the sounds and the announcer, the notice and the tip, the swings,
 /// the breeze, the leaving, the print motions, the flights and the arrivals,
-/// the keep's hold on new orders and the reorder lift, the keyboard and the
-/// screen readers' tree. Each is told what it
+/// the keep's hold on new orders and the reorder lift, a print carried along
+/// the row, the keyboard and the screen readers' tree. Each is told what it
 /// needs by <see cref="BoardChanges"/> and <see cref="CompositionBoard"/>. UI thread only.
 /// </summary>
 sealed class BoardParts
@@ -38,8 +38,10 @@ sealed class BoardParts
         Motions.HoldOrder += Order.Hold;
         Keyboard = new BoardKeyboard(board, Tip, Notice);
         Access = new BoardAccess(board, Keyboard, Tip, Notice, Announcer);
+        Drag = new RowDrag(board, Lift, Announcer, Access);
         board.Input.Keys = Keyboard;
         board.Input.Access = Access;
+        board.Input.Pointer.Drags.Row = Drag;
     }
 
     /// <summary>The keys, the roving focus and its ring.</summary>
@@ -74,8 +76,21 @@ sealed class BoardParts
 
     public ReorderLift Lift { get; }
 
+    /// <summary>A print carried along the row by the pointer.</summary>
+    public RowDrag Drag { get; }
+
     /// <summary>Clear board: the prints falling, and Undo hanging them back.</summary>
     public Clearing Clearing { get; }
+
+    /// <summary>The board has folded up and hidden: every motion stops and every layer is put back at rest.</summary>
+    public void Hidden()
+    {
+        Swings.Clear();
+        Leaving.ForgetAll();
+        Lift.Settle();
+        Motions.Rest();
+        Sounds.Stop();
+    }
 
     /// <summary>
     /// Windows' "Animation effects" changed, as the XAML board followed them:

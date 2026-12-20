@@ -89,6 +89,13 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         }
     }
 
+    /// <summary>A print held off its place (carried along the row) is let go, seen at <paramref name="fromX"/>: it glides to its place over <paramref name="glideMs"/> (null: at once).</summary>
+    public void Let(PrintItem item, double fromX, double? glideMs)
+    {
+        _glides.Let(item, fromX, glideMs);
+        _placed[item] = item.X;
+    }
+
     /// <summary>Draws every print with visuals (the devices are ready), or blanks them (they are not).</summary>
     public void PaintAll(PrintRow row, BoardTheme theme, Painting? painting)
     {

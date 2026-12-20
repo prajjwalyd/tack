@@ -1,6 +1,7 @@
 using Tack.Board.Prints;
 using Tack.Board.Row;
 using Tack.Core.Pinboard.Input;
+using Tack.Windows.Input;
 
 namespace Tack.Board.Input;
 
@@ -61,6 +62,28 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
         }
         var (left, top) = BoardHits.SlotOrigin(Row.Current, frame.StageX, Scroller.Position, index);
         return (x - left, y - top);
+    }
+
+    /// <summary>A wheel step of <paramref name="delta"/> 120ths of a notch scrolls the row (a touchpad's own, never a zoom with Ctrl).</summary>
+    public void Wheel(int delta, bool horizontal, bool touchpad, bool control)
+    {
+        if (control || Frame is not { } frame)
+        {
+            return;
+        }
+        var turn = ScrollWheel.FromWindows(delta, horizontal, WheelSettings.Lines(horizontal), touchpad, pageWidth: frame.Width);
+        Scroller.Wheel(turn, Revealed, Reduced);
+    }
+
+    /// <summary>Where <paramref name="item"/>'s menu opens from the keyboard: its bottom-left corner on the window, physical px.</summary>
+    public (int X, int Y)? MenuPoint(PrintItem item)
+    {
+        var index = Row.IndexOf(item);
+        if (Frame is not { } frame || index < 0 || index >= Row.Current.Count)
+        {
+            return null;
+        }
+        return Row.Current.MenuPoint(index, Scroller.Position, frame.Place.LogicalWidth, frame.Place.Scale);
     }
 
     /// <summary>The print a hit is on, if any.</summary>

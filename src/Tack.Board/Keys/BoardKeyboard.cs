@@ -155,6 +155,12 @@ sealed class BoardKeyboard : IBoardKeys
         {
             return false;
         }
+        if (KeyboardNav.KeyOf(virtualKey) == BoardKey.Escape && _board.Input.Pointer.Drags.Along)
+        {
+            // Esc gives up a print carried along the row, and only that.
+            _board.Input.Pointer.Drags.Cancel();
+            return true;
+        }
         var row = _board.Row.Items;
         var focused = Focus.Item is { } item ? _board.Row.IndexOf(item) : -1;
         var command = StopKeys.Decide(KeyboardNav.KeyOf(virtualKey), HeldKeys.Now(), repeat, focused, row.Count, Focus.Stop, Focus.Shown);
@@ -197,7 +203,7 @@ sealed class BoardKeyboard : IBoardKeys
             case KeyboardAction.Menu when item is not null:
                 // A right click in the next moments is not a second menu.
                 _board.Input.Pointer.KeyboardMenuAsked();
-                _board.Actions.ShowMenu(item.Id, MenuPoint(item));
+                _board.Actions.ShowMenu(item.Id, _board.Input.Sight.MenuPoint(item));
                 break;
             case KeyboardAction.Tuck:
                 _board.Actions.Hide();
@@ -270,17 +276,6 @@ sealed class BoardKeyboard : IBoardKeys
         {
             _board.Frame?.Input.TakeKeyboard();
         }
-    }
-
-    /// <summary>Where <paramref name="item"/>'s menu opens: its bottom-left corner on the window, physical px.</summary>
-    (int X, int Y)? MenuPoint(PrintItem item)
-    {
-        var index = _board.Row.IndexOf(item);
-        if (_board.Frame is not { } frame || index < 0 || index >= _board.Row.Current.Count)
-        {
-            return null;
-        }
-        return _board.Row.Current.MenuPoint(index, _board.Input.Sight.Scroller.Position, frame.Place.LogicalWidth, frame.Place.Scale);
     }
 
     async Task Copy(string id)

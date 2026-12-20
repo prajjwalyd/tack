@@ -2,13 +2,13 @@ using Tack.Board.Prints;
 using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Motion;
 using Tack.Core.Threading;
-using Tack.Windows.Input;
 
 namespace Tack.Board.Input;
 
 /// <summary>
 /// The pointer on the board, as the XAML board's gestures: click to copy,
-/// double click to open, hold to edit, drag out, right click for the menu
+/// double click to open, hold to edit, drag along the row or out
+/// (<see cref="PrintDrags"/>), right click for the menu
 /// (<see cref="GestureMachine"/> decides which), the Keep and unpin buttons
 /// (<see cref="ButtonPresses"/>), the hover look (<see cref="HoverLook"/>)
 /// and the wheel. A press keeps the pointer (a capture) until the button comes
@@ -38,9 +38,13 @@ sealed class BoardPointer : IBoardPointer
                 Left();
             }
         };
-        _outcomes = new GestureOutcomes(sight, actions, drag);
+        Drags = new PrintDrags(sight, drag, Hover);
+        _outcomes = new GestureOutcomes(sight, actions, Drags);
         _buttons = new ButtonPresses(sight, actions);
     }
+
+    /// <summary>A print dragged along the row, or out.</summary>
+    public PrintDrags Drags { get; }
 
     /// <summary>The pointer left the board: the app may tuck it.</summary>
     public event Action? PointerLeft;
@@ -63,6 +67,11 @@ sealed class BoardPointer : IBoardPointer
     {
         var (x, y) = _sight.Logical(px, py);
         Hover.Pointer = (x, y);
+        if (Drags.Along)
+        {
+            Drags.Moved(x, y);
+            return;
+        }
         if (_machine.Sinking)
         {
             Run(_machine.Move(x, y, Now()));
@@ -135,6 +144,7 @@ sealed class BoardPointer : IBoardPointer
         {
             return;
         }
+        Drags.Released();
         Run(_machine.Release(button, Now()));
         _sight.Capture(false);
         Sync();
@@ -145,16 +155,7 @@ sealed class BoardPointer : IBoardPointer
         }
     }
 
-    public void Wheel(int delta, bool horizontal, bool touchpad, bool control)
-    {
-        // Never a zoom.
-        if (control || _sight.Frame is not { } frame)
-        {
-            return;
-        }
-        var turn = ScrollWheel.FromWindows(delta, horizontal, WheelSettings.Lines(horizontal), touchpad, pageWidth: frame.Width);
-        _sight.Scroller.Wheel(turn, _sight.Revealed, _sight.Reduced);
-    }
+    public void Wheel(int delta, bool horizontal, bool touchpad, bool control) => _sight.Wheel(delta, horizontal, touchpad, control);
 
     /// <summary>
     /// The pointer is gone: the hover goes, unless a press is held. While a
@@ -178,11 +179,15 @@ sealed class BoardPointer : IBoardPointer
     public void CaptureLost()
     {
         _buttons.Cancel();
-        if (_machine.PressId is not null && !_machine.Dragged)
+        if (Drags.Along)
         {
-            _machine.Cancel();
-            Sync();
+            // Taken away mid-carry: the row goes back, and the press is over.
+            Drags.Cancel();
+            _machine.EndPress();
         }
+        // A press not dragged is over; a drag out's waits for the drag to end.
+        _machine.Cancel();
+        Sync();
     }
 
     /// <summary>The keyboard opened a print's menu: a right click in the next moments opens none.</summary>
@@ -205,6 +210,7 @@ sealed class BoardPointer : IBoardPointer
     /// <summary>The board goes up: a waiting click copies now, and nothing is held or hovered.</summary>
     public void Tucking()
     {
+        Drags.Cancel();
         Run(_machine.Flush(Now()));
         _buttons.Cancel();
         _sight.Capture(false);
@@ -217,6 +223,7 @@ sealed class BoardPointer : IBoardPointer
     /// <summary>A print left the board.</summary>
     public void Removed(PrintItem item)
     {
+        Drags.Forget(item);
         _machine.Forget(item.Id);
         _buttons.Forget(item);
         Hover.Forget(item);
@@ -260,15 +267,7 @@ sealed class BoardPointer : IBoardPointer
         Sync();
     }
 
-    void Run(IReadOnlyList<GestureOutcome> outcomes)
-    {
-        if (_machine.Dragged)
-        {
-            // The drag takes the pointer from here.
-            _sight.Capture(false);
-        }
-        _outcomes.Run(outcomes, Hover.Pointer);
-    }
+    void Run(IReadOnlyList<GestureOutcome> outcomes) => _outcomes.Run(outcomes, _machine.PressedAt, Hover.Pointer);
 
     /// <summary>Brings the sinking look up to the machine's, and waits for whatever falls due next.</summary>
     void Sync()

@@ -89,6 +89,19 @@ sealed class PrintRow(Random random)
         return true;
     }
 
+    /// <summary>The first and last place of <paramref name="item"/>'s group, which it never leaves: the kept prints, or the rest.</summary>
+    public (int First, int Last) GroupOf(PrintItem item) => RowPlaces.Group(KeptCount, _items.Count, IndexOf(item));
+
+    /// <summary>Moves <paramref name="item"/> to <paramref name="index"/>, as far as its group goes; laid out by the caller.</summary>
+    public void Move(PrintItem item, int index)
+    {
+        var (first, last) = GroupOf(item);
+        if (_items.Remove(item))
+        {
+            _items.Insert(Math.Clamp(index, first, last), item);
+        }
+    }
+
     /// <summary>Lays the row out in a window <paramref name="window"/> wide (logical px).</summary>
     public void Layout(double window)
     {
