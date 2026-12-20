@@ -9,7 +9,7 @@ namespace Tack.Link;
 /// </summary>
 public static class LinkProtocol
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>
     /// The largest message either side reads, in bytes. The biggest real one,

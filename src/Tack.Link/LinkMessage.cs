@@ -14,6 +14,7 @@ namespace Tack.Link;
 [JsonDerivedType(typeof(Hello), "hello")]
 [JsonDerivedType(typeof(SetSwitch), "setSwitch")]
 [JsonDerivedType(typeof(SetSpeed), "setSpeed")]
+[JsonDerivedType(typeof(SetBoardSize), "setBoardSize")]
 [JsonDerivedType(typeof(SetFelt), "setFelt")]
 [JsonDerivedType(typeof(SetFrame), "setFrame")]
 [JsonDerivedType(typeof(SetPaper), "setPaper")]

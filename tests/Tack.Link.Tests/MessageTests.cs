@@ -55,6 +55,7 @@ public class MessageTests
     {
         Assert.Equal("""{"kind":"setFelt","felt":"#12ab9f"}""", Json(new SetFelt(Felt.Parse("#12AB9F"))));
         Assert.Equal("""{"kind":"setSpeed","speed":"Slow"}""", Json(new SetSpeed(RevealSpeed.Slow)));
+        Assert.Equal("""{"kind":"setBoardSize","percent":85}""", Json(new SetBoardSize(85)));
         Assert.Equal("""{"kind":"setSwitch","which":"Phone","on":true}""", Json(new SetSwitch(SettingSwitch.Phone, true)));
     }
 
