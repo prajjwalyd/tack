@@ -39,6 +39,18 @@ public class PhoneCardWordsTests
         Assert.Equal("Off", PhoneWords.Card(s_off with { NetBird = NetBirdState.Disconnected }).Status);
     }
 
+    [Theory]
+    [InlineData(NetBirdState.NotRunning, "NetBird isn't running")]
+    [InlineData(NetBirdState.SignIn, "NetBird needs you to sign in")]
+    [InlineData(NetBirdState.OtherAccount, "NetBird is in use by another account")]
+    public void The_card_says_why_NetBird_cannot_carry_the_board(NetBirdState netBird, string status)
+    {
+        var card = PhoneWords.Card(new PhoneState { On = true, NetBird = netBird });
+
+        Assert.Equal((status, PhoneTone.Warn), (card.Status, card.Tone));
+        Assert.Equal("Off", PhoneWords.Card(s_off with { NetBird = netBird }).Status);
+    }
+
     [Fact]
     public void A_device_asking_comes_first_then_a_failure_to_start()
     {

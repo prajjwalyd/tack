@@ -28,6 +28,14 @@ public class PhonePageWordsTests
             PhoneWords.Body(new PhoneState { On = true, Error = "Couldn't start: <x>" }));
     }
 
+    [Theory]
+    [InlineData(NetBirdState.NotRunning, "NetBird's service isn't running on this PC. Start NetBird, and Tack picks it up.")]
+    [InlineData(NetBirdState.SignIn, "NetBird on this PC needs you to sign in again. Sign in, and Tack picks it up.")]
+    [InlineData(NetBirdState.OtherAccount,
+        "Another Windows account on this PC has NetBird connected. Tack can share your board once NetBird is connected in yours.")]
+    public void The_body_says_why_NetBird_cannot_carry_the_board(NetBirdState netBird, string text) =>
+        Assert.Equal(new PhoneBody(PhoneBodyKind.Disconnected, text), PhoneWords.Body(new PhoneState { On = true, NetBird = netBird }));
+
     [Fact]
     public void The_address_is_shown_with_the_QR_code_when_there_is_one()
     {
