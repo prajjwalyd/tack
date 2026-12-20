@@ -3,9 +3,11 @@ namespace Tack.Core.Prints;
 /// <summary>
 /// The rules that shape the row of prints. Kept prints come first, in the order
 /// they were kept; then the rest, newest first, so scrolling right goes back
-/// in time. That history is short-term memory: an unkept print leaves once it
-/// is a week old, or once fifty newer unkept prints have arrived. Times are
-/// wall-clock ms since the Unix epoch, passed in, so every rule is testable.
+/// in time; a print moved along the row by hand keeps the place it was moved
+/// to (<see cref="Key"/>), but never leaves its group. That history is
+/// short-term memory: an unkept print leaves once it is a week old, or once
+/// fifty newer unkept prints have arrived, wherever it was moved to. Times
+/// are wall-clock ms since the Unix epoch, passed in, so every rule is testable.
 /// </summary>
 public static class History
 {
@@ -27,6 +29,16 @@ public static class History
             (null, { }) => 1,
             _ => b.PinnedAt.CompareTo(a.PinnedAt),
         });
+
+    /// <summary>
+    /// What a print sorts by with <see cref="RowOrder"/>: when it was kept and
+    /// pinned, with <paramref name="placedAt"/>, where it was moved to along
+    /// the row, standing in for whichever of the two orders its group.
+    /// </summary>
+    public static (long? KeptAt, long PinnedAt) Key(long pinnedAt, long? keptAt, long? placedAt) =>
+        placedAt is not { } placed ? (keptAt, pinnedAt)
+        : keptAt is not null ? (placed, pinnedAt)
+        : (null, placed);
 
     /// <summary>The wall clock, in ms since the Unix epoch.</summary>
     public static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

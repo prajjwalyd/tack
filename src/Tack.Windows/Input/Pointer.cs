@@ -27,6 +27,9 @@ public static unsafe class Pointer
     /// <summary>The left or right mouse button is held right now.</summary>
     public static bool ButtonHeld() => KeyDown(VIRTUAL_KEY.VK_LBUTTON) || KeyDown(VIRTUAL_KEY.VK_RBUTTON);
 
+    /// <summary>Esc is held right now, whichever window has the keyboard: a drag gives up on it, as OLE's does.</summary>
+    public static bool EscapeHeld() => KeyDown(VIRTUAL_KEY.VK_ESCAPE);
+
     /// <summary>
     /// A mouse button is held right now, off the taskbar: a window coming to
     /// the front now was brought there by a click elsewhere. One on the

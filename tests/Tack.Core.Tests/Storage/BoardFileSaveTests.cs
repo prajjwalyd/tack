@@ -103,6 +103,28 @@ public class BoardFileSaveTests
     }
 
     [Fact]
+    public void Where_a_print_was_moved_to_is_saved_only_if_it_was()
+    {
+        using var scratch = new Scratch("placed");
+        var file = Path.Combine(scratch.Path, "board.json");
+        // b was moved ahead of a, which took b's place.
+        Print[] prints =
+        [
+            Print(scratch.Path, "2", "b.png", Origin.Folder, Now - 50, null) with { PlacedAt = Now - 10 },
+            Print(scratch.Path, "1", "a.png", Origin.Folder, Now - 10, null) with { PlacedAt = Now - 50 },
+            Print(scratch.Path, "3", "c.png", Origin.Folder, Now - 60, null),
+        ];
+
+        Save(file, prints, new TackSettings());
+        var text = File.ReadAllText(file);
+        var (saved, _) = BoardFile.Load(file, Now);
+
+        Assert.Equal(2, text.Split("\"placedAt\"").Length - 1);
+        Assert.Equal(["b.png", "a.png", "c.png"], saved.Prints.Select(p => Path.GetFileName(p.Path)));
+        Assert.Equal([Now - 10, Now - 50, null], saved.Prints.Select(p => p.PlacedAt));
+    }
+
+    [Fact]
     public void A_stale_temp_file_is_cleared_on_load()
     {
         using var scratch = new Scratch("stale-temp");

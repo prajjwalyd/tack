@@ -24,4 +24,13 @@ internal sealed class StoredPrint
 
     /// <summary>Ms since the Unix epoch; written as null when the print is not kept.</summary>
     public ulong? KeptAt { get; set; }
+
+    /// <summary>
+    /// Where the print was moved to along the row, as a time in ms since the
+    /// Unix epoch (<see cref="Prints.Print.PlacedAt"/>); absent if it never
+    /// was, so a board nobody reordered is written as Tack 0.2 wrote it, and
+    /// an older Tack, which skips it, sorts the row by time again.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ulong? PlacedAt { get; set; }
 }

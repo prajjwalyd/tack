@@ -4,9 +4,11 @@ namespace Tack.Core.Pinboard.Input;
 /// The board's keys, as a pure rule: which key does what to the row, and
 /// where the focus goes when the focused print is unpinned. Left, Right, Home
 /// and End move along the row (stopping at its ends) and take Shift but no
-/// other modifier; Enter copies and Ctrl+Enter opens; K keeps, once per
-/// press; Delete unpins; the menu key or Shift+F10 opens the menu; Esc tucks;
-/// Tab never leaves the row.
+/// other modifier; with Ctrl they move the focused print itself that way, as
+/// a drag along the row does (Ctrl+Enter opens, so Ctrl is "the print
+/// itself"; Alt+Left is Back to the system and screen readers); Enter copies
+/// and Ctrl+Enter opens; K keeps, once per press; Delete unpins; the menu key
+/// or Shift+F10 opens the menu; Esc tucks; Tab never leaves the row.
 /// </summary>
 public static class KeyboardNav
 {
@@ -39,9 +41,14 @@ public static class KeyboardNav
     {
         // Shift is allowed wherever a plain key is asked for.
         var plain = (modifiers & (KeyModifiers.Ctrl | KeyModifiers.Alt | KeyModifiers.Win)) == 0;
+        var ctrl = (modifiers & (KeyModifiers.Ctrl | KeyModifiers.Alt | KeyModifiers.Win)) == KeyModifiers.Ctrl;
         var has = focused >= 0 && focused < count;
         return key switch
         {
+            BoardKey.Left when ctrl && has => Reorder(focused - 1, count),
+            BoardKey.Right when ctrl && has => Reorder(focused + 1, count),
+            BoardKey.Home when ctrl && has => Reorder(0, count),
+            BoardKey.End when ctrl && has => Reorder(count - 1, count),
             BoardKey.Left when plain && count > 0 => Move(Step(focused, -1, count)),
             BoardKey.Right when plain && count > 0 => Move(Step(focused, 1, count)),
             BoardKey.Home when plain && count > 0 => Move(0),
@@ -67,6 +74,8 @@ public static class KeyboardNav
         remaining <= 0 ? -1 : Math.Clamp(index, 0, remaining - 1);
 
     static KeyboardCommand Move(int target) => new(KeyboardAction.Move, target);
+
+    static KeyboardCommand Reorder(int target, int count) => new(KeyboardAction.Reorder, Math.Clamp(target, 0, count - 1));
 
     /// <summary>One step from <paramref name="focused"/>, within the row; from no focus, the first print.</summary>
     static int Step(int focused, int step, int count) =>

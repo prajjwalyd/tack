@@ -14,7 +14,8 @@ namespace Tack.Board.Keys;
 /// keyboard and focuses the first print (or the one focused last time),
 /// which gets the focus ring and, once the board is at rest, the hover look.
 /// Left, Right, Home and End move along the row and scroll the print into
-/// view; Enter copies, Ctrl+Enter opens, K keeps, Delete unpins, the menu key
+/// view, and with Ctrl move the print itself (<see cref="KeyboardMove"/>);
+/// Enter copies, Ctrl+Enter opens, K keeps, Delete unpins, the menu key
 /// or Shift+F10 opens the menu under the print, Esc tucks, and Tab goes round
 /// the row and the buttons that show (the tip's close, the broom, Undo),
 /// which Enter or Space presses; Ctrl+Z undoes a clear (<see cref="StopKeys"/>).
@@ -25,14 +26,15 @@ namespace Tack.Board.Keys;
 sealed class BoardKeyboard : IBoardKeys
 {
     readonly BoardContext _board;
+    readonly KeyboardMove _moves;
     IUiTimer? _hoverLater;
 
     /// <summary>The board took the keyboard for this reveal and owes it back.</summary>
     bool _took;
 
-    public BoardKeyboard(BoardContext board, TipSlip tip, NoticePill notice)
+    public BoardKeyboard(BoardContext board, TipSlip tip, NoticePill notice, KeyboardMove moves)
     {
-        _board = board;
+        (_board, _moves) = (board, moves);
         Focus = new KeyboardFocus(board, tip, notice);
         Buttons = new ButtonKeys(board, Focus, tip, notice);
         Buttons.UndoOffered += TakeForUndo;
@@ -155,6 +157,12 @@ sealed class BoardKeyboard : IBoardKeys
         {
             return false;
         }
+        if (KeyboardNav.KeyOf(virtualKey) == BoardKey.Escape && _board.Input.Pointer.Drags.Along)
+        {
+            // Esc gives up a print carried along the row, and only that.
+            _board.Input.Pointer.Drags.Cancel();
+            return true;
+        }
         var row = _board.Row.Items;
         var focused = Focus.Item is { } item ? _board.Row.IndexOf(item) : -1;
         var command = StopKeys.Decide(KeyboardNav.KeyOf(virtualKey), HeldKeys.Now(), repeat, focused, row.Count, Focus.Stop, Focus.Shown);
@@ -197,7 +205,7 @@ sealed class BoardKeyboard : IBoardKeys
             case KeyboardAction.Menu when item is not null:
                 // A right click in the next moments is not a second menu.
                 _board.Input.Pointer.KeyboardMenuAsked();
-                _board.Actions.ShowMenu(item.Id, MenuPoint(item));
+                _board.Actions.ShowMenu(item.Id, _board.Input.Sight.MenuPoint(item));
                 break;
             case KeyboardAction.Tuck:
                 _board.Actions.Hide();
@@ -216,6 +224,9 @@ sealed class BoardKeyboard : IBoardKeys
                 break;
             case KeyboardAction.Undo:
                 Buttons.Press(KeyStop.Undo);
+                break;
+            case KeyboardAction.Reorder when item is not null:
+                _moves.Move(item, command.Target);
                 break;
         }
     }
@@ -270,17 +281,6 @@ sealed class BoardKeyboard : IBoardKeys
         {
             _board.Frame?.Input.TakeKeyboard();
         }
-    }
-
-    /// <summary>Where <paramref name="item"/>'s menu opens: its bottom-left corner on the window, physical px.</summary>
-    (int X, int Y)? MenuPoint(PrintItem item)
-    {
-        var index = _board.Row.IndexOf(item);
-        if (_board.Frame is not { } frame || index < 0 || index >= _board.Row.Current.Count)
-        {
-            return null;
-        }
-        return _board.Row.Current.MenuPoint(index, _board.Input.Sight.Scroller.Position, frame.Place.LogicalWidth, frame.Place.Scale);
     }
 
     async Task Copy(string id)

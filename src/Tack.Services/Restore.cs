@@ -58,7 +58,7 @@ public sealed class Restore(AppState state, Prints prints, string notesFolder)
                     invalid++;
                     continue;
             }
-            var arrival = new Arrival.Restored(print.PinnedAt, print.KeptAt);
+            var arrival = new Arrival.Restored(print.PinnedAt, print.KeptAt, print.PlacedAt);
             try
             {
                 var pinned = print.Kind switch

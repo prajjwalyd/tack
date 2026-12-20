@@ -15,7 +15,8 @@ https://github.com/user-attachments/assets/15642841-2e5f-42ef-af62-7ab59b90bbc2
 - **Get it back in a flick.** Push the pointer against the middle of the top
   edge, or press **Win + Alt + S**. Pick how quick it is: Instant, Normal or Slow.
 - **Use it anywhere.** Click to copy, drag it straight into a chat or email,
-  double-click to open, press and hold to edit.
+  double-click to open, press and hold to edit. Drag one along the board to
+  put it where you want it.
 - **Pin text on purpose.** Select something and press **Win + Alt + C**.
 - **Pin any file.** Drop files or folders on the board to keep them at hand.
   They stay where they are; drag one out or copy it to hand over the file.
@@ -61,12 +62,13 @@ Shortcuts, the phone link, startup and updates live there too.
 
 | | |
 |---|---|
-| **Win + Alt + S** | Show or hide the board. Arrow keys move, **Enter** copies, **Esc** closes. |
+| **Win + Alt + S** | Show or hide the board. Arrow keys move, **Ctrl** + arrow keys move the print itself, **Enter** copies, **Esc** closes. |
 | **Win + Alt + C** | Pin what's selected: text, a link or a picture. |
 | **Click** | Copy |
 | **Double-click** | Open |
 | **Press and hold** | Edit |
-| **Drag** | Drop it into any app as a file |
+| **Drag along the board** | Move it along the row; kept prints stay first |
+| **Drag off the board** | Drop it into any app as a file |
 | **Right-click** | Keep, Unpin, Show in Explorer and more |
 
 Both shortcuts can be changed in Settings, under **Shortcuts** (the tray menu's **Shortcuts…** goes there).

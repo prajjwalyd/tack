@@ -78,7 +78,7 @@ public static class BoardFile
             _ => Loaded.Ok.Instance,
         };
         var prints = (stored.Prints ?? []).Select(p => ToSaved(p, nowMs)).OfType<SavedPrint>()
-            .OrderBy(p => (p.KeptAt, p.PinnedAt), History.RowOrder);
+            .OrderBy(p => History.Key(p.PinnedAt, p.KeptAt, p.PlacedAt), History.RowOrder);
         return (new Saved { Settings = stored.ToSettings(), Prints = [.. prints] }, loaded);
     }
 
@@ -104,7 +104,8 @@ public static class BoardFile
             Kind.File => Origin.Folder,
             _ => stored.Capture ? Origin.Capture : Origin.Folder,
         };
-        return new SavedPrint(stored.Path, kind, origin, pinnedAt, keptAt);
+        long? placedAt = stored.PlacedAt is { } placed ? Ms(placed) : null;
+        return new SavedPrint(stored.Path, kind, origin, pinnedAt, keptAt, placedAt);
     }
 
     static long Ms(ulong value) => (long)Math.Min(value, long.MaxValue);
