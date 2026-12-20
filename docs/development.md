@@ -65,10 +65,12 @@ rest of the screen:
 
 - `board-shot.ps1`: brings the board down and saves a PNG of it (debug
   builds; `TACK_DEBUG_SHOW`, `TACK_DEBUG_SHOT`).
-- `settings-shot.ps1 -Section <id> [-Theme dark]`: starts a development
+- `settings-shot.ps1 -Section <id> [-Theme dark] [-Welcome]`: starts a development
   Tack, then Tack.Settings.exe beside it at a group or the phone page, and
   saves a picture of the Settings window alone (debug builds;
-  `TACK_DEBUG_SETTINGS*`, which Settings reads).
+  `TACK_DEBUG_SETTINGS*`, which Settings reads). `-Section all` saves one of
+  the top, each group and the phone page from one start; `-Welcome` marks the
+  copy as a first start's, so the welcome shows.
 - `measure.ps1 -Exe <published Tack.exe>`: measures a Release build: start
   to the tray, the first reveal, memory at rest, shown and tucked, wake-ups
   and the CPU for 20 reveals. It shows and hides the board by posting the
@@ -76,11 +78,11 @@ rest of the screen:
   on screen while it runs.
 - `measure-reveal.ps1 -Exe <Tack.exe>, <another Tack.exe> -Harness <Tack.Board.Harness.exe>`:
   measures Release builds against each other, interleaved, with medians of
-  `-Runs` (3), on synthetic homes of 0, 8 and 45 prints: memory tucked and
-  never revealed, shown, and tucked 10 s after the board let go of
-  everything (`TACK_DEBUG_GRACE_MS` shortens the grace for a build run
-  with `TACK_HOME`), wake-ups per thread and the CPU time over 60 s
-  tucked and shown (flagged when the mouse or keyboard was used
+  `-Runs` (3), on synthetic homes of 0, 8 and 45 prints (`-Size` sets the
+  board's size in them): memory tucked and never revealed, shown, and
+  tucked 10 s after the board let go of everything (`TACK_DEBUG_GRACE_MS`
+  shortens the grace for a build run with `TACK_HOME`), wake-ups per thread
+  and the CPU time over 60 s tucked and shown (flagged when the mouse or keyboard was used
   meanwhile: measure that run again), the cold and warm reveal to the
   first pixel (one screen pixel inside the board), and Settings from
   start to visible. Everything is read from
@@ -111,6 +113,9 @@ rest of the screen:
   flight and the tip, the first still shows the board before it). With
   `--keyboard` a reveal by the hotkey takes the keyboard as the app gives
   it; without, the keyboard is never moved.
+  `--size PERCENT` draws the board at a size of the Size setting; its
+  pictures (F8, `--shot`) and stills lie over the curtain, and another
+  program's window above it is blacked out.
 - `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
   screen-reader tree of the XAML board and of the composition board with the same synthetic prints, one
   after the other. The harness reads both as a UI Automation client
@@ -143,9 +148,10 @@ is then that phone listening for changes. Allow it in the home's board.json
 switch.
 
 The asset generators under `scripts/` (`icon`, `felt`, `board-assets`,
-`board-chrome`, `sounds`) remake the board's art and sounds in
-`src/Tack.Board/Assets` and the icon in `src/Tack/Assets`, and are rarely
-needed; each says at its top what it needs (Python with Pillow, Node, or
+`board-chrome`, `sounds`, `fonts`) remake the board's art and sounds in
+`src/Tack.Board/Assets`, the icon in `src/Tack/Assets` and the welcome's
+Roboto Serif faces in `src/Tack.Settings/Assets/Fonts`, and are rarely
+needed; each says at its top what it needs (Python with Pillow, Node, uv, or
 Chrome or Edge).
 
 ## Code style
@@ -247,13 +253,34 @@ Tack is two programs in one folder:
   of 3 minutes, so the next reveal is warm, and then lets it all go.
 - **Tack.Settings.exe** (`src/Tack.Settings`) is the Settings window, a WinUI 3
   program. Tack starts it when Settings is opened (the tray, a device asking
-  to use the board) with `--page <id>`, and `--quiet` to show it without
-  taking the keyboard, and it quits when its window closes or the pipe does.
-  WinUI never gives back a closed window's memory, so a program that ends is
-  how Settings costs Tack nothing between opens. Opened again while open, Tack
+  to use the board, Tack started again while it runs, its very first start)
+  with `--page <id>`, and `--quiet` to show it without taking the keyboard,
+  and it quits when its window closes or the pipe does. WinUI never gives
+  back a closed window's memory, so a program that ends is how Settings
+  costs Tack nothing between opens. Opened again while open, Tack
   sends it `ShowPage` and lets it come to the front. There is one Settings per
   Tack (`AppIdentity.SettingsMutexName`); started by hand with no Tack
   running, it says so and offers to start one.
+
+Starting Tack while it runs (Start, the desktop, the exe) opens Settings in
+front: the new process finds the running Tack's hidden window by its class
+and its title, `AppIdentity.WindowName` (which names the copy, so a
+development Tack never answers the installed one), lets that process take
+the foreground (`AllowSetForegroundWindow`; it may, having just been started
+by the person) and posts it a registered message (`SecondLaunch`), then
+leaves. The very first start on a PC, one that finds no board.json at all
+(`FirstStart`; an upgrade from 0.2 or 0.3 has one, and so does every start at
+sign-in after it), saves `welcome: true` and opens Settings, which shows a
+welcome at the top and tells Tack at once that it has, so it is shown once.
+The welcome is set in Roboto Serif, two static faces cut down to Latin by
+`scripts/fonts/make-serif.ps1` and shipped with Settings only.
+
+The board's size (Settings, Board, Size; `boardSize` in board.json, one of
+`BoardSizes.Stops`) scales where the board is placed: `Placement.Scale` is
+the monitor's DPI times the size, so the board lays out in the same logical
+px and draws everything, its words and pictures, at that scale, and a
+change while it is down lays it out again at once (`Reveal.Resize`).
+Settings sits below a board of the size it is drawn at.
 
 The pipe is named after `AppIdentity.LinkName` and the user's SID, so a debug
 build or a `TACK_DEV_INSTANCE` copy has its own and never reaches the

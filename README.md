@@ -52,9 +52,10 @@ lets only your phone reach your PC, on TCP port 7717.
 
 ## Make it yours
 
-Open **Settings** from the tray icon. Choose the felt colour (or match your
-Windows accent), the frame finish, the paper your notes are written on, and how
-fast the board moves. Shortcuts, the phone link and updates live there too.
+Open **Settings** from the tray icon, or start Tack again from Start. Make the
+board smaller or larger, choose how fast it moves, the felt colour (or match
+your Windows accent), the frame finish and the paper your notes are written on.
+Shortcuts, the phone link, startup and updates live there too.
 
 ## Shortcuts
 
@@ -89,7 +90,7 @@ The details are in [docs/privacy.md](docs/privacy.md).
 
 1. Download **Tack_…_x64-setup.exe** (or **…_arm64-setup.exe** on an ARM PC) from the [latest release](https://github.com/prajjwalyd/tack/releases/latest).
 2. Open it. Windows may say **"Windows protected your PC"**, because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
-3. Tack appears at the top of your screen, and its icon sits in the tray.
+3. Settings opens with a short welcome: Tack is in the tray, and the board waits just above the top of your screen.
 
 Tack updates itself: when a new version is out, Settings offers it, and one
 click installs it. Your board stays as it was.
@@ -103,6 +104,8 @@ To build it yourself, see [docs/development.md](docs/development.md).
 
 Inspired by [Tendedero](https://github.com/alejandrobujan/tendedero) by Alejandro Buján.
 Built with C# and .NET, the Windows compositor, and [WinUI 3](https://learn.microsoft.com/windows/apps/winui/winui3/) for Settings.
+Settings' welcome is set in [Roboto Serif](https://github.com/googlefonts/RobotoSerif) by the Roboto Serif Project Authors,
+under the [SIL Open Font License 1.1](src/Tack.Settings/Assets/Fonts/OFL.txt).
 
 The demo video shows [Erg Chebbi sunset](https://commons.wikimedia.org/wiki/File:Erg_Chebbi_sunset.jpg)
 by Thomas Fuhrmann ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The film and
