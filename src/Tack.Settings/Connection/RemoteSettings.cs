@@ -61,6 +61,9 @@ sealed class RemoteSettings
 
     public void SetReveal(RevealSpeed speed) => _link.Send(new SetSpeed(speed));
 
+    /// <summary>How big the board is drawn, a percentage; Tack snaps it to a size there is.</summary>
+    public void SetBoardSize(int percent) => _link.Send(new SetBoardSize(percent));
+
     public void SetFelt(Felt felt) => _link.Send(new SetFelt(felt));
 
     public void SetFrame(Frame frame) => _link.Send(new SetFrame(frame));

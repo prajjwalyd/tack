@@ -25,6 +25,9 @@ sealed class SettingsCommands(SettingsChanges settings, Reveal reveal, IPhoneLin
             case SetSpeed change:
                 settings.SetReveal(change.Speed);
                 break;
+            case SetBoardSize change:
+                settings.SetBoardSize(change.Percent);
+                break;
             case SetFelt change:
                 settings.SetFelt(change.Felt);
                 break;

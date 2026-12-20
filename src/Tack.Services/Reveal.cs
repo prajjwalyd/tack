@@ -36,6 +36,18 @@ public sealed class Reveal
         Focus = new BoardFocus(() => board.KeyboardWindow);
     }
 
+    /// <summary>The board's size setting as a scale: what <see cref="Placement.Scale"/> multiplies the monitor's by.</summary>
+    public double BoardScale
+    {
+        get
+        {
+            lock (_state.Gate)
+            {
+                return BoardSizes.Scale(_state.Settings.BoardSize);
+            }
+        }
+    }
+
     /// <summary>The keyboard: a shortcut reveal or clear takes it; every tuck gives it back.</summary>
     public BoardFocus Focus { get; }
 
@@ -96,7 +108,7 @@ public sealed class Reveal
     {
         if (await MayRevealNewAsync().ConfigureAwait(false))
         {
-            Show(RevealReason.New, Placement.UnderPointer(), Speed().Peek());
+            Show(RevealReason.New, Placement.UnderPointer(BoardScale), Speed().Peek());
         }
         // Otherwise the print is pinned all the same, and shows at the next reveal.
     }
@@ -117,10 +129,10 @@ public sealed class Reveal
     }
 
     /// <summary>A notice is to be shown: the board comes down briefly under the pointer (the full-screen check is the caller's).</summary>
-    public void ForNotice() => Show(RevealReason.New, Placement.UnderPointer(), Speed().NoticePeek());
+    public void ForNotice() => Show(RevealReason.New, Placement.UnderPointer(BoardScale), Speed().NoticePeek());
 
     /// <summary>Brings the board down on the monitor under the pointer, from any thread.</summary>
-    public void Show(RevealReason reason) => Show(reason, Placement.UnderPointer(), TimeSpan.Zero);
+    public void Show(RevealReason reason) => Show(reason, Placement.UnderPointer(BoardScale), TimeSpan.Zero);
 
     /// <summary>
     /// The pointer rested on <paramref name="strip"/> of the top edge (screen
@@ -129,7 +141,7 @@ public sealed class Reveal
     /// </summary>
     public void FromEdge(Rect strip)
     {
-        var place = Placement.At(strip.X, strip.Y);
+        var place = Placement.At(strip.X, strip.Y, BoardScale);
         Show(RevealReason.Edge, place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale), Strip = strip }, TimeSpan.Zero);
     }
 
@@ -241,6 +253,35 @@ public sealed class Reveal
             return;
         }
         Show(RevealReason.Settings);
+    }
+
+    /// <summary>
+    /// The board's size changed: a board that is down is drawn again at the new
+    /// size where it is, at once, so Settings shows it live; a tucked one comes
+    /// down at it next time.
+    /// </summary>
+    public void Resize()
+    {
+        Placement place;
+        ulong generation;
+        lock (_state.Gate)
+        {
+            var view = _state.View;
+            if (!view.Shown)
+            {
+                return;
+            }
+            var size = BoardSizes.Scale(_state.Settings.BoardSize);
+            place = Placement.At(view.WindowPos.X, view.WindowPos.Y, size) with { Approach = view.Approach, Strip = view.Strip };
+            generation = view.Generation;
+        }
+        _ui.Post(() =>
+        {
+            if (Current(generation))
+            {
+                _board.MoveTo(place);
+            }
+        });
     }
 
     /// <summary>Down on another monitor than a new print's: the board moves there, as it is.</summary>

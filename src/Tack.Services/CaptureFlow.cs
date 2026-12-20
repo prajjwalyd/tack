@@ -130,7 +130,7 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
         {
             if (await reveal.MayRevealNewAsync().ConfigureAwait(false))
             {
-                place = Placement.At(found.Rect.Center.X, found.Rect.Center.Y);
+                place = Placement.At(found.Rect.Center.X, found.Rect.Center.Y, reveal.BoardScale);
                 flight = FlightFrom(found, place, pictures.Jpeg);
             }
             else
