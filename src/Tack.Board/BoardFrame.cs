@@ -225,10 +225,10 @@ sealed class BoardFrame : IDisposable
         _broomTip?.Paint(_darkTip);
     }
 
-    /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down.</summary>
-    public void Show(BoardPlace place, bool reduced)
+    /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down <paramref name="way"/>.</summary>
+    public void Show(BoardPlace place, RevealWay way)
     {
-        Hinge.Fold(reduced);
+        Hinge.Fold(way);
         Scene.Root.IsVisible = true;
         Window.ShowAt(place);
         Input.ShowAt(place);

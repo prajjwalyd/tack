@@ -111,7 +111,7 @@ sealed class BoardLifecycle
         {
             Lay(frame, false);
             frame.Views.Wake(_board.Row, PrintViews.AheadShare, _paint.Theme(), _paint.Painting());
-            frame.Show(place, _board.Reduced);
+            frame.Show(place, _board.Way);
             Shown?.Invoke();
         }
         if (effects.HasFlag(LifeEffects.Place))
@@ -120,7 +120,7 @@ sealed class BoardLifecycle
         }
         if (effects.HasFlag(LifeEffects.Open))
         {
-            frame.Hinge.Open(_board.Clock, _board.Reduced);
+            frame.Hinge.Open(_board.Clock, _board.Way);
         }
         if (effects.HasFlag(LifeEffects.DrawPrints))
         {
@@ -128,7 +128,7 @@ sealed class BoardLifecycle
         }
         if (effects.HasFlag(LifeEffects.Fold))
         {
-            frame.Hinge.Close(_board.Clock, _board.Reduced, () => Do(_life.Folded()));
+            frame.Hinge.Close(_board.Clock, _board.Way, () => Do(_life.Folded()));
         }
         if (effects.HasFlag(LifeEffects.Hide))
         {

@@ -28,7 +28,7 @@ public enum LifeEffects
     /// <summary>Show the window, the board folded and ready to come down.</summary>
     Show = 1 << 5,
 
-    /// <summary>Swing the board down (or slide it, under reduced motion) from wherever it is.</summary>
+    /// <summary>Swing the board down (or slide it, with the Slide setting or under reduced motion) from wherever it is.</summary>
     Open = 1 << 6,
 
     /// <summary>Put the board down at once, with no motion: a rebuild while it was down.</summary>
@@ -37,7 +37,7 @@ public enum LifeEffects
     /// <summary>The devices are ready: draw the prints, the felt's wool and the frame's grain.</summary>
     DrawPrints = 1 << 8,
 
-    /// <summary>Fold the board up (or slide it up).</summary>
+    /// <summary>Fold the board up (or slide it up), from wherever it is.</summary>
     Fold = 1 << 9,
 
     /// <summary>Hide the window: the fold is over.</summary>

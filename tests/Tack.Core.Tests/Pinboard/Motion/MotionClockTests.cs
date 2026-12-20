@@ -46,4 +46,15 @@ public class MotionClockTests
         Assert.Equal(452 * 0.65, clock.LayoutMs, 9);
         Assert.Equal(190 * 0.65 + 30, clock.TuckCleanupMs, 9);
     }
+
+    [Fact]
+    public void A_board_that_slides_down_is_at_rest_before_it_counts_as_at_rest()
+    {
+        var clock = new MotionClock();
+        foreach (var speed in Enum.GetValues<RevealSpeed>())
+        {
+            clock.SetScale(speed.MotionScale());
+            Assert.True(clock.Scaled(Spring.Slide.Ms) < clock.RestMs(reduced: false), $"{speed}");
+        }
+    }
 }

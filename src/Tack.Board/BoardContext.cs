@@ -50,6 +50,9 @@ sealed class BoardContext(IUiQueue ui, IBoardActions actions, PrintRow row, Moti
 
     public bool Reduced => ReducedNow();
 
+    /// <summary>How the board comes down and goes up now: less motion slides it plainly, else the Slide setting says.</summary>
+    public RevealWay Way => Reduced ? RevealWay.Reduced : Look.Slide ? RevealWay.Slide : RevealWay.Swing;
+
     /// <summary>The board's colours.</summary>
     public Func<BoardTheme> Theme { get; set; } = () => throw new InvalidOperationException("no theme yet");
 
