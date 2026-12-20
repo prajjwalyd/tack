@@ -24,8 +24,9 @@
             <BreadcrumbBar.Resources>
                 <x:Double x:Key="BreadcrumbBarItemThemeFontSize">28</x:Double>
                 <x:Double x:Key="BreadcrumbBarChevronFontSize">14</x:Double>
-                <!-- Windows Settings leaves about 0.7 of a capital's height either side of the chevron. -->
-                <Thickness x:Key="BreadcrumbBarChevronPadding">7,0</Thickness>
+                <!-- Windows Settings leaves about 0.7 of a capital's height either side of the chevron, and centres it
+                     on the capitals. Centred in the line it sits 2 px higher, so 4 px above take it down to their middle. -->
+                <Thickness x:Key="BreadcrumbBarChevronPadding">7,4,7,0</Thickness>
                 <FontWeight x:Key="BreadcrumbBarItemFontWeight">SemiBold</FontWeight>
                 <!-- The way back and the chevron are grey, brightening when pointed at; the page itself is white. -->
                 <StaticResource x:Key="BreadcrumbBarForegroundBrush" ResourceKey="TextFillColorSecondaryBrush" />
