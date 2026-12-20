@@ -128,7 +128,7 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
         var (place, flight, quietly) = (default(Placement), default(Flight), false);
         if (lookup is { } found)
         {
-            if (await reveal.MayRevealNewAsync().ConfigureAwait(false))
+            if (await reveal.MayRevealNewAsync(found.Rect.Center).ConfigureAwait(false))
             {
                 place = Placement.At(found.Rect.Center.X, found.Rect.Center.Y);
                 flight = FlightFrom(found, place, pictures.Jpeg);

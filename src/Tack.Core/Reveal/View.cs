@@ -79,7 +79,7 @@ public sealed class View
     /// <summary>Settings has the keyboard focus and holds the board down, so changes show live.</summary>
     public bool SettingsHeld { get; set; }
 
-    /// <summary>A full-screen app is in front.</summary>
+    /// <summary>A full-screen app is in front on the monitor last asked about: the board's while it is down, the edge's the pointer reached, or a new print's.</summary>
     public bool Fullscreen { get; set; }
 
     /// <summary>What is in front is Snipping Tool's own overlay: it keeps the edge from revealing, but never holds back a new capture's board.</summary>

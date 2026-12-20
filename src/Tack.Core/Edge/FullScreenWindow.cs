@@ -3,7 +3,7 @@ using Tack.Core.Geometry;
 namespace Tack.Core.Edge;
 
 /// <summary>
-/// Whether the window in front is a full-screen app on its monitor, as a video
+/// Whether a window is a full-screen app on its monitor, as a video
 /// or a game is: it covers the whole monitor, taskbar and all, and has no title
 /// bar, and is not maximised. A window maximised under a taskbar that hides
 /// itself covers the monitor too, with or without a title bar of its own; the

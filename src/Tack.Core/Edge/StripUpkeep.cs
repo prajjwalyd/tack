@@ -5,7 +5,7 @@ namespace Tack.Core.Edge;
 /// <summary>
 /// Keeping the edge strips where they belong, on events only. Every
 /// <see cref="EdgeNotice"/> makes the strips' thread look at its strips, which
-/// are made again only when they no longer match the monitors (less one where
+/// are made again only when they no longer match the monitors (less any where
 /// a full-screen app is in front) or a window is no longer as it was made;
 /// another window coming to the front also puts them back on top. Pure, so it
 /// is tested without windows.
@@ -16,7 +16,7 @@ public static class StripUpkeep
     /// Whether the strips go back above every other topmost window: when
     /// another window came to the front or a full-screen app opened or closed.
     /// None is made on a monitor where a full-screen app is in front
-    /// (<see cref="FullScreenWindow"/>), so none goes over one.
+    /// (<see cref="FullScreenMonitors"/>), so none goes over one.
     /// </summary>
     public static bool Raises(EdgeNotice notice) => notice is EdgeNotice.ForegroundChanged or EdgeNotice.FullScreenChanged;
 

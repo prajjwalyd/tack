@@ -6,6 +6,7 @@ using Tack.Core.Threading;
 using Tack.Services.Pinboard;
 using Tack.Windows.Display;
 using Tack.Windows.Edge;
+using Tack.Windows.Input;
 using Tack.Windows.Snips;
 
 namespace Tack.Services;
@@ -82,10 +83,12 @@ public sealed class Reveal
     }
 
     /// <summary>
-    /// Whether a new print or a notice may bring the board down now: nothing
-    /// full screen holds it back. May take up to a second; off the UI thread.
+    /// Whether a new print or a notice may bring the board down now, on the
+    /// monitor holding <paramref name="at"/> (screen px), or the pointer's:
+    /// nothing full screen there holds it back. May take up to a second; off
+    /// the UI thread.
     /// </summary>
-    public async Task<bool> MayRevealNewAsync() => !await _fullScreen.HoldsBackAsync().ConfigureAwait(false);
+    public async Task<bool> MayRevealNewAsync((int X, int Y)? at = null) => !await _fullScreen.HoldsBackAsync(at).ConfigureAwait(false);
 
     /// <summary>
     /// A new print is up: the board peeks out to show it, unless something is
@@ -231,7 +234,9 @@ public sealed class Reveal
                 return;
             }
         }
-        if (Monitors.FullScreenAppInFront() && !SnippingTool.InFront())
+        var (x, y) = Pointer.Position() ?? (0, 0);
+        // Where the board comes down for it: under the pointer.
+        if (Monitors.FullScreenAt(x, y) && !SnippingTool.InFront())
         {
             DevTrace.Write("reveal: something is full screen, so Settings does not hold the board");
             lock (_state.Gate)

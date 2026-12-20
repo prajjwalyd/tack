@@ -33,7 +33,8 @@ public sealed class ShownWatch
     TimeSpan? _onStrip;
 
     /// <summary>
-    /// A full-screen app in front sends the board back up: the edge's and a new
+    /// A full-screen app in front on the board's monitor (<see cref="View.Fullscreen"/>;
+    /// one on another monitor leaves it be) sends the board back up: the edge's and a new
     /// capture's board, though Snipping Tool's overlay only the edge's, since a
     /// new capture's board may well come down while that overlay is still
     /// fading out. A full-screen app also wins over the Settings hold, whoever

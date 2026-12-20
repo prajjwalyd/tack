@@ -99,7 +99,7 @@ internal sealed unsafe class StripThread
 
     /// <summary>
     /// Windows said something that may have left the strips lost: they are
-    /// looked at, made again if they no longer match the monitors (less one
+    /// looked at, made again if they no longer match the monitors (less any
     /// where a full-screen app is in front) or a window is no longer as it was
     /// made, and put back on top when another window came to the front or a
     /// full-screen app opened or closed. The poller hears of those two as well.
@@ -201,9 +201,9 @@ internal sealed unsafe class StripThread
     void Relayout()
     {
         // None on a monitor where a full-screen app is in front: a strip there would sit over it.
-        var fullScreen = _enabled ? Monitors.FullScreenMonitor() : null;
+        var fullScreen = _enabled ? Monitors.FullScreen() : [];
         var zones = _enabled
-            ? Monitors.All().Where(m => m != fullScreen).Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
+            ? Monitors.All().Where(m => !fullScreen.Contains(m)).Select(m => EdgeZone.Of(m, EdgeZone.Thickness)).OrderBy(z => z.X).ThenBy(z => z.Y).ToList()
             : [];
         if (!StripUpkeep.Lost(zones, [.. _strips.Select(s => s.Seen())], _failed))
         {
