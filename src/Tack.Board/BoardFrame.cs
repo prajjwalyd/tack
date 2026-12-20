@@ -229,13 +229,19 @@ sealed class BoardFrame : IDisposable
     public void Show(BoardPlace place, bool reduced)
     {
         Hinge.Fold(reduced);
+        Scene.Root.IsVisible = true;
         Window.ShowAt(place);
         Input.ShowAt(place);
     }
 
-    /// <summary>Hides the window, the board laid flat so the compositor keeps nothing for it.</summary>
+    /// <summary>
+    /// Hides the window, the board laid flat so the compositor keeps nothing
+    /// for it, and nothing drawn: the window leaves the screen a frame or so
+    /// after it is told, and the flat board would flash down in that frame.
+    /// </summary>
     public void Hide()
     {
+        Scene.Root.IsVisible = false;
         _broomTip?.Pop();
         Input.Hide();
         Window.Hide();
