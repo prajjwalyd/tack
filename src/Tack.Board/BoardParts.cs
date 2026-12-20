@@ -36,7 +36,7 @@ sealed class BoardParts
         Lift = new ReorderLift(board);
         Clearing = new Clearing(board, Notice, Announcer, Order);
         Motions.HoldOrder += Order.Hold;
-        Keyboard = new BoardKeyboard(board, Tip, Notice);
+        Keyboard = new BoardKeyboard(board, Tip, Notice, new KeyboardMove(board, applyOrder, Announcer));
         Access = new BoardAccess(board, Keyboard, Tip, Notice, Announcer);
         Drag = new RowDrag(board, Lift, Announcer, Access);
         board.Input.Keys = Keyboard;

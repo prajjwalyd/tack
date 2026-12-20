@@ -14,7 +14,8 @@ namespace Tack.Board.Keys;
 /// keyboard and focuses the first print (or the one focused last time),
 /// which gets the focus ring and, once the board is at rest, the hover look.
 /// Left, Right, Home and End move along the row and scroll the print into
-/// view; Enter copies, Ctrl+Enter opens, K keeps, Delete unpins, the menu key
+/// view, and with Ctrl move the print itself (<see cref="KeyboardMove"/>);
+/// Enter copies, Ctrl+Enter opens, K keeps, Delete unpins, the menu key
 /// or Shift+F10 opens the menu under the print, Esc tucks, and Tab goes round
 /// the row and the buttons that show (the tip's close, the broom, Undo),
 /// which Enter or Space presses; Ctrl+Z undoes a clear (<see cref="StopKeys"/>).
@@ -25,14 +26,15 @@ namespace Tack.Board.Keys;
 sealed class BoardKeyboard : IBoardKeys
 {
     readonly BoardContext _board;
+    readonly KeyboardMove _moves;
     IUiTimer? _hoverLater;
 
     /// <summary>The board took the keyboard for this reveal and owes it back.</summary>
     bool _took;
 
-    public BoardKeyboard(BoardContext board, TipSlip tip, NoticePill notice)
+    public BoardKeyboard(BoardContext board, TipSlip tip, NoticePill notice, KeyboardMove moves)
     {
-        _board = board;
+        (_board, _moves) = (board, moves);
         Focus = new KeyboardFocus(board, tip, notice);
         Buttons = new ButtonKeys(board, Focus, tip, notice);
         Buttons.UndoOffered += TakeForUndo;
@@ -222,6 +224,9 @@ sealed class BoardKeyboard : IBoardKeys
                 break;
             case KeyboardAction.Undo:
                 Buttons.Press(KeyStop.Undo);
+                break;
+            case KeyboardAction.Reorder when item is not null:
+                _moves.Move(item, command.Target);
                 break;
         }
     }
