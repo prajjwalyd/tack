@@ -110,7 +110,10 @@ rest of the screen:
   and more (a keep, a copy, an empty board, and stills of each motion: a
   flight, the tip, the notice, a clear, a fall, a quiet unpin, a keep, a
   reorder and a reveal, over a curtain of the harness's own; but for the
-  flight and the tip, the first still shows the board before it). With
+  flight and the tip, the first still shows the board before it; quick
+  reveals and tucks with the board's reach probed, as `stress-reveal.ps1`
+  asks; and films of a snip flying in, every frame, onto the board down,
+  two at once, or with the board coming down for it). With
   `--keyboard` a reveal by the hotkey takes the keyboard as the app gives
   it; without, the keyboard is never moved.
   `--size PERCENT` draws the board at a size of the Size setting; its

@@ -1,8 +1,10 @@
 using System.Numerics;
 using Tack.Board.Prints;
+using Tack.Board.Scene;
 using Tack.Board.Theme;
 using Tack.Core.Geometry;
 using Tack.Core.Pinboard;
+using Tack.Core.Pinboard.Motion;
 using Windows.UI.Composition;
 
 namespace Tack.Board.Motion;
@@ -17,14 +19,17 @@ namespace Tack.Board.Motion;
 /// </summary>
 sealed class FlightStandIn : IDisposable
 {
+    CompositionPropertySet? _homing;
+
     public FlightStandIn(Compositor compositor, PrintItem item, LogicalRect rest, ICompositionSurface? picture, Painting painting)
     {
         var theme = painting.Theme;
         var (w, h) = ((float)rest.W, (float)rest.H);
         var contrast = theme.IsHighContrast;
+        Anchor = compositor.CreateContainerVisual();
+        Anchor.Offset = new Vector3((float)rest.X, (float)rest.Y, 0);
         Visual = compositor.CreateContainerVisual();
         Visual.Size = new Vector2(w, h);
-        Visual.Offset = new Vector3((float)rest.X, (float)rest.Y, 0);
         Visual.CenterPoint = new Vector3(w / 2, (float)BoardMetrics.PinY, 0);
 
         Shade = compositor.CreateContainerVisual();
@@ -75,9 +80,13 @@ sealed class FlightStandIn : IDisposable
         {
             Visual.Children.InsertAtTop(piece);
         }
+        Anchor.Children.InsertAtTop(Visual);
     }
 
-    /// <summary>The whole stand-in, for the overlay: the flight's frames move it.</summary>
+    /// <summary>Where the print rests, for the overlay: the stand-in's frames are from here.</summary>
+    public ContainerVisual Anchor { get; }
+
+    /// <summary>The whole stand-in: the flight's frames move it.</summary>
     public ContainerVisual Visual { get; }
 
     /// <summary>Its lift shadow, faded in as it lifts.</summary>
@@ -89,7 +98,39 @@ sealed class FlightStandIn : IDisposable
     /// <summary>Its copy of the print's pin, driving in at the touch.</summary>
     public ContainerVisual Pin { get; }
 
-    public void Dispose() => Visual.Dispose();
+    /// <summary>
+    /// Keeps the stand-in aimed at the print's <paramref name="slot"/> as the
+    /// compositor shows it: it lifts off exactly where the snip was, and on its
+    /// way it is drawn over to wherever the slot has gone since take-off (the
+    /// row glided for another print or scrolled, the board widened), all the
+    /// way by the press, so it is pressed onto the print itself.
+    /// </summary>
+    public void Home(BoardScene scene, Visual slot, FlightTimes times)
+    {
+        var compositor = Anchor.Compositor;
+        _homing = compositor.CreatePropertySet();
+        _homing.InsertScalar("Share", 0);
+        var share = compositor.CreateScalarKeyFrameAnimation();
+        var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.42f, 0), new Vector2(0.58f, 1));
+        share.InsertKeyFrame(0, 0);
+        share.InsertKeyFrame((float)(times.Lift / times.Total), 0);
+        share.InsertKeyFrame((float)(times.PressAt / times.Total), 1, ease);
+        share.InsertKeyFrame(1, 1);
+        share.Duration = TimeSpan.FromMilliseconds(times.Total);
+        var follow = compositor.CreateExpressionAnimation();
+        follow.Expression = $"Lerp(rest, {scene.SlotOnWindow(follow, slot)}, homing.Share)";
+        follow.SetVector3Parameter("rest", Anchor.Offset);
+        follow.SetReferenceParameter("homing", _homing);
+        _homing.StartAnimation("Share", share);
+        Anchor.StartAnimation("Offset", follow);
+    }
+
+    public void Dispose()
+    {
+        Anchor.Dispose();
+        Visual.Dispose();
+        _homing?.Dispose();
+    }
 
     /// <summary>The paper card: the paper's colour, rounded as a print; a plain outlined card under high contrast.</summary>
     static ShapeVisual Card(Compositor compositor, float w, float h, Painting painting)

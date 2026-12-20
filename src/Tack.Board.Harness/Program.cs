@@ -163,7 +163,7 @@ static class Program
         }
     }
 
-    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal; quick reveals and tucks with the board's reach probed; or the board as it is.</summary>
+    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal; quick reveals and tucks with the board's reach probed; films of a snip flying in (onto the board down, two at once, or with the board coming down for it); or the board as it is.</summary>
     static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, HarnessWindow.Command command)
     {
         switch (command)
@@ -200,6 +200,16 @@ static class Program
                 break;
             case HarnessWindow.Command.StillStress:
                 RevealStress.Run(board, curtain, ui, scenes, s_reason);
+                break;
+            case HarnessWindow.Command.FilmSnip or HarnessWindow.Command.FilmTuckedSnip:
+                Film.Take(board, curtain, ui, command == HarnessWindow.Command.FilmSnip ? "snip" : "tucked-snip", 1700, () => _ = scenes.SnipAsync(tip: false));
+                break;
+            case HarnessWindow.Command.FilmTwoSnips:
+                Film.Take(board, curtain, ui, "two-snips", 2000, () =>
+                {
+                    _ = scenes.SnipAsync(tip: false);
+                    Harness.Stills.After(ui, 250, "second snip", () => _ = scenes.SnipAsync(tip: false));
+                });
                 break;
             default:
                 Harness.Stills.Take(board, curtain, ui, "board", 150);
