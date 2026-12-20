@@ -6,8 +6,9 @@ namespace Tack.Core.Pinboard.Input;
 /// row, then whichever of the tip's close button, the broom and the notice's
 /// Undo show now; with none of them, Tab stays in the row. On a button,
 /// Enter or Space presses it, Esc still tucks, and the arrows, Home and End
-/// go back to the row and move along it; the row's other keys do nothing
-/// there, so nothing acts on a print the focus is not on. Ctrl+Z undoes a
+/// go back to the row and move along it; the row's other keys, and those
+/// with Ctrl that move the print itself, do nothing there, so nothing acts on
+/// a print the focus is not on. Ctrl+Z undoes a
 /// clear wherever the focus is, while Undo is offered, as the XAML board's
 /// Ctrl+Z did. Everywhere else the keys are <see cref="KeyboardNav"/>'s.
 /// </summary>
@@ -45,7 +46,7 @@ public static class StopKeys
         {
             BoardKey.Enter or BoardKey.Space when plain && !repeat => new(KeyboardAction.Press, (int)on),
             BoardKey.Left or BoardKey.Right or BoardKey.Home or BoardKey.End or BoardKey.Escape =>
-                KeyboardNav.Decide(key, modifiers, repeat, focused, count),
+                KeyboardNav.Decide(key, modifiers, repeat, focused, count) is { Action: not KeyboardAction.Reorder } nav ? nav : new(KeyboardAction.Stay),
             // Taken, so the row's own keys never reach a print the focus is not on.
             BoardKey.None => new(KeyboardAction.None),
             _ => new(KeyboardAction.Stay),
