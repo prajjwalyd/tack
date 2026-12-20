@@ -107,8 +107,15 @@ rest of the screen:
   and F5 shows a notice; the messages in `HarnessWindow.Command` do these
   and more (a keep, a copy, an empty board, and stills of each motion: a
   flight, the tip, the notice, a clear, a fall, a quiet unpin, a keep, a
-  reorder and a reveal, over a curtain of the harness's own; but for the
-  flight and the tip, the first still shows the board before it). With
+  reorder and a reveal, over a curtain of the harness's own, with any other
+  program's window above it blacked out; but for the flight and the tip,
+  the first still shows the board before it). Stills of a print dragged
+  along the row (dropped two places on, held at the board's side while the
+  row scrolls, given up with Esc or by a tuck, and pulled down off the board
+  into a drag out) post the drag's mouse messages to the board's own input
+  window, so the real pointer never moves; a drag out they lead to is
+  logged and never handed to OLE. The press holds the mouse capture, so
+  moving the real pointer over the board meanwhile joins in. With
   `--keyboard` a reveal by the hotkey takes the keyboard as the app gives
   it; without, the keyboard is never moved.
 - `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
