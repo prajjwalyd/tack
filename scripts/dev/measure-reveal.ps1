@@ -32,6 +32,8 @@ param(
     [Parameter(Mandatory)] [string[]] $Exe,
     [Parameter(Mandatory)] [string] $Harness,
     [int[]] $Prints = @(0, 8, 45),
+    # The board's size setting written into each home (BoardSizes: 85, 100, 115, 130); 0 leaves it out.
+    [int] $Size = 0,
     [int] $Runs = 3,
     [int] $IdleSeconds = 60,
     [int] $SettleSeconds = 20,
@@ -46,7 +48,8 @@ New-Item -ItemType Directory $work | Out-Null
 $homes = @{}
 foreach ($count in $Prints) {
     $homes[$count] = Join-Path $work "home-$count"
-    Start-Process $Harness -ArgumentList "--make-home `"$($homes[$count])`" --prints $count" -Wait -NoNewWindow
+    $sized = if ($Size -gt 0) { " --size $Size" } else { "" }
+    Start-Process $Harness -ArgumentList "--make-home `"$($homes[$count])`" --prints $count$sized" -Wait -NoNewWindow
 }
 $probe = @{ X = [TackReveal.Native]::ScreenWidth() / 2; Y = 40 }
 
