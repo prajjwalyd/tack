@@ -39,3 +39,6 @@ GetWindowThreadProcessId
 IsWindowVisible
 GetClassName
 GetWindow
+GetWindowRect
+DwmGetWindowAttribute
+DWMWINDOWATTRIBUTE

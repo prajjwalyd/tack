@@ -56,7 +56,16 @@ static class Program
         board.PressedBeside += () => HarnessLog.Write("pressed beside");
         board.Said += text => HarnessLog.Write($"said: {text}");
         board.Announced += text => HarnessLog.Write($"announced: {text}");
-        IUiTimer? shot = options.Shot is { } file ? ui.CreateTimer(Settle, () => Picture(board, file, quit: true)) : null;
+        using var curtain = new Curtain();
+        void Picture(string file, bool quit) => BoardPicture.Save(board, curtain, ui, file, saved =>
+        {
+            HarnessLog.Write(saved ? $"picture: {file}" : "picture: the board is not down");
+            if (quit)
+            {
+                HarnessWindow.Quit();
+            }
+        });
+        IUiTimer? shot = options.Shot is { } file ? ui.CreateTimer(Settle, () => Picture(file, quit: true)) : null;
         if (options.Reveal)
         {
             ui.Post(() =>
@@ -65,8 +74,7 @@ static class Program
                 shot?.Start();
             });
         }
-        using var curtain = new Curtain();
-        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, command)));
+        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, command), Picture));
         return 0;
     }
 
@@ -95,7 +103,7 @@ static class Program
         };
     }
 
-    static void Handle(CompositionBoard board, HarnessScenes scenes, HarnessWindow.Command command, Action stills)
+    static void Handle(CompositionBoard board, HarnessScenes scenes, HarnessWindow.Command command, Action stills, Action<string, bool> picture)
     {
         HarnessLog.Write($"command: {command}");
         switch (command)
@@ -147,7 +155,7 @@ static class Program
                 board.LoseDevice();
                 break;
             case HarnessWindow.Command.Picture:
-                Picture(board, Path.Combine(Path.GetTempPath(), $"tack-board-harness-{DateTime.Now:yyyyMMdd-HHmmss}.png"), quit: false);
+                picture(Path.Combine(Path.GetTempPath(), $"tack-board-harness-{DateTime.Now:yyyyMMdd-HHmmss}.png"), false);
                 break;
             case HarnessWindow.Command.Quit:
                 HarnessWindow.Quit();
@@ -210,14 +218,5 @@ static class Program
     {
         Harness.Stills.Take(board, curtain, ui, name, [150, .. afterStartMs.Select(ms => Lead + ms)]);
         Harness.Stills.After(ui, Lead, name, start);
-    }
-
-    static void Picture(CompositionBoard board, string file, bool quit)
-    {
-        HarnessLog.Write(BoardPicture.Save(board, file) ? $"picture: {file}" : "picture: the board is not down");
-        if (quit)
-        {
-            HarnessWindow.Quit();
-        }
     }
 }

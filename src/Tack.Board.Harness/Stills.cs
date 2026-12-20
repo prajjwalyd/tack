@@ -11,7 +11,8 @@ namespace Tack.Board.Harness;
 /// the way a snip flies in from the middle of the screen, the notice, the
 /// tip and the board's other motions. The harness's own curtain lies under
 /// the board meanwhile, so only the harness's windows are grabbed, never the
-/// rest of the screen. Each still is grabbed on a thread of its own at its
+/// rest of the screen, and another program's window above the curtain is
+/// blacked out. Each still is grabbed on a thread of its own at its
 /// time, so the UI thread is never held up.
 /// </summary>
 static class Stills
@@ -39,8 +40,11 @@ static class Stills
                 // Never before the curtain is drawn.
                 Thread.Sleep(Math.Max(120, ms));
                 var file = Path.Combine(Path.GetTempPath(), $"tack-board-{name}-{ms:0000}ms-{DateTime.Now:HHmmss}.png");
+                var others = OtherWindows.Above(curtain.Handle, rect);
                 if (ScreenGrab.GrabPicture(rect) is { } picture)
                 {
+                    others.AddRange(OtherWindows.Above(curtain.Handle, rect));
+                    OtherWindows.BlackOut(picture, rect, others);
                     // When it was grabbed, for timing a motion against it (encoding takes a while).
                     HarnessLog.Write($"grabbed: {name} {ms}");
                     File.WriteAllBytes(file, PictureEncoder.PngAsync(picture).GetAwaiter().GetResult());
