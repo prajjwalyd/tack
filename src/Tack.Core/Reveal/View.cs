@@ -3,9 +3,9 @@ using Tack.Core.Geometry;
 namespace Tack.Core.Reveal;
 
 /// <summary>
-/// The board on screen: whether it is revealed, why, where its window is and
-/// where the pointer may go before it tucks away. Plain state shared by the
-/// pointer poller, the board window and the reveal logic, under the app's lock.
+/// The board on screen: whether it is revealed, why, where its window is,
+/// where it takes the pointer and what holds it down. Plain state shared by
+/// the pointer poller, the board window and the reveal logic, under the app's lock.
 /// </summary>
 public sealed class View
 {
@@ -37,31 +37,40 @@ public sealed class View
 
     public (int W, int H) WindowSize { get; set; }
 
-    /// <summary>Top of the monitor (not the work area): the leave zone reaches up to it.</summary>
-    public int MonitorTop { get; set; }
-
-    /// <summary>Monitor DPI / 96.</summary>
-    public double Scale { get; set; } = 1.0;
-
     /// <summary>The board, relative to the window, physical px.</summary>
     public Rect? BoardRect { get; set; }
 
     /// <summary>The one-time tip hanging under the board, relative to the window. Clickable like the board.</summary>
     public Rect? Tip { get; set; }
 
+    /// <summary>
+    /// Fresh from the edge, the way from the strip the pointer rested on to the
+    /// board (<see cref="EdgeApproach"/>), relative to the window: it keeps the
+    /// board down as the board does, until the pointer reaches the board.
+    /// </summary>
+    public Rect? Approach { get; set; }
+
+    /// <summary>
+    /// Fresh from the edge, the strip the pointer rested on (screen px), which
+    /// counts as on the way for as long as the way does, even where it lies
+    /// above the board's window (a taskbar docked at the top).
+    /// </summary>
+    public Rect? Strip { get; set; }
+
     /// <summary>Id of the print being dragged out, if any.</summary>
     public string? Dragging { get; set; }
 
-    /// <summary>Revealed for something carried to the top edge from another app, so it can be dropped on.</summary>
-    public bool DragIn { get; set; }
-
     public bool MenuOpen { get; set; }
+
+    /// <summary>
+    /// A press on the board holds the pointer (a capture) until its button
+    /// comes up: the board stays down meanwhile, wherever the pointer goes and
+    /// whatever comes to the front, as under a drag out.
+    /// </summary>
+    public bool Pressing { get; set; }
 
     /// <summary>Settings has the keyboard focus and holds the board down, so changes show live.</summary>
     public bool SettingsHeld { get; set; }
-
-    /// <summary>Whether the window currently lets clicks through.</summary>
-    public bool Ignoring { get; set; } = true;
 
     /// <summary>A full-screen app is in front.</summary>
     public bool Fullscreen { get; set; }
@@ -72,7 +81,8 @@ public sealed class View
     /// <summary>
     /// Starts a tuck: the new generation, or null if the board is not shown.
     /// Everything that kept it open is forgotten, the Settings hold too: a tuck
-    /// is the user's say or a full-screen app's.
+    /// is the user's say or a full-screen app's. A press ends with it: the
+    /// board lets the pointer go as it goes up.
     /// </summary>
     public ulong? Tuck()
     {
@@ -86,8 +96,33 @@ public sealed class View
         PeekUntil = null;
         EdgeArmed = false;
         Tip = null;
+        (Approach, Strip) = (null, null);
         SettingsHeld = false;
+        Pressing = false;
         return Generation;
+    }
+
+    /// <summary>
+    /// The board lost the keyboard it took for a shortcut's reveal (another
+    /// window was activated): with no mouse button held (the keyboard, or a
+    /// program) it goes up, as on a click elsewhere, while the pointer has not
+    /// visited it and nothing holds it (a drag out, the menu, Settings).
+    /// Activated by a click (<paramref name="clicking"/>), it is the click's
+    /// to decide, as is any click that brings another window forward
+    /// (<see cref="ShownWatch"/>), which spares a press on the taskbar: the
+    /// tray icon toggles the board itself when the button comes up.
+    /// </summary>
+    public bool LosingKeyboardTucks(bool clicking) => !clicking && Shown && StayOpen && Dragging == null && !MenuOpen && !SettingsHeld;
+
+    /// <summary>
+    /// The pointer came onto the board: visited, it leaves like any other
+    /// reveal, and the way from the edge no longer counts.
+    /// </summary>
+    public void Visit()
+    {
+        Entered = true;
+        StayOpen = false;
+        (Approach, Strip) = (null, null);
     }
 
     /// <summary>
@@ -109,12 +144,11 @@ public sealed class View
     public bool Hit(int x, int y) =>
         BoardOnScreen()?.Contains(x, y) == true || TipOnScreen()?.Contains(x, y) == true;
 
-    /// <summary>The board and its tip together, in screen coordinates.</summary>
-    public Rect? ZoneOnScreen() => (BoardOnScreen(), TipOnScreen()) switch
-    {
-        ({ } board, { } tip) => board.Union(tip),
-        (var board, var tip) => board ?? tip,
-    };
+    /// <summary>Whether the point (screen coordinates) is on the way from the edge to the board, while that counts.</summary>
+    public bool OnApproach(int x, int y) => Approach is { } r && OnScreen(r).Contains(x, y);
+
+    /// <summary>Whether the point (screen coordinates) is on the strip the board came down from, while the way counts.</summary>
+    public bool OnStrip(int x, int y) => Strip?.Contains(x, y) == true;
 
     Rect OnScreen(Rect r) => r with { X = WindowPos.X + r.X, Y = WindowPos.Y + r.Y };
 }

@@ -31,6 +31,9 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
     /// <summary>The cue covers the board (true), or no longer does, after a drop (the second true) or not.</summary>
     public event Action<bool, bool>? Covered;
 
+    /// <summary>A drag that came over the board left it, or was given up over it: its loop held the pointer, so the board heard no leave.</summary>
+    public event Action? Left;
+
     bool Takes => sight.Revealed && sight.DraggingId is null && sight.Frame is not null;
 
     public uint Enter(nint data, long point, uint offered)
@@ -53,6 +56,7 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
     {
         _helper.Leave();
         Cue(false);
+        Left?.Invoke();
     }
 
     public uint Dropped(nint data, long point, uint offered)

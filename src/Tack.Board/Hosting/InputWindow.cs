@@ -4,14 +4,12 @@ using System.Runtime.InteropServices;
 using Tack.Board.Input;
 using Tack.Core.Diagnostics;
 using Tack.Core.Geometry;
-using Tack.Core.Pinboard.Input;
 using Windows.Win32;
 using Windows.Win32.Foundation;
-using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.HiDpi;
-using Windows.Win32.UI.Input;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
+using static Tack.Board.Hosting.PointerMessage;
 
 namespace Tack.Board.Hosting;
 
@@ -19,12 +17,16 @@ namespace Tack.Board.Hosting;
 /// Where the board takes the pointer, the keyboard and screen readers: an
 /// empty window exactly over the board's drawing window (owned by it, so
 /// always just above it), which draws nothing and whose region is only the
-/// board and its lift margin. Clicks anywhere else, the board's shadow
-/// included, reach the apps below, and Windows says once when the pointer
-/// leaves (<c>WM_MOUSELEAVE</c>), with no polling. It is never activated by a
-/// click; it takes the keyboard only when the app makes it the foreground
-/// window (the show-or-hide shortcut). UI Automation asks it for the board's
-/// tree. Drops are taken here too. UI thread only.
+/// board and its lift margin, and fresh from the edge the way from there to
+/// the board until the pointer reaches it. Clicks anywhere else, the board's
+/// shadow included, reach the apps below, and Windows says once when the
+/// pointer leaves (<c>WM_MOUSELEAVE</c>), with no polling; the board says when
+/// the pointer reaches it, so the app knows it was visited. A press on the way
+/// from the edge only tucks the board, as a click elsewhere would, and the
+/// wheel there does nothing. It is never activated by a click; it takes the
+/// keyboard only when the app makes it the foreground window (the shortcut),
+/// and says when another window is then activated. UI Automation asks it for
+/// the board's tree. Drops are taken here too. UI thread only.
 /// </summary>
 sealed unsafe class InputWindow : IDisposable
 {
@@ -33,17 +35,15 @@ sealed unsafe class InputWindow : IDisposable
     /// <summary>No title: screen readers see a nameless pane holding the board, as in the XAML board's window, under the drawing window's "Tack".</summary>
     const string Title = "";
 
-    /// <summary>MK_CONTROL in a wheel message's keys.</summary>
-    const nuint ControlKey = 0x0008;
-
     static readonly Dictionary<nint, InputWindow> s_windows = [];
     static bool s_registered;
 
     readonly IBoardPointer _pointer;
     readonly WindowInput _input;
-    bool _tracking;
-    Rect? _region;
-    Rect? _also;
+    readonly InputRegion _region;
+
+    /// <summary>The pointer is on the board itself (or the tip), not only on its way there.</summary>
+    bool _onBoard;
 
     public InputWindow(nint owner, BoardPlace place, WindowInput input)
     {
@@ -73,45 +73,38 @@ sealed unsafe class InputWindow : IDisposable
         }
         Handle = (nint)hwnd.Value;
         s_windows[Handle] = this;
-        // Nothing takes the pointer until the board has a place.
-        SetRegion(new Rect(0, 0, 0, 0));
+        _region = new InputRegion(Handle);
+        _region.Apply();
     }
 
     public nint Handle { get; }
 
     HWND Hwnd => (HWND)Handle;
 
-    /// <summary>Shows it over <paramref name="place"/>, topmost, without activating it.</summary>
+    /// <summary>
+    /// Shows it over <paramref name="place"/>, topmost, without activating it,
+    /// taking the pointer on the way from the edge too if the place has one.
+    /// </summary>
     public void ShowAt(BoardPlace place)
     {
+        _region.Approach(place.Approach);
         PInvoke.SetWindowPos(Hwnd, HWND.HWND_TOPMOST, place.Position.X, place.Position.Y, place.Size.W, place.Size.H,
             SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+        _region.Track();
     }
+
+    /// <summary>The way from the edge takes the pointer too, or, null, no longer: given on every reveal, shown anew or not.</summary>
+    public void Way(Rect? approach) => _region.Approach(approach);
 
     public void Hide()
     {
         PInvoke.ShowWindow(Hwnd, SHOW_WINDOW_CMD.SW_HIDE);
-        _tracking = false;
+        _region.Untrack();
+        _onBoard = false;
     }
 
-    /// <summary>Only <paramref name="area"/> (physical px, relative to the window), and <paramref name="also"/> if given, take the pointer.</summary>
-    public void SetRegion(Rect area, Rect? also = null)
-    {
-        if (area == _region && also == _also)
-        {
-            return;
-        }
-        (_region, _also) = (area, also);
-        var region = PInvoke.CreateRectRgn(area.X, area.Y, area.X + area.W, area.Y + area.H);
-        if (also is { } more)
-        {
-            var extra = PInvoke.CreateRectRgn(more.X, more.Y, more.X + more.W, more.Y + more.H);
-            PInvoke.CombineRgn(region, region, extra, RGN_COMBINE_MODE.RGN_OR);
-            PInvoke.DeleteObject(extra);
-        }
-        // The window owns the region from here on.
-        PInvoke.SetWindowRgn(Hwnd, region, false);
-    }
+    /// <summary>Only <paramref name="area"/> (physical px, relative to the window), and <paramref name="also"/> if given, take the pointer, with the way from the edge while that lasts.</summary>
+    public void SetRegion(Rect area, Rect? also = null) => _region.Set(area, also);
 
     /// <summary>Whether the pointer is over the part of the board that takes it now.</summary>
     public bool HasPointer() => PInvoke.GetCursorPos(out var at) && PInvoke.WindowFromPoint(at) == Hwnd;
@@ -179,31 +172,51 @@ sealed unsafe class InputWindow : IDisposable
 
     void Moved(LPARAM at)
     {
-        if (!_tracking)
+        if (!_region.Tracking && !Captured)
         {
-            // One request per visit: Windows says once when the pointer leaves the region.
-            var track = new TRACKMOUSEEVENT { cbSize = (uint)sizeof(TRACKMOUSEEVENT), dwFlags = TRACKMOUSEEVENT_FLAGS.TME_LEAVE, hwndTrack = Hwnd };
-            _tracking = PInvoke.TrackMouseEvent(ref track);
+            _region.Track();
+        }
+        if (!_onBoard && _region.OnBoard(X(at), Y(at)))
+        {
+            _onBoard = true;
+            // Reached: from now on only the board keeps the pointer.
+            _region.Approach(null);
+            _pointer.Arrived();
         }
         _pointer.Moved(X(at), Y(at));
     }
 
+    /// <summary>A press on the board holds the pointer (Keep, Unpin, a print pressed down): not gone till the button is up.</summary>
+    bool Captured => PInvoke.GetCapture() == Hwnd;
+
     void Left()
     {
-        _tracking = false;
+        _region.Untrack();
+        if (Captured)
+        {
+            return;
+        }
+        _onBoard = false;
         _pointer.Left();
+    }
+
+    /// <summary>A button went down: beside the board on the way from the edge, it only tucks the board; true if so.</summary>
+    bool PressedBeside(LPARAM at)
+    {
+        if (!_region.Beside(X(at), Y(at)))
+        {
+            return false;
+        }
+        _region.Approach(null);
+        _pointer.PressedBeside();
+        return true;
     }
 
     void Wheel(WPARAM wParam, bool horizontal)
     {
-        INPUT_MESSAGE_SOURCE source;
-        var touchpad = PInvoke.GetCurrentInputMessageSource(&source) && source.deviceType == INPUT_MESSAGE_DEVICE_TYPE.IMDT_TOUCHPAD;
-        _pointer.Wheel((short)((wParam.Value >> 16) & 0xFFFF), horizontal, touchpad, (wParam.Value & ControlKey) != 0);
+        var (delta, control, touchpad) = PointerMessage.Wheel(wParam);
+        _pointer.Wheel(delta, horizontal, touchpad, control);
     }
-
-    static int X(LPARAM at) => (short)(at.Value & 0xFFFF);
-
-    static int Y(LPARAM at) => (short)((at.Value >> 16) & 0xFFFF);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     static LRESULT WndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
@@ -253,16 +266,21 @@ sealed unsafe class InputWindow : IDisposable
                 Left();
                 return true;
             case PInvoke.WM_LBUTTONDOWN or PInvoke.WM_RBUTTONDOWN or PInvoke.WM_MBUTTONDOWN:
-                _pointer.Pressed(ButtonOf(message), X(lParam), Y(lParam));
+                if (!PressedBeside(lParam))
+                {
+                    _pointer.Pressed(ButtonOf(message), X(lParam), Y(lParam));
+                }
                 return true;
             case PInvoke.WM_LBUTTONUP or PInvoke.WM_RBUTTONUP or PInvoke.WM_MBUTTONUP:
                 _pointer.Released(ButtonOf(message), X(lParam), Y(lParam));
                 return true;
-            case PInvoke.WM_MOUSEWHEEL or PInvoke.WM_MOUSEHWHEEL:
+            case PInvoke.WM_MOUSEWHEEL or PInvoke.WM_MOUSEHWHEEL when Client(Hwnd, lParam) is var at && _region.OnBoard(at.X, at.Y):
                 Wheel(wParam, message == PInvoke.WM_MOUSEHWHEEL);
                 return true;
             case PInvoke.WM_CAPTURECHANGED when lParam.Value != Handle:
                 _pointer.CaptureLost();
+                // Heard at once if the press ended off the board.
+                _region.Track();
                 return true;
             case PInvoke.WM_KEYDOWN or PInvoke.WM_SYSKEYDOWN:
                 // Bit 30: the key was already down, so this one repeats.
@@ -270,15 +288,11 @@ sealed unsafe class InputWindow : IDisposable
             case PInvoke.WM_SETFOCUS or PInvoke.WM_KILLFOCUS:
                 _input.Keys.FocusChanged(message == PInvoke.WM_SETFOCUS);
                 return false;
+            case PInvoke.WM_ACTIVATE when (wParam.Value & 0xFFFF) == PInvoke.WA_INACTIVE:
+                _input.Keys.Deactivated();
+                return false;
             default:
                 return false;
         }
     }
-
-    static PointerButton ButtonOf(uint message) => message switch
-    {
-        PInvoke.WM_LBUTTONDOWN or PInvoke.WM_LBUTTONUP => PointerButton.Left,
-        PInvoke.WM_RBUTTONDOWN or PInvoke.WM_RBUTTONUP => PointerButton.Right,
-        _ => PointerButton.Middle,
-    };
 }

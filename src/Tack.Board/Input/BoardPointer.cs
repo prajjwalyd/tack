@@ -42,8 +42,18 @@ sealed class BoardPointer : IBoardPointer
         _buttons = new ButtonPresses(sight, actions);
     }
 
-    /// <summary>The pointer left the board: the app may tuck it (as the XAML board's click-through said).</summary>
+    /// <summary>The pointer left the board: the app may tuck it.</summary>
     public event Action? PointerLeft;
+
+    /// <summary>The pointer came onto the board: the app may mark it visited.</summary>
+    public event Action? PointerArrived;
+
+    /// <summary>A press beside the board on the pointer's way from the edge: the app tucks it.</summary>
+    public event Action? BesidePressed;
+
+    public void Arrived() => PointerArrived?.Invoke();
+
+    public void PressedBeside() => BesidePressed?.Invoke();
 
     public HoverLook Hover { get; }
 
@@ -145,26 +155,21 @@ sealed class BoardPointer : IBoardPointer
     }
 
     /// <summary>
-    /// The pointer is gone. While a print is dragged out its loop holds the
-    /// pointer, so the board says it left only if it is off the board when
-    /// the drag ends, as the XAML board's polling found it.
+    /// The pointer is gone: the hover goes, unless a press is held. While a
+    /// print is dragged out its loop holds the pointer, so the board says it
+    /// left only if it is off the board when the drag ends, as the XAML
+    /// board's polling found it.
     /// </summary>
     public void Left()
-    {
-        Gone();
-        if (!_drag.Active)
-        {
-            PointerLeft?.Invoke();
-        }
-    }
-
-    /// <summary>The app says the pointer left: the hover goes, unless a press is held.</summary>
-    public void Gone()
     {
         Hover.Pointer = null;
         if (_machine.PressId is null && !_buttons.Armed)
         {
             Hover.Clear();
+        }
+        if (!_drag.Active)
+        {
+            PointerLeft?.Invoke();
         }
     }
 

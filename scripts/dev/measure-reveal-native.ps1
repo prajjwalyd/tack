@@ -1,8 +1,9 @@
 # What measure-reveal.ps1 reads Tack with, from outside its process: one
 # NtQuerySystemInformation call gives the private working set (Task
-# Manager's Memory column), the threads and each thread's context switches,
-# so reading never wakes Tack; one screen pixel, read with GetPixel, says when
-# the board first shows. Dot-source it.
+# Manager's Memory column), the CPU time and cycles, the threads and each
+# thread's context switches, so reading never wakes Tack; GetLastInputInfo
+# says whether the mouse or keyboard was used meanwhile; one screen pixel,
+# read with GetPixel, says when the board first shows. Dot-source it.
 if (-not ('TackReveal.Native' -as [type])) {
     Add-Type @'
 using System;
@@ -115,18 +116,63 @@ public static class Native {
         } finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    /// Context switches over ms, summed over the threads alive at both ends, how many of them switched at all, and the most one thread switched.
-    public static long[] WakeUps(int pid, int ms) {
+    /// The process's CPU time (user and kernel, in 100 ns ticks, as the scheduler counts it) and its cycles.
+    static long[] Cpu(int pid) {
+        IntPtr buffer; Snapshot(out buffer);
+        try {
+            IntPtr p = Entry(buffer, pid);
+            return p == IntPtr.Zero ? new long[] { 0, 0 } : new long[] { Marshal.ReadInt64(p, 0x28) + Marshal.ReadInt64(p, 0x30), Marshal.ReadInt64(p, 0x18) };
+        } finally { Marshal.FreeHGlobal(buffer); }
+    }
+
+    /// Over ms: context switches summed over the threads alive at both ends, how many of them switched at
+    /// all, the most one thread switched, each thread's name and count (largest first), and the CPU time and cycles spent.
+    public static Activity WakeUps(int pid, int ms) {
+        var input = LastInput();
         var before = Switches(pid);
+        var cpu = Cpu(pid);
         System.Threading.Thread.Sleep(ms);
         var after = Switches(pid);
-        long total = 0, woke = 0, most = 0;
+        var cpuAfter = Cpu(pid);
+        var disturbed = LastInput() != input;
+        var each = new List<KeyValuePair<long, long>>();
         foreach (var t in after) {
             long was;
-            if (before.TryGetValue(t.Key, out was) && t.Value > was) { total += t.Value - was; woke++; most = Math.Max(most, t.Value - was); }
+            if (before.TryGetValue(t.Key, out was) && t.Value > was) each.Add(new KeyValuePair<long, long>(t.Key, t.Value - was));
         }
-        return new long[] { total, woke, most };
+        each.Sort((a, b) => b.Value.CompareTo(a.Value));
+        long total = 0;
+        var named = new List<string>();
+        foreach (var n in each) { total += n.Value; named.Add(ThreadName(n.Key) + " " + n.Value); }
+        return new Activity {
+            Total = total, Woke = each.Count, Most = each.Count > 0 ? each[0].Value : 0, PerThread = string.Join(", ", named),
+            CpuMs = (cpuAfter[0] - cpu[0]) / 10000.0, Mcycles = Math.Round((cpuAfter[1] - cpu[1]) / 1e6, 1),
+            Input = disturbed,
+        };
     }
+
+    [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, uint id);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll")] static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
+    [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+
+    /// The name a thread was given (SetThreadDescription, as .NET names its threads), or its id: read without waking it.
+    static string ThreadName(long tid) {
+        IntPtr thread = OpenThread(0x0800, false, (uint)tid);
+        if (thread == IntPtr.Zero) return "#" + tid;
+        try {
+            IntPtr text;
+            if (GetThreadDescription(thread, out text) < 0) return "#" + tid;
+            try { var name = Marshal.PtrToStringUni(text); return string.IsNullOrEmpty(name) ? "#" + tid : name; }
+            finally { LocalFree(text); }
+        } finally { CloseHandle(thread); }
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct LastInputInfo { public uint Size, Time; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInputInfo info);
+
+    /// When the user last touched the mouse or keyboard (any app): a measurement it changed during was disturbed.
+    static uint LastInput() { var info = new LastInputInfo { Size = 8 }; GetLastInputInfo(ref info); return info.Time; }
 
     /// Whether the process shows a board window: the composition board's, or the XAML board's (a WinUI window).
     public static bool BoardShown(int pid) {
@@ -139,6 +185,14 @@ public static class Native {
         }
         return false;
     }
+}
+
+/// What a process did over a stretch of time, read from outside it, and whether the user did anything meanwhile.
+public sealed class Activity {
+    public long Total, Woke, Most;
+    public string PerThread;
+    public double CpuMs, Mcycles;
+    public bool Input;
 }
 }
 '@

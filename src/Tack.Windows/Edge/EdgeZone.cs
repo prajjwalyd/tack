@@ -8,7 +8,7 @@ namespace Tack.Windows.Edge;
 /// corners and the far sides of the edge are where window controls and tab
 /// strips are, and must never meet a Tack window.
 /// </summary>
-internal static class EdgeZone
+public static class EdgeZone
 {
     /// <summary>The part of a monitor's width, centred, that is the zone. The one place to tune it.</summary>
     const double Fraction = 1.0 / 3.0;

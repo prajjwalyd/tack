@@ -1,6 +1,8 @@
+using Tack.Core.Diagnostics;
 using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Services.Pinboard;
+using Tack.Windows.Input;
 
 namespace Tack.Services;
 
@@ -44,7 +46,12 @@ public sealed class BoardActions(
         }
     }
 
-    public void SetTip(Rect? rect) => tip.Set(rect);
+    /// <summary>The tip shows or closes; closed, it no longer keeps the board down, so the poller looks again.</summary>
+    public void SetTip(Rect? rect)
+    {
+        tip.Set(rect);
+        reveal.WakePoller();
+    }
 
     public Task CopyAsync(string id) => commands.CopyAsync(id);
 
@@ -83,6 +90,34 @@ public sealed class BoardActions(
             }
         }
         return reveal.Focus.Take();
+    }
+
+    /// <summary>
+    /// Kept in the view, so no look tucks the board under a press. Nothing more
+    /// on the release: the board's window then says if the pointer is off it.
+    /// </summary>
+    public void Pressing(bool on)
+    {
+        lock (state.Gate)
+        {
+            state.View.Pressing = on;
+        }
+    }
+
+    /// <summary>A board the pointer never visited goes up (<see cref="View.LosingKeyboardTucks"/>) unless a click took the keyboard, which the poller decides on.</summary>
+    public void KeyboardLost()
+    {
+        // Read now, as the window is activated: the button of a quick click is soon up again.
+        var clicking = Pointer.ButtonHeld();
+        lock (state.Gate)
+        {
+            if (!state.View.LosingKeyboardTucks(clicking))
+            {
+                return;
+            }
+        }
+        DevTrace.Write("tuck: the board lost the keyboard");
+        reveal.Tuck();
     }
 
     public void ReleaseFocus() => reveal.Focus.GiveBack();

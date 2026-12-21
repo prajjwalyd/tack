@@ -11,4 +11,7 @@ interface IBoardKeys
 
     /// <summary>The window got the keyboard (true) or lost it.</summary>
     void FocusChanged(bool on);
+
+    /// <summary>The window stopped being the active window: another was activated, by a click elsewhere or from the keyboard.</summary>
+    void Deactivated();
 }

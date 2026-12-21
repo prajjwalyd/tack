@@ -2,31 +2,36 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Tack.Core.Diagnostics;
+using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Core.Settings;
 
 namespace Tack.Windows.Edge;
 
 /// <summary>
-/// Decides when the board comes down from the top edge and when it tucks away,
-/// and flips the board window's click-through as the pointer crosses the board.
+/// Decides when the board comes down from the top edge and when it tucks away.
 /// Tucked, nothing is polled: the edge strips tell when the pointer reaches the
 /// middle of the top edge, or something carried from another app does, and the
-/// poller's thread sleeps in between. Shown, it polls rather than hooking the
-/// mouse, which would add latency to every app on the system. Wake-ups per second:
+/// poller's thread sleeps in between. Shown, nothing is polled either: the
+/// board says when the pointer leaves it, the strips' thread when another
+/// window comes to the front, and the app when something holding the board
+/// down lets go (<see cref="Wake"/>); the poller looks then, and once more
+/// when the leave delay or a peek runs out (<see cref="ShownWatch"/>). No
+/// mouse hook, which would add latency to every app on the system. Wake-ups
+/// per second:
 /// <list type="bullet">
 /// <item>tucked: 0, edge reveal on or off;</item>
 /// <item>tucked, the pointer at the edge, until it leaves or the board comes down:
 /// 40, fewer than that while the reveal dwell is about to end;</item>
 /// <item>tucked, something carried to the edge: 1 or 2, until its dwell ends;</item>
 /// <item>tucked just now under the pointer at the edge: 10, until it leaves;</item>
-/// <item>shown: 40;</item>
-/// <item>tucked, the strips could not be made: 10;</item>
-/// <item>the pointer unreadable (a UAC prompt): 1 for three seconds, then 0.1.</item>
+/// <item>shown: 0, but for a look or two after each of those events, and
+/// one every leave delay while the pointer rests on the strip it came from
+/// above the board's window (a taskbar docked at the top);</item>
+/// <item>tucked, the strips could not be made: 10, and with the pointer
+/// unreadable (a UAC prompt) 1 for three seconds, then 0.1.</item>
 /// </list>
-/// Every event is raised on the poller's own thread, outside
-/// the lock. Click-through is flipped from there on purpose: a drag out blocks
-/// the UI thread, and the window must let the drop through all the same.
+/// Every event is raised on the poller's own thread, outside the lock.
 /// </summary>
 /// <param name="gate">The app's lock over the view and the settings; the poller holds it only briefly.</param>
 /// <param name="view">The shared view, read and written under <paramref name="gate"/>.</param>
@@ -43,20 +48,11 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
     /// <summary>The monotonic clock the poller reads <see cref="View.PeekUntil"/> against.</summary>
     public static TimeSpan Now => Stopwatch.GetElapsedTime(0);
 
-    /// <summary>The pointer rested on the top edge: reveal with <see cref="RevealReason.Edge"/>.</summary>
-    public event Action? RevealRequested;
+    /// <summary>The pointer rested on the top edge: reveal with <see cref="RevealReason.Edge"/>. Says which strip of the edge (screen px).</summary>
+    public event Action<Rect>? RevealRequested;
 
     /// <summary>A click outside, a full-screen app, or the pointer gone past the leave delay: tuck.</summary>
     public event Action? TuckRequested;
-
-    /// <summary>Make the board window click-through (true) or not.</summary>
-    public event Action<bool>? ClickThroughChanged;
-
-    /// <summary>
-    /// The window just became click-through, so the board may never see the
-    /// pointer leave a print, which would stay in its hover state.
-    /// </summary>
-    public event Action? PointerLeft;
 
     /// <summary>Starts the poller on a thread of its own. Subscribe to the events first.</summary>
     public void Start()
@@ -70,9 +66,9 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
     }
 
     /// <summary>
-    /// The board just came down, or edge reveal came on or off: the poller looks
-    /// at once rather than at its next (perhaps parked) look, so click-through
-    /// follows the pointer from the start and the edge strips follow the setting.
+    /// Something the poller decides by changed: the board came down or went up,
+    /// the pointer left it, a hold on it let go, or edge reveal came on or off.
+    /// The poller looks at once rather than at its next (perhaps parked) look.
     /// Safe from any thread.
     /// </summary>
     public void Wake() => Hear(null);
@@ -127,7 +123,7 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
             {
                 if (heard is { } edgeEvent)
                 {
-                    look.Edge.Hear(edgeEvent, Now);
+                    look.Hear(edgeEvent, Now);
                 }
             }
             else if (_heard.IsCompleted)
@@ -140,18 +136,10 @@ public sealed class EdgePoller(Lock gate, View view, Func<TackSettings> settings
 
     TimeSpan? Apply(Decision decision)
     {
-        if (decision.ClickThrough is { } ignore)
-        {
-            ClickThroughChanged?.Invoke(ignore);
-            if (ignore)
-            {
-                PointerLeft?.Invoke();
-            }
-        }
         switch (decision.Action)
         {
             case EdgeAction.Reveal:
-                RevealRequested?.Invoke();
+                RevealRequested?.Invoke(decision.From);
                 break;
             case EdgeAction.Tuck:
                 TuckRequested?.Invoke();

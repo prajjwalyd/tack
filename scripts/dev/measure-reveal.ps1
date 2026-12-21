@@ -2,9 +2,10 @@
 .SYNOPSIS
 Measures Release builds of Tack against each other, interleaved, with
 medians: memory tucked (never revealed), shown, and tucked a while after the
-board let go of everything; wake-ups per thread while tucked and while
-shown; the cold and warm reveal to the first pixel; and Settings from start
-to visible.
+board let go of everything; wake-ups per thread and CPU while tucked and
+while shown; the cold and warm reveal to the first pixel; and Settings from
+start to visible. A stretch in which the mouse or keyboard was used says so
+(TuckedInput, ShownInput): measure that run again.
 
 .DESCRIPTION
 Each build runs on a copy of a synthetic Tack home (0, 8 and 45 prints by
@@ -12,8 +13,9 @@ default, made by the board harness), under TACK_HOME and a single-instance
 name of its own (TACK_DEV_INSTANCE), so it runs beside an installed Tack and
 never touches the real board. Everything is read from outside the process
 with one NtQuerySystemInformation call (the private working set Task Manager
-shows, private bytes, threads, each thread's context switches), so
-measuring never wakes Tack. Reveals are the toggle shortcut's WM_HOTKEY
+shows, private bytes, CPU time, threads, each thread's context switches;
+the threads' names come from GetThreadDescription), so measuring never
+wakes Tack. Reveals are the toggle shortcut's WM_HOTKEY
 posted to the build's own hidden window; the first pixel is one screen pixel
 inside the board, read with GetPixel until it changes (about one frame's
 resolution). Nothing else on the screen is read.
@@ -48,6 +50,14 @@ foreach ($count in $Prints) {
 }
 $probe = @{ X = [TackReveal.Native]::ScreenWidth() / 2; Y = 40 }
 
+# Wake-ups (all threads, how many threads, the busiest, each thread's largest first), CPU and
+# whether the mouse or keyboard was used meanwhile (a disturbed run: measure it again).
+function Add-Activity($row, [string] $when, $activity) {
+    $row["${when}Wake"] = $activity.Total; $row["${when}WakeThreads"] = $activity.Woke; $row["${when}WakeMost"] = $activity.Most
+    $row["${when}PerThread"] = $activity.PerThread; $row["${when}CpuMs"] = $activity.CpuMs; $row["${when}Mcycles"] = $activity.Mcycles
+    $row["${when}Input"] = $activity.Input
+}
+
 function Measure-Build([string] $exe, [int] $count) {
     $copy = Join-Path $work "run-$([guid]::NewGuid().ToString('N'))"
     Copy-Item -LiteralPath $homes[$count] -Destination $copy -Recurse
@@ -77,13 +87,11 @@ function Measure-Build([string] $exe, [int] $count) {
         $reveal = { & $tuck; Start-Sleep -Milliseconds 500; [TackReveal.Native]::Probe($hwnd, 0x0312, [IntPtr]1, $probe.X, $probe.Y, 3000) }
         Start-Sleep $SettleSeconds
         $row.TuckedMB = [TackReveal.Native]::PrivateWs($id)
-        $wake = [TackReveal.Native]::WakeUps($id, $IdleSeconds * 1000)
-        $row.TuckedWake = $wake[0]; $row.TuckedWakeThreads = $wake[1]; $row.TuckedWakeMost = $wake[2]
+        Add-Activity $row 'Tucked' ([TackReveal.Native]::WakeUps($id, $IdleSeconds * 1000))
         $row.ColdMs = & $reveal
         Start-Sleep 6
         $row.ShownMB = [TackReveal.Native]::PrivateWs($id)
-        $wake = [TackReveal.Native]::WakeUps($id, $IdleSeconds * 1000)
-        $row.ShownWake = $wake[0]; $row.ShownWakeThreads = $wake[1]; $row.ShownWakeMost = $wake[2]
+        Add-Activity $row 'Shown' ([TackReveal.Native]::WakeUps($id, $IdleSeconds * 1000))
         $row.ShownHeld = [bool](& $shown)
         & $tuck
         Start-Sleep 2
@@ -133,7 +141,8 @@ function Median([double[]] $xs) {
 $rows | Group-Object Build, Prints | ForEach-Object {
     $g = $_.Group
     $m = [ordered]@{ Build = $g[0].Build; Prints = $g[0].Prints }
-    foreach ($field in 'TuckedMB', 'ShownMB', 'ReleasedMB', 'TuckedWake', 'TuckedWakeThreads', 'TuckedWakeMost', 'ShownWake', 'ShownWakeThreads', 'ShownWakeMost', 'ColdMs', 'WarmMs', 'SettingsMs', 'Threads') {
+    foreach ($field in 'TuckedMB', 'ShownMB', 'ReleasedMB', 'TuckedWake', 'TuckedWakeThreads', 'TuckedWakeMost', 'TuckedCpuMs', 'TuckedMcycles',
+        'ShownWake', 'ShownWakeThreads', 'ShownWakeMost', 'ShownCpuMs', 'ShownMcycles', 'ColdMs', 'WarmMs', 'SettingsMs', 'Threads') {
         $values = @($g | ForEach-Object { $_.$field } | Where-Object { $null -ne $_ -and "$_" -ne '' } | ForEach-Object { [double]$_ })
         $m[$field] = if ($values.Count) { "{0:0.#} [{1:0.#}-{2:0.#}]" -f (Median $values), ($values | Measure-Object -Minimum).Minimum, ($values | Measure-Object -Maximum).Maximum } else { '-' }
     }

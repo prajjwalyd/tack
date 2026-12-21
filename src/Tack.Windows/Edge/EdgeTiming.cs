@@ -8,7 +8,7 @@ namespace Tack.Windows.Edge;
 /// </summary>
 internal static class EdgeTiming
 {
-    /// <summary>Shown, and tucked with the pointer at the edge.</summary>
+    /// <summary>Tucked with the pointer at the edge, for its rest to be timed.</summary>
     public static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(25);
 
     /// <summary>Tucked without edge strips: a look this often. Nothing tells then that the pointer is at the edge.</summary>
@@ -27,12 +27,6 @@ internal static class EdgeTiming
     /// longer than the pointer would.
     /// </summary>
     public static readonly TimeSpan DragDwell = TimeSpan.FromMilliseconds(220);
-
-    /// <summary>Slack around the board before the pointer counts as gone, logical px.</summary>
-    public const double LeaveMargin = 10.0;
-
-    /// <summary>SHQueryUserNotificationState is not free; nobody notices half a second.</summary>
-    public static readonly TimeSpan FullScreenCheck = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
     /// The pointer cannot be read: another desktop has the input (a UAC prompt,

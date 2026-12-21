@@ -7,7 +7,7 @@ namespace Tack.Board;
 /// Every event of the app's <see cref="BoardFeed"/> the XAML board's
 /// controller hears, handed to the composition board: prints added, gone,
 /// changed, reordered and copied, a drag out starting and ending, the reveal
-/// and the tuck, the pointer leaving, a notice and the look. The feed raises
+/// and the tuck, a notice and the look. The feed raises
 /// them on the UI thread, in order. One that fails is traced, as the XAML
 /// board's parts are, and the board carries on.
 /// </summary>
@@ -24,7 +24,6 @@ static class BoardFeedLink
         feed.PrintDragEnded += id => Safe("drag ended", () => board.DragEnded(id));
         feed.Revealed += (reason, scale) => Safe("revealed", () => board.Revealed(reason, scale));
         feed.Tucking += () => Safe("tucking", board.Tuck);
-        feed.PointerLeft += () => Safe("pointer left", board.PointerGone);
         feed.Notice += text => Safe("notice", () => board.ShowNotice(text));
         feed.Cleared += (prints, undo, dismiss) => Safe("cleared", () => board.Cleared(prints, undo, dismiss));
         feed.LookChanged += look => Safe("look", () => board.SetLook(look));

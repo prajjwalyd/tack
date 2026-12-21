@@ -15,6 +15,7 @@ namespace Tack.Board.Harness;
 /// <item><c>--log FILE</c>: appends what happens and the timings.</item>
 /// <item><c>--keyboard</c>: a reveal by the hotkey (or the scripts' Reveal) really takes the keyboard, as the app gives it.</item>
 /// <item><c>--tray</c>: every reveal is the tray's, as the XAML board's development picture brings it down: the keyboard is left alone.</item>
+/// <item><c>--edge</c>: every reveal is the top edge's, from the middle strip of the edge over the pointer's monitor, with the way from there to the board.</item>
 /// <item><c>--uia PID COMMAND …</c>: no board; a UI Automation client reads or acts on another process's windows (<see cref="Uia.UiaCommands"/>). Last on the line.</item>
 /// </list>
 /// </summary>
@@ -54,6 +55,8 @@ sealed record HarnessOptions
 
     public bool Tray { get; init; }
 
+    public bool Edge { get; init; }
+
     /// <summary>A UI Automation client's process id and command, instead of a board.</summary>
     public string[]? Uia { get; init; }
 
@@ -86,6 +89,7 @@ sealed record HarnessOptions
                 "--log" => options with { Log = Path.GetFullPath(Next()) },
                 "--keyboard" => options with { Keyboard = true },
                 "--tray" => options with { Tray = true },
+                "--edge" => options with { Edge = true },
                 _ => throw new ArgumentException($"not an option: {args[i]}"),
             };
         }
