@@ -19,6 +19,7 @@ DestroyMenu
 DestroyWindow
 DispatchMessage
 DwmGetWindowAttribute
+DWriteCreateFactory
 EnumDisplayMonitors
 EnumWindows
 FlashWindowEx
@@ -120,6 +121,10 @@ HWND_TOPMOST
 IDC_ARROW
 IDI_APPLICATION
 IDropTarget
+IDWriteFactory
+IDWriteFont
+IDWriteFontCollection
+IDWriteFontFamily
 IFileOperation
 IShellItem
 IShellItemImageFactory

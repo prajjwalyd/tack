@@ -14,7 +14,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE8EA;" Style="{StaticResource SettingsRowIcon}" />
+                <FontIcon x:Name="Icon" Style="{StaticResource SettingsRowIcon}" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Use on your phone" Style="{StaticResource SettingsRowTitle}" />
                     <Grid>
