@@ -18,6 +18,9 @@ public sealed class UpdateServer(string product, string version) : IDisposable
     /// <summary>More than this is not latest.json, which is a few kilobytes.</summary>
     const int FeedMaxBytes = 1024 * 1024;
 
+    /// <summary>More than this is not Tack's installer, which is about 20 MB.</summary>
+    const long InstallerMaxBytes = 200L * 1024 * 1024;
+
     readonly HttpsClient _https = new(product, version);
 
     /// <summary>The text of the feed at <paramref name="url"/>.</summary>
@@ -62,6 +65,10 @@ public sealed class UpdateServer(string product, string version) : IDisposable
         {
             using var response = await _https.GetAsync(url, timeout.Token).ConfigureAwait(false);
             var total = response.Content.Headers.ContentLength;
+            if (total > InstallerMaxBytes)
+            {
+                throw new UpdateFailureException(UpdateFailure.Server, $"the installer would be {total} bytes");
+            }
             var body = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             await using (body.ConfigureAwait(false))
             {
@@ -89,6 +96,10 @@ public sealed class UpdateServer(string product, string version) : IDisposable
         int read;
         while ((read = await from.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
         {
+            if (bytes + read > InstallerMaxBytes)
+            {
+                throw new UpdateFailureException(UpdateFailure.Server, $"the installer ran past {InstallerMaxBytes} bytes");
+            }
             await to.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
             bytes += read;
             if (DownloadPercent.Of(bytes, total) is { } percent && percent != shown)

@@ -38,7 +38,7 @@ public sealed class Tray : IDisposable
         _icon.MenuRequested += ShowMenu;
     }
 
-    void ShowMenu()
+    void ShowMenu((int X, int Y) at)
     {
         var settings = _settings.Current;
         var autostart = _settings.Autostart;
@@ -69,7 +69,7 @@ public sealed class Tray : IDisposable
             MenuItem.Separator,
             new MenuItem("Quit Tack", _quit),
         ]);
-        PopupMenu.ShowAtPointer(_host.Handle, items);
+        PopupMenu.ShowAt(_host.Handle, at, items);
     }
 
     /// <summary>

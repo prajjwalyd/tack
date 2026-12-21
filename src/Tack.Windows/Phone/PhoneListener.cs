@@ -70,7 +70,8 @@ public sealed class PhoneListener : IDisposable
         IPAddress ip, int port, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp,
         ConnectionTimeouts timeouts)
     {
-        var listener = new TcpListener(ip, port);
+        // Exclusive, so no other program can bind the same address and port beside Tack.
+        var listener = new TcpListener(ip, port) { ExclusiveAddressUse = true };
         try
         {
             listener.Start();

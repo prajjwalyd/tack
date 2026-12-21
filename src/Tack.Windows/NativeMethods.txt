@@ -34,6 +34,7 @@ GetCurrentThread
 GetCurrentThreadId
 GetCursorPos
 GetDIBits
+GetDoubleClickTime
 GetDC
 GetDpiForMonitor
 GetDpiForWindow
@@ -47,6 +48,7 @@ GetPackageFullName
 GetPhysicalCursorPos
 GetProcAddress
 GetStockObject
+GetSystemMetricsForDpi
 GetThreadTimes
 GetWindow
 GetWindowLongPtr
@@ -133,6 +135,9 @@ IUIAutomationTextPattern
 IUIAutomationTextRange
 IUIAutomationTextRangeArray
 MA_NOACTIVATE
+NIN_SELECT
+NINF_KEY
+NOTIFYICON_VERSION_4
 SHGFI_FLAGS
 SIIGBF
 UIA_PATTERN_ID
@@ -140,6 +145,7 @@ VIRTUAL_KEY
 WIN32_ERROR
 WM_APP
 WM_CLIPBOARDUPDATE
+WM_CONTEXTMENU
 WM_DISPLAYCHANGE
 WM_DPICHANGED
 WM_ENDSESSION

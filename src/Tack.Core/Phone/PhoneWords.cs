@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net.Sockets;
+using Tack.Core.Phone.Serving;
 using Tack.Core.Pinboard.Words;
 
 namespace Tack.Core.Phone;
@@ -117,6 +119,17 @@ public static class PhoneWords
             "If it's signed in already, check NetBird's access policies: they must let your devices reach each other."),
         _ => null,
     };
+
+    /// <summary>
+    /// Why the board could not be served, from the socket error underneath:
+    /// fixed words, never the error's own text. Windows refuses a port it
+    /// keeps for itself (Hyper-V's ranges) as access denied, which to the
+    /// person is the port in use too.
+    /// </summary>
+    public static string StartFailed(SocketError? error) =>
+        error is SocketError.AddressAlreadyInUse or SocketError.AccessDenied
+            ? $"Couldn't start: port {PhoneAddress.Port} is in use"
+            : "Couldn't start on this PC's NetBird address";
 
     /// <summary>The card's line while serving, its green dot saying it is on: "No devices yet", "1 device", "2 devices".</summary>
     public static string DeviceCount(int count) => count switch

@@ -19,14 +19,18 @@ namespace Tack.Core.Pinboard.Input;
 /// </remarks>
 public sealed class GestureMachine
 {
-    /// <summary>How long a click waits for a second press before it copies.</summary>
+    /// <summary>
+    /// How long a click waits for a second press before it copies. Not
+    /// Windows' double-click time, 500 ms by default: copying is what a click
+    /// is for, and it would wait twice as long on every print for the rarer open.
+    /// </summary>
     public const int DoubleClickMs = 260;
+
+    /// <summary>The drag distance when Windows gives none, as in tests.</summary>
+    public const double DefaultDragPx = 4;
 
     /// <summary>How long a press is held to edit; the print sinks over the same time.</summary>
     public const int HoldMs = 520;
-
-    /// <summary>How far a press moves, logical px in a straight line, before it is a drag.</summary>
-    public const double DragPx = 4;
 
     /// <summary>After the keyboard asked for a menu, how long a right click opens none.</summary>
     public const int KeyboardMenuMs = 600;
@@ -41,6 +45,12 @@ public sealed class GestureMachine
     string? _clickId;
     long _clickedAt;
     long? _keyboardMenuAt;
+
+    /// <summary>The drag distance as Windows' mouse settings give it; one not above zero keeps the default.</summary>
+    public GestureMachine(double dragPx = DefaultDragPx) => DragPx = dragPx > 0 ? dragPx : DefaultDragPx;
+
+    /// <summary>How far a press moves, logical px in a straight line, before it is a drag.</summary>
+    public double DragPx { get; }
 
     /// <summary>The print a press is held on, until the button comes up (or, for a drag, until the drag ends).</summary>
     public string? PressId => _pressId;

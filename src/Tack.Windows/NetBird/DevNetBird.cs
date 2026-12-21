@@ -43,7 +43,7 @@ static class DevNetBird
                 }
             }
             var fqdn = Text(root, "fqdn").TrimEnd('.');
-            if (NetBirdStatus.ParseIpv4(Text(root, "netbirdIp")) is { } me && fqdn.Length > 0)
+            if (NetBirdStatus.ParseOwnIpv4(Text(root, "netbirdIp")) is { } me && fqdn.Length > 0)
             {
                 return NetBirdLook.Connected(new NetBirdStatus(me, fqdn, peers));
             }

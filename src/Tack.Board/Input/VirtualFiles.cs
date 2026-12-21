@@ -17,9 +17,10 @@ namespace Tack.Board.Input;
 /// </summary>
 static unsafe class VirtualFiles
 {
-    /// <summary>One FILEDESCRIPTORW: its flags, attributes and size, and its name at 72.</summary>
+    /// <summary>One FILEDESCRIPTORW: its flags, attributes and size, and its name at 72, 260 characters at most.</summary>
     const int Descriptor = 592;
     const int NameAt = 72;
+    const int NameChars = 260;
     const uint FolderAttribute = 0x10;
 
     static ushort s_descriptor;
@@ -64,6 +65,11 @@ static unsafe class VirtualFiles
         }
         try
         {
+            // A source may answer in another medium than the one asked for.
+            if (medium.tymed != TYMED.TYMED_HGLOBAL)
+            {
+                return found;
+            }
             var global = medium.u.hGlobal;
             var bytes = (byte*)PInvoke.GlobalLock(global);
             if (bytes == null)
@@ -78,7 +84,10 @@ static unsafe class VirtualFiles
                 {
                     var one = bytes + 4 + i * Descriptor;
                     var size = ((long)*(uint*)(one + 64) << 32) | *(uint*)(one + 68);
-                    var name = new string((char*)(one + NameAt));
+                    // Cut at the first NUL, never past the field: a source need not end the name.
+                    var field = new ReadOnlySpan<char>(one + NameAt, NameChars);
+                    var end = field.IndexOf('\0');
+                    var name = new string(end < 0 ? field : field[..end]);
                     found.Add((Path.GetFileName(name), size, (*(uint*)(one + 36) & FolderAttribute) != 0));
                 }
             }
@@ -154,8 +163,12 @@ static unsafe class VirtualFiles
     static byte[]? FromGlobal(global::Windows.Win32.Foundation.HGLOBAL global)
     {
         var size = (long)PInvoke.GlobalSize(global);
+        if (DroppedImage.TooLarge(size))
+        {
+            return null;
+        }
         var bytes = (byte*)PInvoke.GlobalLock(global);
-        if (bytes == null || DroppedImage.TooLarge(size))
+        if (bytes == null)
         {
             return null;
         }

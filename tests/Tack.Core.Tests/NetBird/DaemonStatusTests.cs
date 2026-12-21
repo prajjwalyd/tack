@@ -37,6 +37,7 @@ public class DaemonStatusTests
     [InlineData("", "my-pc.netbird.cloud")]
     [InlineData("100.90.53.74/16", "")]
     [InlineData("fd00::1", "my-pc.netbird.cloud")]
+    [InlineData("0.0.0.0", "my-pc.netbird.cloud")]
     public void Without_an_address_and_a_name_there_is_no_status(string ip, string fqdn)
     {
         var read = DaemonStatus.Read(Proto.Status("Connecting", Proto.Full(ip, fqdn)));
