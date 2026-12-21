@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Tack.Services;
 
 namespace Tack.App.Settings;
 

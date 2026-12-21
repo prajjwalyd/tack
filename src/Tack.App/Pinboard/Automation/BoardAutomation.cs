@@ -1,8 +1,8 @@
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.Core.Prints;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Automation;
 

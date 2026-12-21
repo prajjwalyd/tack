@@ -1,12 +1,12 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.App.Pinboard.Prints;
 using Tack.Core.Pinboard;
 using Tack.Core.Prints;
 using Tack.Core.Reveal;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Feedback;
 

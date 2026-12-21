@@ -2,6 +2,7 @@ using Tack.Core.Geometry;
 using Tack.Core.Phone;
 using Tack.Core.Settings;
 using Tack.Core.Updates;
+using Tack.Services;
 using Tack.Windows.Windowing;
 using Windows.Graphics;
 

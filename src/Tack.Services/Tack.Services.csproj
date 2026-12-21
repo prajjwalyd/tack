@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What Tack does, without a UI framework: the board's model and saving, captures,
+       screenshot files, reveal and tuck, the tray, shortcuts, the phone board and updates.
+       It reaches the UI thread and the board's window only through interfaces, so it can
+       run in a process WinUI is not in. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Served from memory: the phone board's page. -->
+    <EmbeddedResource Include="Assets\Phone\*" LogicalName="Tack.Phone.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tack.Core\Tack.Core.csproj" />
+    <ProjectReference Include="..\Tack.Windows\Tack.Windows.csproj" />
+  </ItemGroup>
+
+</Project>

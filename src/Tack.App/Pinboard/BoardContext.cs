@@ -1,11 +1,11 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Hosting;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.App.Pinboard.Motion;
 using Tack.App.Pinboard.Prints;
 using Tack.Core.Pinboard.Motion;
 using Tack.Core.Settings;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard;
 

@@ -1,7 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media;
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Motion;
 

@@ -1,6 +1,6 @@
-using Tack.App.Pinboard.Contract;
 using Tack.App.Pinboard.Model;
 using Tack.Core.Pinboard.Motion;
+using Tack.Services.Pinboard;
 
 namespace Tack.App.Pinboard.Motion;
 
