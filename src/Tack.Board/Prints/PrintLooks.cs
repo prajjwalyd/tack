@@ -9,10 +9,10 @@ namespace Tack.Board.Prints;
 /// <summary>
 /// A print's looks for what it is doing, each eased in from wherever it is: at
 /// rest on its tilt; hovered, lifted and turned most of the way straight,
-/// leaning toward the pointer, its lift shadow, sheen, buttons and caption
-/// shown; pressed, sinking under a held press; dragged out, peeled up from its
-/// free edge and faint; kept, its pin brass and larger. Under reduced motion
-/// the card keeps its tilt and only fades. Nothing eases while the board is up.
+/// leaning toward the pointer, its lift shadow, buttons and caption shown;
+/// pressed, sinking under a held press; dragged out, peeled up from its free
+/// edge and faint; kept, its pin brass and larger. Under reduced motion the
+/// card keeps its tilt and only fades. Nothing eases while the board is up.
 /// UI thread only.
 /// </summary>
 sealed class PrintLooks(PrintVisual view, MotionKit kit)
@@ -20,7 +20,6 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
     const double HoverTilt = 0.2;
     const double LeanMost = 0.9;
     const double PeelAngle = 16;
-    const double SheenRestY = -0.7;
     const double PressMs = 520;
     const double HoverLift = -2;
     static readonly CubicBezier PressCurve = new(0.3, 0, 0.2, 1);
@@ -29,8 +28,6 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
 
     readonly Dictionary<(Visual, Channel), (double Target, Playing? Playing)> _targets = [];
     double _lean;
-    double _nx;
-    double _ny = SheenRestY;
     bool _animate;
 
     /// <summary>The resting tilt, degrees.</summary>
@@ -53,7 +50,7 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
         var (hover, press, drag) = (view.Hovered, view.Pressing, view.Dragging);
         if (!hover)
         {
-            (_lean, _nx, _ny) = (0, 0, SheenRestY);
+            _lean = 0;
         }
         Card(hover, press, drag);
         Shade(hover, press, drag);
@@ -71,13 +68,10 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
             Go(caption, Channel.Opacity, 0, Ms(120), Ease);
             Go(caption, Channel.Y, -2, Ms(120), Ease);
         }
-        var sheen = hover && !press && !Reduced;
-        Go(view.Sheen.Band, Channel.Opacity, sheen ? 1 : 0, Ms(sheen ? 190 : Spring.Settle.Ms), Ease);
-        MoveSheen();
         Go(view.Peel.Curl, Channel.Opacity, drag ? 1 : 0, drag ? Ms(160) : 0, Ease);
     }
 
-    /// <summary>The pointer over the hovered print, each -1 to 1 across its slot: the free end leans toward it, more the lower it is, and the sheen follows.</summary>
+    /// <summary>The pointer over the hovered print, each -1 to 1 across its slot: the free end leans toward it, more the lower it is.</summary>
     public void Lean(double nx, double ny)
     {
         if (Reduced || !view.Hovered || view.Pressing || view.Dragging)
@@ -85,10 +79,9 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
             return;
         }
         _animate = kit.Revealed;
-        (_nx, _ny) = (Math.Clamp(nx, -1, 1), Math.Clamp(ny, -1, 1));
-        _lean = -_nx * LeanMost * (0.35 + 0.65 * (_ny + 1) / 2);
+        (nx, ny) = (Math.Clamp(nx, -1, 1), Math.Clamp(ny, -1, 1));
+        _lean = -nx * LeanMost * (0.35 + 0.65 * (ny + 1) / 2);
         Go(view.Card, Channel.Rotation, Tilt * HoverTilt + _lean, Ms(220), Out);
-        MoveSheen();
     }
 
     /// <summary>Kept: the brass head fades in over the plain one and the pin grows; <paramref name="animate"/> eases both (the size only with full motion).</summary>
@@ -193,13 +186,6 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
         Go(button.Visual, Channel.Opacity, 0, Ms(140), Ease);
         Go(button.Visual, Channel.Scale, 0.82, Ms(140), Out);
         button.Over = false;
-    }
-
-    void MoveSheen()
-    {
-        var (x, y) = view.Sheen.At(_nx, _ny);
-        Go(view.Sheen.Band, Channel.X, x, Ms(160), Out);
-        Go(view.Sheen.Band, Channel.Y, y, Ms(160), Out);
     }
 
     /// <summary>A Slow duration at the Speed setting, or none while nothing eases.</summary>

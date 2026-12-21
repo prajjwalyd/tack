@@ -17,7 +17,7 @@ namespace Tack.Board.Prints;
 /// <item>Slot: placed in the row (gliding there on its offset); holds the hang, the pin and the caption.</item>
 /// <item>The hang (<see cref="HangLayers"/>): Drop, Swing and the gusts, for the print motions.</item>
 /// <item>Card: the resting tilt, hover lift and lean, press and peel, about the pin's centre (50%, 7 px).</item>
-/// <item>Peel: everything on the card, turned in depth as a drag peels it up: the lift shade, the rest shadow, the paper, the sheen, the curl, the copied badge and the Keep and unpin buttons.</item>
+/// <item>Peel: everything on the card, turned in depth as a drag peels it up: the lift shade, the rest shadow, the paper, the photo cover, the curl, the copied badge and the Keep and unpin buttons.</item>
 /// <item>Pin: centred at (50%, 7 px), with the brass head and its glint; it never swings.</item>
 /// <item>Caption: the age under the print.</item>
 /// </list>
@@ -59,13 +59,13 @@ sealed unsafe class PrintVisual : IDisposable
         _face.Stretch = CompositionStretch.Fill;
         Paper = compositor.CreateSpriteVisual();
         Paper.Brush = _blank;
-        Sheen = new SheenLayer(compositor, kit.Keyframer);
+        Cover = new PhotoCover(compositor);
         Badge = new BadgeSprite(compositor);
         Keep = new ButtonSprite(compositor, unpin: false);
         Unpin = new ButtonSprite(compositor, unpin: true);
         Pin = new PinVisual(compositor);
         Caption = new CaptionSprite(compositor, kit.Keyframer);
-        foreach (var piece in new Visual[] { Shade, _shadow.Visual, Paper, Sheen.Box, Peel.Curl, Badge.Visual, Keep.Visual, Unpin.Visual })
+        foreach (var piece in new Visual[] { Shade, _shadow.Visual, Paper, Cover.Visual, Peel.Curl, Badge.Visual, Keep.Visual, Unpin.Visual })
         {
             Peel.Visual.Children.InsertAtTop(piece);
         }
@@ -93,7 +93,7 @@ sealed unsafe class PrintVisual : IDisposable
     /// <summary>The paper with the print's face on it: a refreshed picture or note flashes in on it.</summary>
     public SpriteVisual Paper { get; }
 
-    public SheenLayer Sheen { get; }
+    public PhotoCover Cover { get; }
 
     public BadgeSprite Badge { get; }
 
@@ -152,7 +152,7 @@ sealed unsafe class PrintVisual : IDisposable
         Keep.Visual.Offset = new Vector3(inset, inset, 0);
         Unpin.Visual.Offset = new Vector3((float)(w - inset - BoardHits.ButtonSize), inset, 0);
         Caption.Place(w, h);
-        Sheen.Place(_kind == Kind.Note ? null : PhotoFit.Box(_kind, w, h));
+        Cover.Place(_kind == Kind.Note ? null : PhotoFit.Box(_kind, w, h));
         var pin = BoardMetrics.PinSize;
         _kit.Keyframer.Place(Pin.Visual, (w - pin) / 2, BoardMetrics.PinY - pin / 2);
     }
@@ -263,7 +263,7 @@ sealed unsafe class PrintVisual : IDisposable
         var art = contrast ? null : print.IsNote ? ShadowArt.Note : ShadowArt.Rest;
         _shadow.Show(art, art is null ? null : painting.Themed(art.Name), painting.ArtScale);
         _lift.Show(contrast ? null : ShadowArt.Lift, contrast ? null : painting.Themed(ShadowArt.Lift.Name), painting.ArtScale);
-        Sheen.Paint(FaceDrawer.Empty(FaceInk.Of(painting.Theme), print.Kind == Kind.File));
+        Cover.Paint(FaceDrawer.Empty(FaceInk.Of(painting.Theme), print.Kind == Kind.File));
         Pin.Show(color, painting);
         Keep.Show(painting);
         Unpin.Show(painting);

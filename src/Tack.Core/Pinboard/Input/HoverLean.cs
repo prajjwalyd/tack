@@ -5,7 +5,7 @@ namespace Tack.Core.Pinboard.Input;
 /// <summary>
 /// Where the pointer is over the hovered print, and how far the print leans
 /// toward it on its pin: its free end swings toward the pointer, more the
-/// lower the pointer is. The sheen follows <see cref="Nx"/> and <see cref="Ny"/>.
+/// lower the pointer is.
 /// </summary>
 /// <param name="Nx">-1 at the print's left edge to 1 at its right, held to that range.</param>
 /// <param name="Ny">-1 at its top to 1 at its bottom, held to that range.</param>
