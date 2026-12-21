@@ -92,12 +92,14 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         }
         // Registered before the tray is built, so its menu can say if another app has one of them.
         _shortcuts = new Shortcuts(_host, settings, reveal, pinning);
-        var autostart = Autostart.For(identity);
+        // Packaged, Windows starts the package's startup task, not the Run value.
+        IAutostart autostart = TackPackage.Packaged ? new PackagedAutostart() : Autostart.For(identity);
         var changes = new SettingsChanges(state, reveal, feed, _shortcuts, autostart, ui);
         _phone = new PhoneLink(changes, ui);
         // Quit is how a started installer ends Tack: the tray icon goes and board.json is written.
         // A build run against other folders never updates either: it would install over the real Tack.
-        _updater = new Updater(changes, _storage, ui, Quit, BuildInfo.IsDevelopment || paths.FromHome);
+        // The Store build is updated by the Store.
+        _updater = new Updater(changes, _storage, ui, Quit, BuildInfo.IsDevelopment || paths.FromHome || TackPackage.Packaged);
         _settings = new SettingsHost(identity, state, changes, reveal, new Previews(state, reveal, board, feed, ui), _phone, _updater, ui);
         _settings.Start();
         // A device asking shows Settings at its question, without taking the keyboard.

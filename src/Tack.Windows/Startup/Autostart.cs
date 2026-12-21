@@ -2,6 +2,7 @@ using System.Security;
 using Microsoft.Win32;
 using Tack.Core;
 using Tack.Core.Diagnostics;
+using Tack.Core.Settings;
 
 namespace Tack.Windows.Startup;
 
@@ -12,7 +13,7 @@ namespace Tack.Windows.Startup;
 /// <param name="ValueName">The value's name: Tack's own for a release build, another for a development build.</param>
 /// <param name="ExePath">The executable Windows starts.</param>
 /// <param name="Key">The key under HKEY_CURRENT_USER holding the value; tests point it elsewhere.</param>
-public sealed record Autostart(string ValueName, string ExePath, string Key = Autostart.RunKey)
+public sealed record Autostart(string ValueName, string ExePath, string Key = Autostart.RunKey) : IAutostart
 {
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -21,6 +22,16 @@ public sealed record Autostart(string ValueName, string ExePath, string Key = Au
 
     /// <summary>Whether Tack starts with Windows.</summary>
     public bool Enabled => Command() is not null;
+
+    /// <summary>Nothing outside Tack keeps the Run value off.</summary>
+    public AutostartBlock Block => AutostartBlock.None;
+
+    /// <summary>Sets the value at once: the task is done when it returns.</summary>
+    public Task SetAsync(bool on)
+    {
+        Set(on);
+        return Task.CompletedTask;
+    }
 
     /// <summary>The command the Run value holds, or null when there is none.</summary>
     string? Command()

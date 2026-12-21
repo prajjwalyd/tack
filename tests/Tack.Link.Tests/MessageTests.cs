@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Tack.Core.Appearance;
 using Tack.Core.Phone;
 using Tack.Core.Reveal;
+using Tack.Core.Settings;
 using Tack.Link.FromSettings;
 using Tack.Link.FromTack;
 
@@ -66,7 +67,8 @@ public class MessageTests
 
         Assert.Equal(Samples.Settings, back.Settings.Settings);
         Assert.Equal(Samples.View.Shortcuts, back.Settings.Shortcuts);
-        Assert.True(back.Settings.Autostart);
+        Assert.False(back.Settings.Autostart);
+        Assert.Equal(AutostartBlock.User, back.Settings.AutostartBlock);
     }
 
     [Fact]

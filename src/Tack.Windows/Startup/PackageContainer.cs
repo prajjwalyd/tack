@@ -37,7 +37,15 @@ public static class PackageContainer
     /// or that of the nearest packaged ancestor process.
     /// </summary>
     public static string? HostPackage() =>
-        PackageNames.Own() ?? NearestPackaged(Environment.ProcessId, ProcessParents.Snapshot(), PackageNames.Of);
+        Host(PackageNames.Own(), () => NearestPackaged(Environment.ProcessId, ProcessParents.Snapshot(), PackageNames.Of));
+
+    /// <summary>
+    /// The package to escape: the one this process runs as (<paramref name="own"/>),
+    /// or else the nearest packaged ancestor's. Tack's own package is no
+    /// container to escape: it is the Store build, and Tack belongs there.
+    /// </summary>
+    internal static string? Host(string? own, Func<string?> nearest) =>
+        own is null ? nearest() : TackPackage.IsTacks(own) ? null : own;
 
     /// <summary>
     /// Starts this exe again through Explorer, outside the container. False

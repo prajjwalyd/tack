@@ -47,6 +47,14 @@ public sealed record TackPaths(string Roaming, string Local)
         return new TackPaths(Path.Combine(Folder(environment("APPDATA")), "Tack"), Path.Combine(Folder(local), "Tack"));
     }
 
+    /// <summary>
+    /// The Store build's folders, in the package's LocalCache: where Windows
+    /// would put its %APPDATA%\Tack and %LOCALAPPDATA%\Tack anyway, named by
+    /// their real paths, which other apps can open.
+    /// </summary>
+    public static TackPaths InPackage(string localCache) =>
+        new(Path.Combine(localCache, "Roaming", "Tack"), Path.Combine(localCache, "Local", "Tack"));
+
     static TackPaths Under(string home) => new(Path.Combine(home, "Roaming"), Path.Combine(home, "Local"));
 
     static string Folder(string? value) => string.IsNullOrWhiteSpace(value) ? "." : value;

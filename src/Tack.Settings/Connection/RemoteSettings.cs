@@ -39,8 +39,11 @@ sealed class RemoteSettings
     /// <summary>The settings as Tack last sent them.</summary>
     public TackSettings Current => _view.Settings;
 
-    /// <summary>Whether Tack starts with Windows: Tack reads the Run key, not board.json.</summary>
+    /// <summary>Whether Tack starts with Windows: Tack reads the Run key (the Store build's startup task), not board.json.</summary>
     public bool Autostart => _view.Autostart;
+
+    /// <summary>Why Start with Windows is off and Tack may not turn it on, if it is.</summary>
+    public AutostartBlock AutostartBlock => _view.AutostartBlock;
 
     /// <summary>The shortcuts and how registering them went.</summary>
     public ShortcutPair Shortcuts => _view.Shortcuts;

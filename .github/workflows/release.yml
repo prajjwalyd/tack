@@ -148,6 +148,19 @@ jobs:
           $installer = "artifacts/installer/Tack_${version}_${{ matrix.arch }}-setup.exe"
           gh release upload $env:TAG $installer "$installer.sig" --clobber --repo $env:GITHUB_REPOSITORY
 
+      # The Store package of the same build, for Partner Center to sign and
+      # publish. It is kept with the run rather than the release: unsigned, it
+      # cannot be installed from a download.
+      - name: Pack the Store package
+        shell: pwsh
+        run: ./scripts/release/package-msix.ps1 -Arch ${{ matrix.arch }} -PublishDir artifacts/${{ matrix.rid }} -OutputDir artifacts/msix
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-${{ matrix.arch }}
+          path: artifacts/msix/*.msix
+          if-no-files-found: error
+
   # One job writes latest.json from both signatures, after both builds, so
   # neither build can overwrite the other's entry.
   latest:

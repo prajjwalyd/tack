@@ -45,6 +45,9 @@ sealed class TackSession
     /// <summary>Tack's version, as "X.Y.Z".</summary>
     public string Version => Link.First.Version;
 
+    /// <summary>Tack is the Store build, which the Store updates.</summary>
+    public bool FromStore => Link.First.FromStore;
+
     /// <summary>Where the board was when Settings connected.</summary>
     public BoardMonitor Monitor => Link.First.Monitor;
 

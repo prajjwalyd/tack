@@ -17,7 +17,7 @@ namespace Tack.Services;
 /// is not valid changes nothing. Called on the UI thread, which owns the
 /// shortcuts.
 /// </summary>
-public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed feed, Shortcuts shortcuts, Autostart autostart, IUiQueue ui)
+public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed feed, Shortcuts shortcuts, IAutostart autostart, IUiQueue ui)
 {
     /// <summary>Something Settings shows changed: a setting, Start with Windows or how the shortcuts registered. Raised on the UI thread.</summary>
     public event Action? Changed;
@@ -34,8 +34,11 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
         }
     }
 
-    /// <summary>Whether Tack starts with Windows: read from the Run key each time, not from board.json.</summary>
+    /// <summary>Whether Tack starts with Windows: read from the Run key (the Store build's startup task) each time, not from board.json.</summary>
     public bool Autostart => autostart.Enabled;
+
+    /// <summary>Why Start with Windows is off and Tack may not turn it on, if it is: the Store build's startup task only.</summary>
+    public AutostartBlock AutostartBlock => autostart.Block;
 
     /// <summary>The shortcuts and how registering them went.</summary>
     public ShortcutPair Shortcuts => shortcuts.Current(Current);
@@ -85,10 +88,14 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
     /// <summary>Removes an allowed device: it has to ask again.</summary>
     public void ForgetDevice(string key) => Change(s => s with { Phone = s.Phone.Forget(key) });
 
-    /// <summary>Adds or removes the Run value.</summary>
-    public void SetAutostart(bool on)
+    /// <summary>
+    /// Adds or removes the Run value, or enables or disables the Store
+    /// build's startup task, and tells everyone once that is done. The Run
+    /// value is set before this returns, as it always was.
+    /// </summary>
+    public async void SetAutostart(bool on)
     {
-        autostart.Set(on);
+        await autostart.SetAsync(on);
         Notify();
     }
 

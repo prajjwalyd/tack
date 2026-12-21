@@ -1,9 +1,11 @@
 using Tack.Core;
 using Tack.Core.Reveal;
+using Tack.Core.Settings;
 using Tack.Core.Updates;
 using Tack.Windows.Host;
 using Tack.Windows.Screenshots;
 using Tack.Windows.Shell;
+using Tack.Windows.Startup;
 
 namespace Tack.Services;
 
@@ -26,7 +28,7 @@ public sealed class Tray : IDisposable
     readonly TrayIcon _icon;
 
     /// <param name="updater">Updates: the updates item names a version that is ready, and checks.</param>
-    /// <param name="openSettings">Opens Settings, at a section ("shortcuts", "phone", "updates") or at its top for null.</param>
+    /// <param name="openSettings">Opens Settings, at a section ("shortcuts", "phone", "updates", "startup") or at its top for null.</param>
     public Tray(
         HostWindow host, AppIdentity identity, Reveal reveal, Unpinning unpinning, SettingsChanges settings,
         IUpdater updater, Action<string?> openSettings, Action quit)
@@ -63,12 +65,18 @@ public sealed class Tray : IDisposable
             new MenuItem("Settings…", () => _openSettings(null)),
             new MenuItem("Reveal at top edge", () => _settings.SetEdgeReveal(!settings.EdgeReveal), Checked: settings.EdgeReveal),
             new MenuItem("Sound", () => _settings.SetSound(!settings.Sound), Checked: settings.Sound),
-            new MenuItem("Start with Windows", () => _settings.SetAutostart(!autostart), Checked: autostart),
+            // Turned off in Windows, only Windows turns it on again: Settings at Startup says where.
+            _settings.AutostartBlock == AutostartBlock.None
+                ? new MenuItem("Start with Windows", () => _settings.SetAutostart(!autostart), Checked: autostart)
+                : new MenuItem("Start with Windows", () => _openSettings("startup")),
             new MenuItem("Shortcuts…", () => _openSettings("shortcuts")),
-            new MenuItem(UpdateWords.TrayLabel(_updater.Status), OpenUpdates),
-            MenuItem.Separator,
-            new MenuItem("Quit Tack", _quit),
         ]);
+        // The Store updates the Store build.
+        if (!TackPackage.Packaged)
+        {
+            items.Add(new MenuItem(UpdateWords.TrayLabel(_updater.Status), OpenUpdates));
+        }
+        items.AddRange([MenuItem.Separator, new MenuItem("Quit Tack", _quit)]);
         PopupMenu.ShowAt(_host.Handle, at, items);
     }
 

@@ -33,7 +33,11 @@ static class Program
             DevTrace.Write(asked ? "another Tack is running; it opens Settings" : "another Tack is running; this one leaves");
             return 0;
         }
-        var paths = TackPaths.Resolve(Environment.GetEnvironmentVariable, BuildInfo.IsDevelopment);
+        // Packaged, a print opened in another app or dragged out must name a file
+        // that app can see, not one in AppData only this package sees.
+        var paths = TackPackage.LocalCache is { } cache
+            ? TackPaths.InPackage(cache)
+            : TackPaths.Resolve(Environment.GetEnvironmentVariable, BuildInfo.IsDevelopment);
         DevTrace.Write($"data in {paths.Roaming} and {paths.Local}");
 
         new Resident(identity, paths).Start();
