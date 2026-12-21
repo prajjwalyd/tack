@@ -59,6 +59,16 @@ public class TackPathsTests
     }
 
     [Fact]
+    public void The_store_build_keeps_to_where_windows_puts_its_package_app_data()
+    {
+        var paths = TackPaths.InPackage(@"C:\Users\me\AppData\Local\Packages\PrajjwalYadav.Tack-Pinboard_abc\LocalCache");
+
+        Assert.Equal(@"C:\Users\me\AppData\Local\Packages\PrajjwalYadav.Tack-Pinboard_abc\LocalCache\Roaming\Tack\board.json", paths.BoardFile);
+        Assert.Equal(@"C:\Users\me\AppData\Local\Packages\PrajjwalYadav.Tack-Pinboard_abc\LocalCache\Local\Tack\Captures", paths.Captures);
+        Assert.False(paths.FromHome);
+    }
+
+    [Fact]
     public void Without_app_data_folders_tack_falls_back_to_the_current_folder()
     {
         var paths = TackPaths.Resolve(Environment(), development: false);
