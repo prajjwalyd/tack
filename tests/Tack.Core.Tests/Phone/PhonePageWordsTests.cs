@@ -68,7 +68,7 @@ public class PhonePageWordsTests
         var pixel = AskingOf("k", "pixel");
 
         Assert.Equal("pixel wants to use your board", PhoneWords.AskTitle(pixel));
-        Assert.Equal("pixel.netbird.cloud · 100.90.1.2", PhoneWords.AskWho(pixel));
+        Assert.Equal("pixel.netbird.cloud, 100.90.1.2", PhoneWords.AskWho(pixel));
         Assert.Equal("Allow only if your phone shows ", PhoneWords.AskCodeLead);
         Assert.Equal("pixel can use your board", PhoneWords.Answered("pixel", true));
         Assert.Equal("The device was not allowed", PhoneWords.Answered("", false));

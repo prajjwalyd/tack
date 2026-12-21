@@ -21,9 +21,9 @@ public class PhoneCardWordsTests
     [Fact]
     public void The_card_counts_the_allowed_devices_once_the_board_is_being_served()
     {
-        Assert.Equal("On · no devices yet", PhoneWords.Card(s_serving).Status);
-        Assert.Equal("On · 1 device", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a")] }).Status);
-        Assert.Equal("On · 2 devices", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a"), DeviceOf("b")] }).Status);
+        Assert.Equal("No devices yet", PhoneWords.Card(s_serving).Status);
+        Assert.Equal("1 device", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a")] }).Status);
+        Assert.Equal("2 devices", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a"), DeviceOf("b")] }).Status);
         Assert.Equal("Manage", PhoneWords.Card(s_serving).Button);
         Assert.False(PhoneWords.Card(s_serving).Accent);
         Assert.Equal(PhoneTone.Ok, PhoneWords.Card(s_serving).Tone);

@@ -58,7 +58,7 @@ public static class PhoneWords
         }
         if (state.Serving)
         {
-            return new($"On · {DeviceCount(state.Devices.Count)}", PhoneTone.Ok, button);
+            return new(DeviceCount(state.Devices.Count), PhoneTone.Ok, button);
         }
         if (!string.IsNullOrEmpty(state.Error))
         {
@@ -118,10 +118,10 @@ public static class PhoneWords
         _ => null,
     };
 
-    /// <summary>"On · no devices yet", "On · 1 device", "On · 2 devices": the count after "On · ".</summary>
+    /// <summary>The card's line while serving, its green dot saying it is on: "No devices yet", "1 device", "2 devices".</summary>
     public static string DeviceCount(int count) => count switch
     {
-        0 => "no devices yet",
+        0 => "No devices yet",
         1 => "1 device",
         _ => $"{count} devices",
     };
@@ -132,8 +132,8 @@ public static class PhoneWords
     /// <summary>A request's heading: "pixel wants to use your board".</summary>
     public static string AskTitle(Asking asking) => $"{asking.Name} wants to use your board";
 
-    /// <summary>Under a request's heading: "pixel.netbird.cloud · 100.90.1.2".</summary>
-    public static string AskWho(Asking asking) => $"{asking.Fqdn} · {asking.Ip}";
+    /// <summary>Under a request's heading: "pixel.netbird.cloud, 100.90.1.2".</summary>
+    public static string AskWho(Asking asking) => $"{asking.Fqdn}, {asking.Ip}";
 
     /// <summary>Said after the person answers a request.</summary>
     public static string Answered(string name, bool allowed) =>

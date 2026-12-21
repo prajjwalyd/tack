@@ -11,7 +11,7 @@ using Windows.UI.Composition;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// The empty board's index card, "Take a screenshot · Win + Shift + S", as
+/// The empty board's index card, "Take a screenshot with Win + Shift + S", as
 /// the XAML board's: pinned a little crooked in the middle of the felt, under
 /// the veil. It fades and grows in a moment after the board empties, and
 /// goes when a print arrives or the drop cue covers the board. It never takes
@@ -26,9 +26,10 @@ sealed unsafe class HintCard : IDisposable
     const double FadeMs = 180;
     const double GrowMs = 260;
     const double ShowDelayMs = 120;
-    const string Lead = "Take a screenshot";
+    const string Lead = "Take a screenshot with";
     const string Keys = "Win + Shift + S";
-    const float Dot = 7;
+    /// <summary>A space between the words and the keys, which DirectWrite leaves out of a line's width.</summary>
+    const float Gap = 4;
 
     static readonly TextStyle Type = new("Segoe UI Variable Text", 13, 400, 18, 0.104f);
     static readonly TextStyle Strong = Type with { Weight = 600 };
@@ -88,10 +89,8 @@ sealed unsafe class HintCard : IDisposable
         _drawn = key;
         var write = painting.Pictures.Write;
         var (lead, keys) = ((float)Words.Measure(write, Lead, Type), (float)Words.Measure(write, Keys, Strong));
-        var dot = (float)Words.Measure(write, "·", Type);
-        var (w, h) = (MathF.Ceiling(20 + lead + Dot + dot + Dot + keys + 20), 15f + 18 + 14);
+        var (w, h) = (MathF.Ceiling(20 + lead + Gap + keys + 20), 15f + 18 + 14);
         using var leadWords = Words.Lay(write, Lead, Type, lead + 1, 1, wrap: false, centred: false);
-        using var dotWords = Words.Lay(write, "·", Type, dot + 1, 1, wrap: false, centred: false);
         using var keyWords = Words.Lay(write, Keys, Strong, keys + 1, 1, wrap: false, centred: false);
         var contrast = theme.IsHighContrast;
         var soft = contrast ? theme.CanvasText : new Rgba(44, 34, 24, 0.62);
@@ -106,8 +105,7 @@ sealed unsafe class HintCard : IDisposable
                 painter.Outline(card, 2, 1, theme.CanvasText);
             }
             painter.Text(leadWords.Layout, 20, 15, soft);
-            painter.Text(dotWords.Layout, 20 + lead + Dot, 15, soft.Times(0.55));
-            painter.Text(keyWords.Layout, 20 + lead + Dot + dot + Dot, 15, strong);
+            painter.Text(keyWords.Layout, 20 + lead + Gap, 15, strong);
             var pin = (float)BoardMetrics.PinSize;
             var head = new RectF((w - pin) / 2, 8.25f - pin / 2, pin, pin);
             painter.Fill(head, pin / 2, SagePin);
