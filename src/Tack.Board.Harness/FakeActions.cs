@@ -77,6 +77,9 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
         feed.RaisePrintRemoved(id, how);
     }
 
+    /// <summary>Clear board, from main: this board has no broom yet, so it is only logged.</summary>
+    public void Clear() => Log("clear");
+
     public void SetKept(string id, bool kept)
     {
         Log($"{(kept ? "keep" : "let go of")} {Name(id)}");
