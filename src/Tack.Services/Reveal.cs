@@ -219,6 +219,7 @@ public sealed class Reveal
         }
         if (Monitors.FullScreenAppInFront() && !SnippingTool.InFront())
         {
+            DevTrace.Write("reveal: something is full screen, so Settings does not hold the board");
             lock (_state.Gate)
             {
                 _state.View.SettingsHeld = false;
