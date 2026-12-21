@@ -27,7 +27,7 @@ dotnet build Tack.slnx                     # everything, Debug
 dotnet test --solution Tack.slnx           # the tests
 dotnet run --project src/Tack.App          # run the app (a debug build)
 ./scripts/check-file-length.ps1            # no file over 300 lines
-dotnet publish src/Tack.App -c Release -r win-x64 -o artifacts/win-x64   # Native AOT
+dotnet publish src/Tack.App -c Release -r win-x64 -o artifacts/win-x64   # Native AOT, both programs
 ```
 
 **A debug build never touches your real Tack.** It keeps its data in
@@ -48,7 +48,7 @@ first), and its startup sweep still sends leftovers older than 8 days in
 that folder to the Recycle Bin. Debug builds never check for updates.
 
 Debug builds trace to the debugger's output and stderr with a `tack` prefix
-(`DevTrace`). Release builds trace nothing. Started from a packaged app
+(`DevTrace`); a Settings that Tack started traces to Tack's stderr. Release builds trace nothing. Started from a packaged app
 (Windows Terminal, say), Tack starts itself again outside that package and
 its trace goes with it; set `TACK_STAY_IN_PACKAGE=1` to keep it in the
 terminal.
@@ -61,9 +61,10 @@ rest of the screen:
 
 - `board-shot.ps1`: brings the board down and saves a PNG of it (debug
   builds; `TACK_DEBUG_SHOW`, `TACK_DEBUG_SHOT`).
-- `settings-shot.ps1 -Section <id> [-Theme dark]`: opens Settings at a
-  group or the phone page and saves a picture of that window alone (debug
-  builds; `TACK_DEBUG_SETTINGS*`).
+- `settings-shot.ps1 -Section <id> [-Theme dark]`: starts a development
+  Tack, then Tack.Settings.exe beside it at a group or the phone page, and
+  saves a picture of the Settings window alone (debug builds;
+  `TACK_DEBUG_SETTINGS*`, which Settings reads).
 - `measure.ps1 -Exe <published Tack.exe>`: measures a Release build: start
   to the tray, the first reveal, memory at rest, shown and tucked, wake-ups
   and the CPU for 20 reveals. It shows and hides the board by posting the
@@ -97,6 +98,10 @@ rest of the screen:
   and `listen SECONDS`, which logs focus, selection, structure, property and
   notification events).
 
+A debug Tack also opens Settings, as its tray does, when its own window is
+posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script
+cannot drive the tray menu.
+
 They set `TACK_DEBUG_NO_SWEEP=1` (debug builds: no Recycle Bin sweep on the
 copy) and `TACK_DEV_INSTANCE`, which gives a debug build a single-instance
 name of its own so several can run at once.
@@ -116,8 +121,14 @@ Pillow, Node, or Chrome or Edge).
   Windows APIs, unit tested), `Tack.Windows` (Win32 and WinRT, through
   CsWin32), `Tack.Services` (what Tack does, with no UI framework: it
   reaches the UI thread through `IUiQueue` and the board's window through
-  `IBoardHost`), `Tack.App` (WinUI windows and wiring). No IPC, no MVVM
-  framework, no dependency injection container.
+  `IBoardHost`), and on top the two programs (see below). No MVVM framework,
+  no dependency injection container.
+- **One pipe, one writer.** Tack and Settings talk over one named pipe and
+  nothing else, in the messages of `Tack.Link` (records, source-generated
+  JSON, a protocol version). Tack is the only one that changes settings or
+  writes board.json: Settings asks, Tack applies, saves and tells. A new
+  message goes in `Tack.Link` with a round-trip test, and changing one's shape
+  raises `LinkProtocol.Version`.
 - **Use what Windows and .NET provide** before writing Win32 by hand, and
   never poll where Windows can notify.
 - Every type starts with a `<summary>` saying what it is for. Comments
@@ -138,6 +149,42 @@ CI builds, tests, checks file lengths, publishes with Native AOT for x64
 and ARM64 and compiles an unsigned installer from each, on every push to
 `main` or a `port/` branch and on every pull request. The AOT builds and
 installers are kept as artifacts for a week.
+
+## Two programs
+
+Tack is two programs in one folder:
+
+- **Tack.exe** (`src/Tack.App`) runs all the time, in the tray: the board,
+  captures, shortcuts, the phone board and updates. It owns board.json and
+  Settings' pipe (`src/Tack.Services/Link`).
+- **Tack.Settings.exe** (`src/Tack.Settings`) is the Settings window, a WinUI 3
+  program. Tack starts it when Settings is opened (the tray, a device asking
+  to use the board) with `--page <id>`, and `--quiet` to show it without
+  taking the keyboard, and it quits when its window closes or the pipe does.
+  WinUI never gives back a closed window's memory, so a program that ends is
+  how Settings costs Tack nothing between opens. Opened again while open, Tack
+  sends it `ShowPage` and lets it come to the front. There is one Settings per
+  Tack (`AppIdentity.SettingsMutexName`); started by hand with no Tack
+  running, it says so and offers to start one.
+
+The pipe is named after `AppIdentity.LinkName` and the user's SID, so a debug
+build or a `TACK_DEV_INSTANCE` copy has its own and never reaches the
+installed Tack. Only the user may open it (its ACL), Tack makes it first or
+not at all, and Settings checks that the pipe it reached is the user's. Tack
+serves one Settings at a time and waits for the next with an overlapped wait:
+no thread, no polling. Settings says `Hello` with its protocol version; Tack
+answers with a `Snapshot` (the settings, the phone board, updates, its
+version, the board's monitor) or, for another version, `Mismatch`. Then
+Settings sends changes and Tack sends what changed. Each message is its
+length (4 bytes, little-endian) and that much UTF-8 JSON, at most 1 MiB.
+When Settings goes, however it goes, Tack lets go of the board and the
+shortcuts it held.
+
+Publishing `src/Tack.App` publishes Settings into the same folder (a target in
+`Tack.App.csproj`). The Windows App SDK files both carry come from the same
+packages and are the same bytes; each program has its own `.pri`. A debug
+build keeps each in its own project's `bin`, and each finds the other there;
+building Tack builds Settings first.
 
 ## The social preview
 
@@ -173,9 +220,10 @@ What it does:
   `Tack.iss` is how every later installer finds this installation: it never
   changes.
 - Needs Windows 11. The x64 installer also runs on ARM64 Windows 11.
-- Ends a running Tack before it replaces files: an update first waits up to
-  10 s for the updater's Tack to quit, then ends it; run by hand, it asks.
-  It finds Tack by the path of its exe, so a development build keeps running.
+- Ends a running Tack, and its Settings, before it replaces files: an
+  update first waits up to 10 s for the updater's Tack to quit (Settings
+  quits with it), then ends them; run by hand, it asks. It finds them by the
+  paths of their exes, so a development build keeps running.
 - Takes 0.2's updater arguments as well as Inno's own:
 
   | Argument | Meaning |
@@ -189,9 +237,9 @@ What it does:
   a script start Setup again, so `/P` is an ordinary run that skips every
   page and presses Next on the Ready page itself (`installer/code/Passive.iss`).
   NSIS's `/S` is not taken; for a silent install pass Inno's `/VERYSILENT`.
-- Uninstalling ends Tack, removes its files, the Start menu shortcut and the
-  Run value `Tack`, and asks one question, with "Delete the application
-  data" unticked. Apps runs the uninstaller with `/SILENT /ASK`: `/SILENT`
+- Uninstalling ends Tack and Settings, removes their files, the Start menu
+  shortcut and the Run value `Tack`, and asks one question, with "Delete
+  the application data" unticked. Apps runs the uninstaller with `/SILENT /ASK`: `/SILENT`
   leaves out Inno's own "Are you sure?" and "was removed" boxes, and `/ASK`
   asks Tack's question all the same (run `unins000.exe` by hand and Inno
   asks too). Only when the box is ticked does it delete `%APPDATA%\Tack`
