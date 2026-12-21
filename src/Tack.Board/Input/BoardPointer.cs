@@ -178,6 +178,9 @@ sealed class BoardPointer : IBoardPointer
         }
     }
 
+    /// <summary>The keyboard opened a print's menu: a right click in the next moments opens none.</summary>
+    public void KeyboardMenuAsked() => _machine.KeyboardMenuAsked(Now());
+
     /// <summary>The row started (<paramref name="moving"/>) or stopped scrolling under the pointer.</summary>
     public void ScrollChanged(bool moving)
     {

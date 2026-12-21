@@ -1,4 +1,6 @@
+using Tack.Board.Access;
 using Tack.Board.Feedback;
+using Tack.Board.Keys;
 using Tack.Board.Motion;
 using Tack.Board.Row;
 
@@ -8,7 +10,8 @@ namespace Tack.Board;
 /// The board's motion and feedback parts, made once, as the XAML board's
 /// parts: the sounds and the announcer, the notice and the tip, the swings,
 /// the breeze, the leaving, the print motions, the flights and the arrivals,
-/// the keep's hold on new orders and the reorder lift. Each is told what it
+/// the keep's hold on new orders and the reorder lift, the keyboard and the
+/// screen readers' tree. Each is told what it
 /// needs by <see cref="BoardChanges"/> and <see cref="CompositionBoard"/>. UI thread only.
 /// </summary>
 sealed class BoardParts
@@ -29,7 +32,17 @@ sealed class BoardParts
         Order = new OrderHold(board, applyOrder);
         Lift = new ReorderLift(board);
         Motions.HoldOrder += Order.Hold;
+        Keyboard = new BoardKeyboard(board, Tip);
+        Access = new BoardAccess(board, Keyboard, Tip, Announcer);
+        board.Input.Keys = Keyboard;
+        board.Input.Access = Access;
     }
+
+    /// <summary>The keys, the roving focus and its ring.</summary>
+    public BoardKeyboard Keyboard { get; }
+
+    /// <summary>The board's tree for screen readers.</summary>
+    public BoardAccess Access { get; }
 
     public Sounds Sounds { get; }
 

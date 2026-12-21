@@ -37,8 +37,12 @@ sealed unsafe class HintCard : IDisposable
     static readonly Rgba SagePin = new(0x2f, 0x6d, 0xf6, 1);
     static readonly Rgba SageShade = new(0x16, 0x3c, 0x9e, 1);
 
+    /// <summary>The ring's hairline lies 6 px out, a step further than a print's, so it clears the card's shadow.</summary>
+    const double RingOutset = 6;
+
     readonly ContainerVisual _area;
     readonly SpriteVisual _card;
+    readonly KeyboardRing _ring;
     readonly CompositionSurfaceBrush _brush;
     CompositionDrawingSurface? _surface;
     string? _drawn;
@@ -54,6 +58,8 @@ sealed unsafe class HintCard : IDisposable
         _card = compositor.CreateSpriteVisual();
         _card.Brush = _brush;
         _card.RotationAngleInDegrees = -1;
+        // On the card, so it turns with it and shows only with it.
+        _ring = new KeyboardRing(_card, RingOutset, KeyboardRing.CardRadius);
         _area.Children.InsertAtTop(_card);
         board.Children.InsertBelow(_area, veil);
     }
@@ -110,8 +116,13 @@ sealed unsafe class HintCard : IDisposable
         _brush.Surface = _surface;
         _card.Size = new Vector2(w, h);
         _card.CenterPoint = new Vector3(w / 2, h / 2, 0);
+        _ring.Fit(w, h);
+        _ring.Repaint(theme);
         Centre();
     }
+
+    /// <summary>The keyboard's focus ring around the card: the empty board's focus, while the keyboard drives.</summary>
+    public void SetRinged(bool on, BoardTheme theme) => _ring.Show(on, theme);
 
     /// <summary>Shows the card on an empty board, or hides it, easing while the board is down, at once otherwise.</summary>
     public void Show(bool on, bool animate, Keyframer keyframer, MotionClock clock)

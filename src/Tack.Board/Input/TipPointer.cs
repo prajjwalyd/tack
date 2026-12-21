@@ -12,6 +12,9 @@ sealed class TipPointer(BoardPointer board, BoardSight sight) : IBoardPointer
 {
     bool _pressed;
 
+    /// <summary>A button went down anywhere the board takes the pointer: the keyboard's ring hides until the next key.</summary>
+    public event Action? Pressing;
+
     public void Moved(int x, int y)
     {
         sight.Tip?.Hover(OnClose(x, y));
@@ -20,6 +23,7 @@ sealed class TipPointer(BoardPointer board, BoardSight sight) : IBoardPointer
 
     public void Pressed(PointerButton button, int x, int y)
     {
+        Pressing?.Invoke();
         _pressed = button == PointerButton.Left && OnClose(x, y);
         if (!_pressed)
         {

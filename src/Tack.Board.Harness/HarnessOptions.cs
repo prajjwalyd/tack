@@ -13,6 +13,9 @@ namespace Tack.Board.Harness;
 /// <item><c>--theme light|dark</c>, <c>--reduced</c>, <c>--grace-ms N</c>, <c>--mute</c> (no tock or pop), <c>--no-flight</c> (the flight switched off), <c>--speed slow|normal|instant</c>.</item>
 /// <item><c>--reveal</c>: reveals at once; <c>--shot FILE</c>: reveals, saves a picture once settled, and exits.</item>
 /// <item><c>--log FILE</c>: appends what happens and the timings.</item>
+/// <item><c>--keyboard</c>: a reveal by the hotkey (or the scripts' Reveal) really takes the keyboard, as the app gives it.</item>
+/// <item><c>--tray</c>: every reveal is the tray's, as the XAML board's development picture brings it down: the keyboard is left alone.</item>
+/// <item><c>--uia PID COMMAND …</c>: no board; a UI Automation client reads or acts on another process's windows (<see cref="Uia.UiaCommands"/>). Last on the line.</item>
 /// </list>
 /// </summary>
 sealed record HarnessOptions
@@ -47,11 +50,22 @@ sealed record HarnessOptions
 
     public string? Log { get; init; }
 
+    public bool Keyboard { get; init; }
+
+    public bool Tray { get; init; }
+
+    /// <summary>A UI Automation client's process id and command, instead of a board.</summary>
+    public string[]? Uia { get; init; }
+
     public static HarnessOptions Parse(string[] args)
     {
         var options = new HarnessOptions();
         for (var i = 0; i < args.Length; i++)
         {
+            if (args[i] == "--uia")
+            {
+                return options with { Uia = args[(i + 1)..] };
+            }
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException($"{args[i]} needs a value");
             options = args[i] switch
             {
@@ -70,6 +84,8 @@ sealed record HarnessOptions
                 "--reveal" => options with { Reveal = true },
                 "--shot" => options with { Shot = Path.GetFullPath(Next()), Reveal = true },
                 "--log" => options with { Log = Path.GetFullPath(Next()) },
+                "--keyboard" => options with { Keyboard = true },
+                "--tray" => options with { Tray = true },
                 _ => throw new ArgumentException($"not an option: {args[i]}"),
             };
         }

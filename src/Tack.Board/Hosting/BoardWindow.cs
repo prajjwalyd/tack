@@ -24,6 +24,9 @@ sealed unsafe class BoardWindow : IDisposable
 {
     const string ClassName = "TackCompositionBoard";
 
+    /// <summary>What screen readers call the board's window, as the XAML board's; its input window, owned by it, holds the board's tree.</summary>
+    const string Title = "Tack";
+
     static readonly Dictionary<nint, BoardWindow> s_windows = [];
     static bool s_registered;
 
@@ -38,13 +41,13 @@ sealed unsafe class BoardWindow : IDisposable
         HWND hwnd;
         try
         {
-            fixed (char* name = ClassName)
+            fixed (char* name = ClassName, title = Title)
             {
                 hwnd = PInvoke.CreateWindowEx(
                     WINDOW_EX_STYLE.WS_EX_NOREDIRECTIONBITMAP | WINDOW_EX_STYLE.WS_EX_TOPMOST
                         | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE
                         | WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT,
-                    name, name, WINDOW_STYLE.WS_POPUP,
+                    name, title, WINDOW_STYLE.WS_POPUP,
                     place.Position.X, place.Position.Y, place.Size.W, place.Size.H,
                     HWND.Null, HMENU.Null, instance, null);
             }

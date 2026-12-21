@@ -29,4 +29,13 @@ public enum KeyboardAction
 
     /// <summary>The board tucks away.</summary>
     Tuck,
+
+    /// <summary>The focus moves from the row to the tip's close button.</summary>
+    ToTip,
+
+    /// <summary>The focus moves from the tip's close button back to the row's focused print.</summary>
+    FromTip,
+
+    /// <summary>The tip's close button is pressed: the tip goes, and the focus goes back to the row.</summary>
+    CloseTip,
 }

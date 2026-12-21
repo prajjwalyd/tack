@@ -25,6 +25,18 @@ sealed class BoardLayout(BoardContext board, BoardLifecycle life, BoardPaint pai
         }
     }
 
+    /// <summary>The drop cue covers the board (<paramref name="on"/>), or no longer does, and whether something was dropped.</summary>
+    public void Cover(bool on, bool dropped)
+    {
+        if (on || !dropped)
+        {
+            Covered = on;
+            return;
+        }
+        // The empty board's card comes back if nothing arrived after all.
+        board.Timers.Later(Core.Pinboard.Motion.MotionClock.Fixed(1000, "after a drop that pinned nothing"), () => Covered = false);
+    }
+
     /// <summary>Lays the board out, gliding if <paramref name="glide"/>; with no frame, only the row.</summary>
     public void Lay(bool glide)
     {

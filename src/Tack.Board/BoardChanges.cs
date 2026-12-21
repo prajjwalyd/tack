@@ -35,6 +35,7 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
                 Row.Add(print, append: true);
             }
         }
+        parts.Access.RowChanged();
     }
 
     public void Added(Print print, bool animate, Flight? flight)
@@ -48,6 +49,7 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         item.Flight = animate ? flight : null;
         var widthBefore = Row.Current.BoardWidth;
         Lay(glide: true);
+        parts.Access.RowChanged();
         if (animate)
         {
             parts.Arrivals.Arrived(item, widthBefore);
@@ -57,11 +59,14 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
 
     public void Removed(string id, Removal how)
     {
+        var index = Row.Find(id) is { } found ? Row.IndexOf(found) : -1;
         if (Row.Remove(id) is not { } item)
         {
             return;
         }
         board.Input.Removed([item]);
+        parts.Keyboard.Removed(item, index);
+        parts.Access.RowChanged();
         parts.Arrivals.Forget(item);
         parts.Flights.Abort(item);
         parts.Swings.Stop(item);
@@ -96,6 +101,12 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
             Lay(glide: true);
         }
         parts.Motions.Updated(item, old);
+        parts.Access.Updated(item, old);
+        if (print.Kept != old.Kept)
+        {
+            // A keep moves the print in the row.
+            parts.Access.RowChanged();
+        }
         if (print.Kept != old.Kept && board.Revealed)
         {
             parts.Announcer.Say(Labels.KeptChanged(print.Kept));
@@ -123,6 +134,7 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
             return;
         }
         Lay(glide: true);
+        parts.Access.RowChanged();
         if (!board.Revealed || board.Reduced)
         {
             return;

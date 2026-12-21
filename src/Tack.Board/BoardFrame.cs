@@ -41,11 +41,11 @@ sealed class BoardFrame : IDisposable
     DropCue? _cue;
     Rect? _tip;
 
-    BoardFrame(BoardPlace place, MotionClock clock, Input.IBoardPointer pointer)
+    BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
         Compositor = new Compositor();
         Window = new BoardWindow(place);
-        Input = new InputWindow(Window.Handle, place, pointer);
+        Input = new InputWindow(Window.Handle, place, input);
         _target = CompositionInterop.CreateTarget(Compositor, Window.Handle);
         Scene = new BoardScene(Compositor);
         _target.Root = Scene.Root;
@@ -116,10 +116,10 @@ sealed class BoardFrame : IDisposable
     public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Width, Place.Scale);
 
     /// <summary>Makes the frame for a board at <paramref name="place"/>, its window hidden.</summary>
-    public static BoardFrame Make(BoardPlace place, MotionClock clock, Input.IBoardPointer pointer)
+    public static BoardFrame Make(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
         DispatcherThread.Ensure();
-        return new BoardFrame(place, clock, pointer);
+        return new BoardFrame(place, clock, input);
     }
 
     /// <summary>

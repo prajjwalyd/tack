@@ -44,7 +44,17 @@ sealed unsafe class BoardInput : IDisposable
     public BoardPointer Pointer { get; }
 
     /// <summary>What the input window hands the pointer to: the tip's close button first, then the board.</summary>
-    public IBoardPointer Taker { get; }
+    public TipPointer Taker { get; }
+
+    /// <summary>The keyboard, once the board has made it.</summary>
+    public IBoardKeys? Keys { get; set; }
+
+    /// <summary>The screen-reader tree, once the board has made it.</summary>
+    public IAccessServer? Access { get; set; }
+
+    /// <summary>What each new frame's input window hands on.</summary>
+    public WindowInput Window => new(Taker, Keys ?? throw new InvalidOperationException("no keyboard yet"),
+        Access ?? throw new InvalidOperationException("no screen-reader tree yet"));
 
     /// <summary>A short message from the board itself ("Can't pin that image").</summary>
     public event Action<string>? Said

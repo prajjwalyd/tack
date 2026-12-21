@@ -29,6 +29,21 @@ public static class Labels
 
     public const string UnpinButton = "Unpin";
 
+    /// <summary>The one-time tip slip's name.</summary>
+    public const string Tip = "Tip";
+
+    /// <summary>The tip's close button.</summary>
+    public const string Close = "Close";
+
+    /// <summary>The tip's words before the setting's path.</summary>
+    public const string TipLead = "Tack shows your snips now. You can turn off Snipping Tool’s notifications in ";
+
+    /// <summary>The setting's path on the tip, stressed there; kept on one line, as one name.</summary>
+    public const string TipPath = "Settings › System › Notifications";
+
+    /// <summary>All the tip's words, as it shows them.</summary>
+    public const string TipWords = TipLead + TipPath + ".";
+
     /// <summary>A note's words are cut after this many.</summary>
     public const int NoteWords = 8;
 

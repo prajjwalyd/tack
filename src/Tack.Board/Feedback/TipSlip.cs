@@ -1,5 +1,6 @@
 using Tack.Core.Geometry;
 using Tack.Core.Pinboard;
+using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Motion;
 
 namespace Tack.Board.Feedback;
@@ -20,9 +21,17 @@ sealed class TipSlip(BoardContext board)
     TipLook? _look;
     (double X, double Y) _at;
     bool _over;
+    bool _focused;
 
     /// <summary>Where the slip takes the pointer, physical px relative to the window, while it shows.</summary>
     public Rect? Area { get; private set; }
+
+    /// <summary>The slip shows.</summary>
+    public bool Shows => _look is not null;
+
+    /// <summary>The close button's disc at rest, logical px on the window, while the slip shows.</summary>
+    public LogicalRect? CloseRect => _look is null ? null
+        : new LogicalRect(_at.X + TipLook.CloseHit.X + 3, _at.Y + TipLook.CloseHit.Y + 3, BoardHits.ButtonSize, BoardHits.ButtonSize);
 
     /// <summary>The slip came or went: where the board takes the pointer changed.</summary>
     public event Action? Moved;
@@ -62,7 +71,18 @@ sealed class TipSlip(BoardContext board)
         if (_look is { } look && over != _over)
         {
             _over = over;
-            look.Over(over);
+            look.Over(over || _focused);
+        }
+    }
+
+    /// <summary>The keyboard is on the close button, ringed and lit as under the pointer, or not.</summary>
+    public void SetFocused(bool on)
+    {
+        _focused = on;
+        if (_look is { } look && board.Painting() is { } painting)
+        {
+            look.Ring.Show(on, painting.Theme);
+            look.Over(on || _over);
         }
     }
 
@@ -95,7 +115,7 @@ sealed class TipSlip(BoardContext board)
 
     void Forget()
     {
-        (_look, _over, Area) = (null, false, null);
+        (_look, _over, _focused, Area) = (null, false, false, null);
         board.Actions.SetTip(null);
         Moved?.Invoke();
     }

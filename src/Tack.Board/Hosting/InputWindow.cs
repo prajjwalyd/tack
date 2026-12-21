@@ -16,16 +16,22 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace Tack.Board.Hosting;
 
 /// <summary>
-/// Where the board takes the pointer: an empty window exactly over the
-/// board's drawing window (owned by it, so always just above it), which draws
-/// nothing and whose region is only the board and its lift margin. Clicks
-/// anywhere else, the board's shadow included, reach the apps below, and
-/// Windows says once when the pointer leaves (<c>WM_MOUSELEAVE</c>), with no
-/// polling. It never takes the focus. Drops are taken here too. UI thread only.
+/// Where the board takes the pointer, the keyboard and screen readers: an
+/// empty window exactly over the board's drawing window (owned by it, so
+/// always just above it), which draws nothing and whose region is only the
+/// board and its lift margin. Clicks anywhere else, the board's shadow
+/// included, reach the apps below, and Windows says once when the pointer
+/// leaves (<c>WM_MOUSELEAVE</c>), with no polling. It is never activated by a
+/// click; it takes the keyboard only when the app makes it the foreground
+/// window (the show-or-hide shortcut). UI Automation asks it for the board's
+/// tree. Drops are taken here too. UI thread only.
 /// </summary>
 sealed unsafe class InputWindow : IDisposable
 {
     const string ClassName = "TackBoardInput";
+
+    /// <summary>No title: screen readers see a nameless pane holding the board, as in the XAML board's window, under the drawing window's "Tack".</summary>
+    const string Title = "";
 
     /// <summary>MK_CONTROL in a wheel message's keys.</summary>
     const nuint ControlKey = 0x0008;
@@ -34,24 +40,25 @@ sealed unsafe class InputWindow : IDisposable
     static bool s_registered;
 
     readonly IBoardPointer _pointer;
+    readonly WindowInput _input;
     bool _tracking;
     Rect? _region;
     Rect? _also;
 
-    public InputWindow(nint owner, BoardPlace place, IBoardPointer pointer)
+    public InputWindow(nint owner, BoardPlace place, WindowInput input)
     {
-        _pointer = pointer;
+        (_input, _pointer) = (input, input.Pointer);
         Register();
         var previous = PInvoke.SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         HWND hwnd;
         try
         {
-            fixed (char* name = ClassName)
+            fixed (char* name = ClassName, title = Title)
             {
                 hwnd = PInvoke.CreateWindowEx(
                     WINDOW_EX_STYLE.WS_EX_NOREDIRECTIONBITMAP | WINDOW_EX_STYLE.WS_EX_TOPMOST
                         | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE,
-                    name, name, WINDOW_STYLE.WS_POPUP,
+                    name, title, WINDOW_STYLE.WS_POPUP,
                     place.Position.X, place.Position.Y, place.Size.W, place.Size.H,
                     (HWND)owner, HMENU.Null, PInvoke.GetModuleHandle((PCWSTR)null), null);
             }
@@ -124,8 +131,26 @@ sealed unsafe class InputWindow : IDisposable
     {
         if (s_windows.Remove(Handle))
         {
+            _input.Access.Closing(Handle);
             PInvoke.DestroyWindow(Hwnd);
         }
+    }
+
+    /// <summary>Whether the window has the keyboard.</summary>
+    public bool HasKeyboard() => PInvoke.GetFocus() == Hwnd;
+
+    /// <summary>Gives the window the keyboard, if the app made it the foreground window.</summary>
+    public bool TakeKeyboard()
+    {
+        if (PInvoke.GetForegroundWindow() != Hwnd)
+        {
+            return false;
+        }
+        if (PInvoke.GetFocus() != Hwnd)
+        {
+            PInvoke.SetFocus(Hwnd);
+        }
+        return PInvoke.GetFocus() == Hwnd;
     }
 
     static void Register()
@@ -189,11 +214,20 @@ sealed unsafe class InputWindow : IDisposable
             {
                 return (LRESULT)(nint)PInvoke.MA_NOACTIVATE;
             }
-            if (message == PInvoke.WM_DPICHANGED)
+            if (message == PInvoke.WM_DPICHANGED || message == PInvoke.WM_CLOSE)
             {
+                // Never closed from the keyboard (Alt+F4): the board owns its windows, and Esc tucks it.
                 return default;
             }
-            if (s_windows.TryGetValue((nint)hwnd.Value, out var window) && window.Take(message, wParam, lParam))
+            if (!s_windows.TryGetValue((nint)hwnd.Value, out var window))
+            {
+                return PInvoke.DefWindowProc(hwnd, message, wParam, lParam);
+            }
+            if (message == PInvoke.WM_GETOBJECT && window._input.Access.Answer(window.Handle, wParam.Value, lParam.Value) is { } answer)
+            {
+                return (LRESULT)answer;
+            }
+            if (window.Take(message, wParam, lParam))
             {
                 return default;
             }
@@ -230,6 +264,12 @@ sealed unsafe class InputWindow : IDisposable
             case PInvoke.WM_CAPTURECHANGED when lParam.Value != Handle:
                 _pointer.CaptureLost();
                 return true;
+            case PInvoke.WM_KEYDOWN or PInvoke.WM_SYSKEYDOWN:
+                // Bit 30: the key was already down, so this one repeats.
+                return _input.Keys.KeyDown((int)wParam.Value, ((lParam.Value >> 30) & 1) != 0);
+            case PInvoke.WM_SETFOCUS or PInvoke.WM_KILLFOCUS:
+                _input.Keys.FocusChanged(message == PInvoke.WM_SETFOCUS);
+                return false;
             default:
                 return false;
         }

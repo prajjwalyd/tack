@@ -59,6 +59,9 @@ sealed class BoardContext(IUiQueue ui, IBoardActions actions, PrintRow row, Moti
     /// <summary>The keyframer of the frame, while it is made.</summary>
     public Keyframer? Keyframer => Frame?.Keyframer;
 
+    /// <summary>The print that keeps its visuals wherever the row is, tucked or not: the keyboard's.</summary>
+    public Func<PrintItem?> Held { get; set; } = () => null;
+
     /// <summary><paramref name="item"/>'s visuals, made now if it has none; null without a frame.</summary>
     public PrintVisual? Wake(PrintItem item) => Frame?.Views.WakeOne(item, Theme(), Painting());
 }

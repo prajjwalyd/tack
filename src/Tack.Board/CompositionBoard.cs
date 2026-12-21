@@ -68,7 +68,7 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>A short message from the board itself ("Can't pin that image"); it shows under the board too.</summary>
     public event Action<string>? Said;
 
-    /// <summary>Words for screen readers, said politely: the seam the board's screen-reader provider will speak from.</summary>
+    /// <summary>Words for screen readers, said politely (the board's tree raises them as notifications too), for development tools.</summary>
     public event Action<string>? Announced
     {
         add => _parts.Announcer.Spoken += value;
@@ -79,6 +79,9 @@ public sealed class CompositionBoard : IDisposable
 
     /// <summary>The board's window while it is made, else 0.</summary>
     public nint Window => _board.Frame?.Window.Handle ?? 0;
+
+    /// <summary>The window that takes the pointer, the keyboard and screen readers while the board is made, else 0: what the app brings to the front to give the board the keyboard.</summary>
+    public nint KeyboardWindow => _board.Frame?.Input.Handle ?? 0;
 
     /// <summary>The board on screen while its window shows, physical px.</summary>
     public Rect? BoardOnScreen => _life.OnScreen ? _board.Frame?.BoardOnScreen : null;
@@ -134,6 +137,7 @@ public sealed class CompositionBoard : IDisposable
         _parts.Arrivals.Revealed(was);
         _parts.Notice.Revealed(was);
         _parts.Announcer.Revealed();
+        _parts.Keyboard.Revealed(reason, was);
         // The breeze is planned once the board is at rest: never on the reveal's own frames.
         _board.Timers.Later(was ? 0 : _board.Clock.RestMs(_board.Reduced), _parts.Gusts.Start);
     }
@@ -151,6 +155,7 @@ public sealed class CompositionBoard : IDisposable
         _changes.Tucking();
         _parts.Arrivals.Tucking();
         _parts.Flights.AbortAll();
+        _parts.Keyboard.Tucking();
         _parts.Tip.Drop();
         _parts.Notice.Tucking();
         _parts.Announcer.Tucking();
@@ -247,7 +252,15 @@ public sealed class CompositionBoard : IDisposable
             Said?.Invoke(text);
             _parts.Notice.Notice(text);
         };
-        input.Covered += Covered;
+        input.Covered += _layout.Cover;
+        _life.Made += frame => frame.Views.Changed += (item, made) =>
+        {
+            if (made)
+            {
+                _parts.Keyboard.Focus.Woke(item);
+            }
+            _parts.Access.RowChanged();
+        };
         _life.Measured += line => Measured?.Invoke(line);
         _life.Shown += () => _board.Frame?.Hint.Paint(_paint.Painting());
         _life.Drawn += Drawn;
@@ -281,16 +294,5 @@ public sealed class CompositionBoard : IDisposable
         _parts.Lift.Settle();
         _parts.Motions.Rest();
         _parts.Sounds.Stop();
-    }
-
-    void Covered(bool on, bool dropped)
-    {
-        if (on || !dropped)
-        {
-            _layout.Covered = on;
-            return;
-        }
-        // The empty board's card comes back if nothing arrived after all.
-        _board.Timers.Later(MotionClock.Fixed(1000, "after a drop that pinned nothing"), () => _layout.Covered = false);
     }
 }
