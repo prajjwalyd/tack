@@ -22,13 +22,17 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <!-- One dot per tone, so each takes its colour from the theme the window is drawn in. -->
-                        <Ellipse x:Name="OkDot" Width="6" Height="6" Margin="0,6,6,0" VerticalAlignment="Top" Visibility="Collapsed"
-                                 Fill="{ThemeResource SystemFillColorSuccessBrush}" AutomationProperties.AccessibilityView="Raw" />
-                        <Ellipse x:Name="AttentionDot" Width="6" Height="6" Margin="0,6,6,0" VerticalAlignment="Top" Visibility="Collapsed"
-                                 Fill="{ThemeResource AccentFillColorDefaultBrush}" AutomationProperties.AccessibilityView="Raw" />
-                        <Ellipse x:Name="WarnDot" Width="6" Height="6" Margin="0,6,6,0" VerticalAlignment="Top" Visibility="Collapsed"
-                                 Fill="{ThemeResource SystemFillColorCautionBrush}" AutomationProperties.AccessibilityView="Raw" />
+                        <!-- One dot per tone, so each takes its colour from the theme the window is drawn in. The dots sit in the
+                             middle of the status's first line, the caption's 16 px, where its capitals are centred, so a line that
+                             wraps leaves them by the first. -->
+                        <Grid Height="16" VerticalAlignment="Top">
+                            <Ellipse x:Name="OkDot" Width="6" Height="6" Margin="0,0,6,0" Visibility="Collapsed"
+                                     Fill="{ThemeResource SystemFillColorSuccessBrush}" AutomationProperties.AccessibilityView="Raw" />
+                            <Ellipse x:Name="AttentionDot" Width="6" Height="6" Margin="0,0,6,0" Visibility="Collapsed"
+                                     Fill="{ThemeResource AccentFillColorDefaultBrush}" AutomationProperties.AccessibilityView="Raw" />
+                            <Ellipse x:Name="WarnDot" Width="6" Height="6" Margin="0,0,6,0" Visibility="Collapsed"
+                                     Fill="{ThemeResource SystemFillColorCautionBrush}" AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
                         <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource SettingsRowDescription}" />
                     </Grid>
                 </StackPanel>
