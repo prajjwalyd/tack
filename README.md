@@ -7,7 +7,7 @@
 <p align="center"><b>The top of your screen, finally useful.</b><br>
 Tack is a small, native pinboard for Windows that hangs just above the top edge of your screen.</p>
 
-https://github.com/user-attachments/assets/15642841-2e5f-42ef-af62-7ab59b90bbc2
+https://github.com/user-attachments/assets/79ab7e55-899b-4da7-8e59-b1ba82084323
 
 - **Snip the way you already do.** Win + Shift + S, Print Screen, or any tool
   that saves to your Screenshots folder. The board drops down, pins it, and
@@ -20,9 +20,12 @@ https://github.com/user-attachments/assets/15642841-2e5f-42ef-af62-7ab59b90bbc2
 - **Pin text on purpose.** Select something and press **Win + Alt + C**.
 - **Pin any file.** Drop files or folders on the board to keep them at hand.
   They stay where they are; drag one out or copy it to hand over the file.
-- **No clutter.** Old snips fade out after a week. **Keep** the ones you need.
+- **No clutter.** Old snips fade out after a week. **Keep** the ones you need,
+  or sweep the rest off at once with the broom (and Undo, if you change your mind).
 - **Native and quiet.** The board is drawn by Windows' own compositor, with no
-  browser inside. While tucked away it uses very little memory and no CPU.
+  browser inside, and Settings runs only while it's open. A few minutes after
+  the board tucks away, Tack gives its memory back and sits idle in the tray,
+  under 10 MB.
 
 <p align="center">
   <img src="docs/assets/hero.png" width="880" alt="The Tack board at the top of a Windows desktop with code, a chart, a chat, a terminal and a film poster pinned on it">
@@ -54,8 +57,9 @@ lets only your phone reach your PC, on TCP port 7717.
 ## Make it yours
 
 Open **Settings** from the tray icon, or start Tack again from Start. Make the
-board smaller or larger, choose how fast it moves, the felt colour (or match
-your Windows accent), the frame finish and the paper your notes are written on.
+board smaller or larger, choose how fast it moves and whether snips fly onto
+it, the felt colour (or match your Windows accent), the frame finish and the
+paper your notes are written on.
 Shortcuts, the phone link, startup and updates live there too.
 
 ## Shortcuts
