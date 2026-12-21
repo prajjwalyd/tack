@@ -2,8 +2,9 @@ namespace Tack.Core.Shortcuts;
 
 /// <summary>
 /// A new pair of shortcuts, checked before anything is registered: both must
-/// parse and not be reserved. Two that are on cannot share a chord
-/// (the second counts as taken, by Tack itself). <see cref="Answer"/> holds the tidied texts with
+/// parse and neither may be reserved (<see cref="Chord.IsReserved"/>), and two
+/// that are on cannot share a chord (the second counts as taken, by Tack
+/// itself). <see cref="Answer"/> holds the tidied texts with
 /// <see cref="ShortcutStatus.Ok"/> or <see cref="ShortcutStatus.Off"/> until
 /// registering says otherwise, or the reason the pair is refused.
 /// </summary>

@@ -27,14 +27,14 @@ public class ShortcutPlanTests
         Assert.False(pin.CanTry);
         Assert.Equal(new ShortcutState(expected, ShortcutStatus.Reserved), pin.Answer.Pin);
         Assert.Equal(ShortcutStatus.Ok, pin.Answer.Toggle.Status);
-        Assert.Equal("Add another modifier such as Shift or Alt to use Ctrl",
+        Assert.Equal($"{expected} would stop working in other apps: add Alt or Shift",
             ShortcutState.Describe(pin.Answer.Pin));
 
         var toggle = ShortcutPlan.For(chord, Chord.DefaultPin);
         Assert.False(toggle.CanTry);
         Assert.Equal(new ShortcutState(expected, ShortcutStatus.Reserved), toggle.Answer.Toggle);
         Assert.Equal(ShortcutStatus.Ok, toggle.Answer.Pin.Status);
-        Assert.Equal("Add another modifier such as Shift or Alt to use Ctrl",
+        Assert.Equal($"{expected} would stop working in other apps: add Alt or Shift",
             ShortcutState.Describe(toggle.Answer.Toggle));
     }
 
