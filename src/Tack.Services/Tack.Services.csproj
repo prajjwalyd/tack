@@ -2,8 +2,8 @@
 
   <!-- What Tack does, without a UI framework: the board's model and saving, captures,
        screenshot files, reveal and tuck, the tray, shortcuts, the phone board and updates.
-       It reaches the UI thread and the board's window only through interfaces, so it can
-       run in a process WinUI is not in. -->
+       It reaches the UI thread and the board only through interfaces, so it knows nothing of
+       the message loop or of how the board is drawn: Tack.Board refers to it, not the reverse. -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
