@@ -92,22 +92,17 @@ public class GestureMachineTests
     }
 
     [Fact]
-    public void Windows_mouse_settings_set_the_double_click_time_and_drag_distance()
+    public void Windows_drag_distance_sets_where_a_drag_starts()
     {
-        var m = new GestureMachine(doubleClickMs: 500, dragPx: 10);
-        Click(m, "a", 0);
-        Assert.Equal(80 + 500, m.NextDue);
+        var m = new GestureMachine(dragPx: 10);
         m.Press("b", Left, 100, 100, 1000);
         Assert.Empty(m.Move(108, 100, 1010));
         Assert.Equal([Drag("b")], m.Move(111, 100, 1020));
     }
 
     [Fact]
-    public void Settings_not_above_zero_keep_the_defaults()
-    {
-        var m = new GestureMachine(doubleClickMs: 0, dragPx: -1);
-        Assert.Equal((260, 4.0), (m.DoubleClickMs, m.DragPx));
-    }
+    public void A_drag_distance_not_above_zero_keeps_the_default() =>
+        Assert.Equal(GestureMachine.DefaultDragPx, new GestureMachine(dragPx: -1).DragPx);
 
     [Fact]
     public void A_release_heard_after_the_hold_was_due_still_edits()

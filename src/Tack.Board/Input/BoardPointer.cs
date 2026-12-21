@@ -18,7 +18,7 @@ namespace Tack.Board.Input;
 /// </summary>
 sealed class BoardPointer : IBoardPointer
 {
-    readonly GestureMachine _machine = new(MouseSettings.DoubleClickMs(), MouseSettings.DragPx());
+    readonly GestureMachine _machine = new(MouseSettings.DragPx());
     readonly BoardSight _sight;
     readonly IUiQueue _ui;
     readonly GestureOutcomes _outcomes;
