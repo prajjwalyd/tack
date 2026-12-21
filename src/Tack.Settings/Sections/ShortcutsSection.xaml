@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shortcuts: the two global shortcuts, each shown as keycaps in a field that listens for a new chord when chosen. -->
+<!-- Shortcuts: the two global shortcuts, each shown as keycaps in a field that listens for a new chord when chosen.
+     The field fits its keys: 4 px from its edge to a keycap on every side, as between two keycaps. The first line of
+     a row takes the card's height, so it sits in the middle while the line under it is hidden. -->
 <UserControl
     x:Class="Tack.Settings.Sections.ShortcutsSection"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -9,20 +11,20 @@
         <TextBlock x:Name="Intro" Text="Select a shortcut, then press the keys you want." Style="{StaticResource SettingsGroupDescription}" />
         <StackPanel Spacing="4">
             <Border Style="{StaticResource SettingsCard}">
-                <Grid Style="{StaticResource SettingsRow}" Padding="16,8,12,8" RowSpacing="2">
+                <Grid Style="{StaticResource SettingsRow}" Padding="16,8,14,8" RowSpacing="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <FontIcon Glyph="&#xE765;" Style="{StaticResource SettingsRowIcon}" />
                     <TextBlock x:Name="ToggleLabel" Grid.Column="1" Text="Show or hide the board" Style="{StaticResource SettingsRowTitle}" VerticalAlignment="Center" />
                     <Border x:Name="ToggleRing" Grid.Column="2" Style="{StaticResource SettingsFieldRing}">
-                        <Button x:Name="ToggleField" Width="184" Height="36" Padding="3,0" HorizontalContentAlignment="Center" />
+                        <Button x:Name="ToggleField" MinWidth="72" Height="36" Padding="3" HorizontalContentAlignment="Center" />
                     </Border>
                     <StackPanel x:Name="ToggleStatusLine" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
                         <FontIcon Glyph="&#xE7BA;" FontSize="14" Foreground="{ThemeResource SystemFillColorCautionBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
@@ -31,20 +33,20 @@
                 </Grid>
             </Border>
             <Border Style="{StaticResource SettingsCard}">
-                <Grid Style="{StaticResource SettingsRow}" Padding="16,8,12,8" RowSpacing="2">
+                <Grid Style="{StaticResource SettingsRow}" Padding="16,8,14,8" RowSpacing="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <FontIcon Glyph="&#xE718;" Style="{StaticResource SettingsRowIcon}" />
                     <TextBlock x:Name="PinLabel" Grid.Column="1" Text="Pin the selection" Style="{StaticResource SettingsRowTitle}" VerticalAlignment="Center" />
                     <Border x:Name="PinRing" Grid.Column="2" Style="{StaticResource SettingsFieldRing}">
-                        <Button x:Name="PinField" Width="184" Height="36" Padding="3,0" HorizontalContentAlignment="Center" />
+                        <Button x:Name="PinField" MinWidth="72" Height="36" Padding="3" HorizontalContentAlignment="Center" />
                     </Border>
                     <StackPanel x:Name="PinStatusLine" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
                         <FontIcon Glyph="&#xE7BA;" FontSize="14" Foreground="{ThemeResource SystemFillColorCautionBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
