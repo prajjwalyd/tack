@@ -70,6 +70,10 @@ public static unsafe class Focus
     /// <summary>The process whose window is in front.</summary>
     public static uint? ForegroundProcess() => WindowFacts.ProcessId(PInvoke.GetForegroundWindow());
 
+    /// <summary>The window in front if it is process <paramref name="pid"/>'s, else 0.</summary>
+    public static nint FrontWindowOf(uint pid) =>
+        PInvoke.GetForegroundWindow() is var front && WindowFacts.ProcessId(front) == pid ? (nint)front.Value : 0;
+
     /// <summary>
     /// For tests and the debug harness: brings the main window of process
     /// <paramref name="pid"/> to the front. Returns the window that was in front

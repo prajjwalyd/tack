@@ -38,10 +38,11 @@ public sealed class SettingsHost : IDisposable
     (string? Page, bool Quietly)? _waiting;
 
     public SettingsHost(
-        AppIdentity identity, AppState state, SettingsChanges settings, Reveal reveal, IPhoneLink phone, IUpdater updater, IUiQueue ui)
+        AppIdentity identity, AppState state, SettingsChanges settings, Reveal reveal, Previews previews, IPhoneLink phone, IUpdater updater, IUiQueue ui)
     {
         (_identity, _state, _settings, _reveal, _phone, _updater) = (identity, state, settings, reveal, phone, updater);
-        _commands = new SettingsCommands(settings, reveal, phone, updater);
+        // Settings' window is the one in front as a switch in it is flipped.
+        _commands = new SettingsCommands(settings, reveal, previews, phone, updater, () => Focus.FrontWindowOf(_pid));
         _server = new SettingsServer(ui);
         _server.Connected += OnConnected;
         _server.Received += OnReceived;

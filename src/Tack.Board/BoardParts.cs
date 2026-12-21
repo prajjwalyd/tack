@@ -3,6 +3,7 @@ using Tack.Board.Feedback;
 using Tack.Board.Keys;
 using Tack.Board.Motion;
 using Tack.Board.Row;
+using Tack.Core.Reveal;
 
 namespace Tack.Board;
 
@@ -18,7 +19,8 @@ sealed class BoardParts
 {
     readonly BoardContext _board;
 
-    public BoardParts(BoardContext board, Action<IReadOnlyList<string>> applyOrder)
+    /// <param name="hint">Shows the empty board's card again if the board is empty, as its layout does.</param>
+    public BoardParts(BoardContext board, Action<IReadOnlyList<string>> applyOrder, Action hint)
     {
         _board = board;
         Sounds = new Sounds(board);
@@ -32,6 +34,9 @@ sealed class BoardParts
         Arrivals = new Arrivals(board, Motions, Tip.Show);
         Flights = new Flights(board, Motions, Arrivals.PinOn, Tip.Show);
         Arrivals.Flights = Flights;
+        Replay = new RevealReplay(board, Motions, Gusts);
+        Blank = new BlankCard(board, Flights, Leaving, Motions, Swings, hint);
+        FlightPreview = new FlightPreview(board, Flights, Arrivals, Blank);
         Order = new OrderHold(board, applyOrder);
         Lift = new ReorderLift(board);
         Clearing = new Clearing(board, Notice, Announcer, Order);
@@ -71,6 +76,15 @@ sealed class BoardParts
 
     public Flights Flights { get; }
 
+    /// <summary>The Slide setting's preview on a board that was down: up and down again, the way it now goes.</summary>
+    public RevealReplay Replay { get; }
+
+    /// <summary>The flight preview's card on an empty board.</summary>
+    public BlankCard Blank { get; }
+
+    /// <summary>The flight's preview: a card flies in from the middle of the screen.</summary>
+    public FlightPreview FlightPreview { get; }
+
     /// <summary>The app's new orders, held back while a keep press is seen.</summary>
     public OrderHold Order { get; }
 
@@ -85,11 +99,35 @@ sealed class BoardParts
     /// <summary>The board has folded up and hidden: every motion stops and every layer is put back at rest.</summary>
     public void Hidden()
     {
+        Blank.Go();
         Swings.Clear();
         Leaving.ForgetAll();
         Lift.Settle();
         Motions.Rest();
         Sounds.Stop();
+    }
+
+    /// <summary>
+    /// The app's preview of a motion setting just changed in Settings, the
+    /// board down: the flight's flies a card onto it; the Slide setting's, on a
+    /// board that was down already, folds it up and brings it down again the
+    /// way it now goes (one just brought down shows that way as it comes).
+    /// Nothing plays under reduced motion.
+    /// </summary>
+    public void Preview(MotionPreview preview, bool wasDown)
+    {
+        if (!_board.Revealed || _board.Reduced)
+        {
+            return;
+        }
+        if (preview == MotionPreview.Flight)
+        {
+            FlightPreview.Fly();
+        }
+        else if (preview == MotionPreview.Reveal && wasDown)
+        {
+            Replay.Play();
+        }
     }
 
     /// <summary>

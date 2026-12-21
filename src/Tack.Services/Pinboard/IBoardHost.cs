@@ -16,6 +16,9 @@ public interface IBoardHost
     /// </summary>
     nint KeyboardWindow { get; }
 
+    /// <summary>Whether the board moves with less motion now (Windows' animation effects are off), whatever the settings.</summary>
+    bool Reduced { get; }
+
     /// <summary>Shows the board at <paramref name="place"/>, not activated; a board not down is folded first.</summary>
     void ShowAt(Placement place);
 

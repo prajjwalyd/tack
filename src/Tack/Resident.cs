@@ -99,7 +99,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         // Quit is how a started installer ends Tack: the tray icon goes and board.json is written.
         // A build run against other folders never updates either: it would install over the real Tack.
         _updater = new Updater(changes, _storage, ui, Quit, BuildInfo.IsDevelopment || paths.FromHome);
-        _settings = new SettingsHost(identity, state, changes, reveal, _phone, _updater, ui);
+        _settings = new SettingsHost(identity, state, changes, reveal, new Previews(state, reveal, board, feed, ui), _phone, _updater, ui);
         _settings.Start();
         // A device asking shows Settings at its question, without taking the keyboard.
         _phone.DeviceAsks += () => _settings?.ShowQuietly(SettingsRoute.PhoneId);
