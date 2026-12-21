@@ -16,9 +16,14 @@ namespace Tack.Windows.Display;
 public static unsafe class Monitors
 {
     /// <summary>The monitor holding the point, or the nearest one.</summary>
-    public static Monitor At(int x, int y)
+    public static Monitor At(int x, int y) =>
+        Of(PInvoke.MonitorFromPoint(new System.Drawing.Point(x, y), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST));
+
+    /// <summary>The monitor holding most of <paramref name="window"/>, or the nearest one.</summary>
+    public static Monitor Of(nint window) => Of(PInvoke.MonitorFromWindow((HWND)window, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST));
+
+    static Monitor Of(HMONITOR monitor)
     {
-        var monitor = PInvoke.MonitorFromPoint(new System.Drawing.Point(x, y), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
         var info = Info(monitor);
         double scale = PInvoke.GetDpiForMonitor(monitor, MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, out var dpi, out _).Succeeded && dpi > 0
             ? dpi / 96.0

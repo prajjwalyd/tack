@@ -139,9 +139,9 @@ public sealed class Reveal
     /// <summary>
     /// Brings the board down at <paramref name="place"/>, with no full-screen check.
     /// For a new print, <paramref name="peek"/> is how long it stays down on its own.
-    /// A board already down on another monitor moves to <paramref name="place"/>.
+    /// A board already down on another monitor moves to <paramref name="place"/>. True if this brought it down.
     /// </summary>
-    public void Show(RevealReason reason, Placement place, TimeSpan peek)
+    public bool Show(RevealReason reason, Placement place, TimeSpan peek)
     {
         ulong generation;
         double motion;
@@ -152,7 +152,7 @@ public sealed class Reveal
             // Explicit requests always win; the edge does not interrupt a full-screen app.
             if (reason == RevealReason.Edge && view.Fullscreen)
             {
-                return;
+                return false;
             }
             if (reason is RevealReason.Hotkey or RevealReason.Tray)
             {
@@ -171,7 +171,7 @@ public sealed class Reveal
                     // Moved from under the pointer, perhaps.
                     _poller?.Wake();
                 }
-                return;
+                return false;
             }
             view.Shown = true;
             view.Generation++;
@@ -191,7 +191,7 @@ public sealed class Reveal
             _feed.RaiseRevealed(reason, motion);
             // After the reveal is told, so prints that aged out meanwhile fall from a board that is down.
             Background.Run("catching up", _catchUp);
-        });
+        });        return true;
     }
 
     /// <summary>

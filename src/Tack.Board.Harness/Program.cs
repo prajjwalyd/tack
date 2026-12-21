@@ -75,7 +75,8 @@ static class Program
             });
         }
         var drags = new DragScenes(board, actions, scenes, curtain, ui);
-        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, drags, command), Picture));
+        var previews = new PreviewScenes(board, actions, scenes, curtain, ui, look);
+        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, drags, previews, command), Picture));
         return 0;
     }
 
@@ -164,11 +165,14 @@ static class Program
         }
     }
 
-    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal, a print dragged along the row (<see cref="DragScenes"/>); quick reveals and tucks with the board's reach probed; films of a snip flying in (onto the board down, two at once, or with the board coming down for it); or the board as it is.</summary>
-    static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, DragScenes drags, HarnessWindow.Command command)
+    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal, a print dragged along the row (<see cref="DragScenes"/>); quick reveals and tucks with the board's reach probed; films of a snip flying in (onto the board down, two at once, or with the board coming down for it) and of the previews a change in Settings plays (<see cref="PreviewScenes"/>); or the board as it is.</summary>
+    static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, DragScenes drags, PreviewScenes previews, HarnessWindow.Command command)
     {
         switch (command)
         {
+            case >= HarnessWindow.Command.FilmPreviewSlide:
+                previews.Film(command);
+                break;
             case HarnessWindow.Command.StillDrag:
                 drags.Along();
                 break;
