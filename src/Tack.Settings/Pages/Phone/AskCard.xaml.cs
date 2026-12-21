@@ -20,6 +20,7 @@ public sealed partial class AskCard : UserControl
     {
         InitializeComponent();
         (Asking, _answer) = (asking, answer);
+        Icon.Glyph = PhoneGlyph.Value;
         Title.Text = PhoneWords.AskTitle(asking);
         Who.Text = PhoneWords.AskWho(asking);
         CodeLead.Text = PhoneWords.AskCodeLead;

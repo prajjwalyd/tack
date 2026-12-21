@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 using Tack.Core.Phone;
 using Tack.Core.Settings;
 using Tack.Settings.Connection;
-using Tack.Windows.Display;
 
 namespace Tack.Settings.Sections;
 
@@ -24,8 +23,7 @@ public sealed partial class PhoneCard : UserControl, ISettingsSection
     public PhoneCard()
     {
         InitializeComponent();
-        // A phone beside a PC, or on a PC whose icon font predates it, a phone beside a screen.
-        Icon.Glyph = IconFont.Has('\uF6C6') ? "\uF6C6" : "\uE8CC";
+        Icon.Glyph = PhoneGlyph.Value;
         Show(PhoneWords.Card(null));
     }
 

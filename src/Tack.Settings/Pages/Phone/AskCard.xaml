@@ -14,14 +14,10 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <!-- A shield with a tick, in a round tile washed with the accent colour. -->
+                <!-- The phone's icon, as on the phone card, in a round tile washed with the accent colour. -->
                 <Grid Width="36" Height="36" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw">
                     <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.15" />
-                    <Viewbox Width="20" Height="20">
-                        <Path Width="24" Height="24" Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="1.6"
-                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                              Data="M12 2.8 L19 5.4 V11 C19 15.4 16.2 19 12 21 C7.8 19 5 15.4 5 11 V5.4 Z M9 11.8 L11.2 14 L15.2 10" />
-                    </Viewbox>
+                    <FontIcon x:Name="Icon" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 </Grid>
                 <StackPanel Grid.Column="1">
                     <TextBlock x:Name="Title" Style="{StaticResource SubtitleTextBlockStyle}" FontSize="16" LineHeight="22"
