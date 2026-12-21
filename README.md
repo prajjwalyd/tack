@@ -7,7 +7,7 @@
 <p align="center"><b>The top of your screen, finally useful.</b><br>
 Tack is a small, native pinboard for Windows that hangs just above the top edge of your screen.</p>
 
-https://github.com/user-attachments/assets/15642841-2e5f-42ef-af62-7ab59b90bbc2
+https://github.com/user-attachments/assets/79ab7e55-899b-4da7-8e59-b1ba82084323
 
 - **Snip the way you already do.** Win + Shift + S, Print Screen, or any tool
   that saves to your Screenshots folder. The board drops down, pins it, and
