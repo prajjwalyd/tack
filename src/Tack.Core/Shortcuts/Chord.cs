@@ -15,7 +15,11 @@ public readonly record struct Chord(bool Win, bool Ctrl, bool Alt, bool Shift, u
     /// <summary>Pins the current selection.</summary>
     public const string DefaultPin = "Win+Alt+C";
 
-    /// <summary>Leave Ctrl with a single key to the active app.</summary>
+    /// <summary>
+    /// Ctrl is its only modifier. Apps use those for copy, paste, save and undo,
+    /// and Tack's shortcuts work everywhere, so one would take its key away from
+    /// every app: Tack leaves them to the app in front.
+    /// </summary>
     internal bool IsReserved => Ctrl && !Win && !Alt && !Shift;
 
     /// <summary>
