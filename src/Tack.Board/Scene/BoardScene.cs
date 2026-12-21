@@ -1,0 +1,100 @@
+using System.Numerics;
+using Tack.Board.Chrome;
+using Tack.Board.Motion;
+using Tack.Board.Theme;
+using Tack.Core.Pinboard;
+using Windows.UI.Composition;
+
+namespace Tack.Board.Scene;
+
+/// <summary>
+/// The board's visual tree, the XAML board's layers without XAML, in
+/// logical px under a root scaled to the monitor's DPI; y 0 is the screen edge.
+/// <list type="bullet">
+/// <item>Stage: centred at the top, as wide as the board; carries the hinge's perspective.</item>
+/// <item>Board: the hinged board, 174 tall at y -24, turning about (50%, 24) to fold up under the edge.</item>
+/// <item>Cork: the chrome, the board's whole size.</item>
+/// <item>Rail: the row's viewport, from the screen edge 360 down into the overhang; clipped at the board's sides when the row overflows.</item>
+/// <item>Track: the row itself, at the board's centre less the scroll: prints sit at x relative to it.</item>
+/// <item>Strips: the edge fades, just above the rail.</item>
+/// <item>Veil: the unlit veil over everything on the board, shown while folded.</item>
+/// </list>
+/// </summary>
+sealed class BoardScene
+{
+    readonly RoundedClip _veilClip;
+    readonly CompositionColorBrush _veilBrush;
+
+    public BoardScene(Compositor compositor)
+    {
+        Root = compositor.CreateContainerVisual();
+        Stage = compositor.CreateContainerVisual();
+        Board = compositor.CreateContainerVisual();
+        Board.Offset = new Vector3(0, (float)-BoardMetrics.TopHidden, 0);
+        Keyframer.EnableTranslation(Board);
+        Chrome = new BoardChrome(compositor);
+        Rail = compositor.CreateContainerVisual();
+        Rail.Offset = new Vector3(0, (float)BoardMetrics.TopHidden, 0);
+        Track = compositor.CreateContainerVisual();
+        Strips = compositor.CreateContainerVisual();
+        Strips.Offset = Rail.Offset;
+        _veilBrush = compositor.CreateColorBrush();
+        Veil = compositor.CreateSpriteVisual();
+        Veil.Brush = _veilBrush;
+        _veilClip = new RoundedClip(compositor, BoardMetrics.BoardRadius);
+        Veil.Clip = _veilClip.Clip;
+        Root.Children.InsertAtTop(Stage);
+        Stage.Children.InsertAtTop(Board);
+        Board.Children.InsertAtTop(Chrome.Visual);
+        Board.Children.InsertAtTop(Rail);
+        Rail.Children.InsertAtTop(Track);
+        Board.Children.InsertAtTop(Strips);
+        Board.Children.InsertAtTop(Veil);
+    }
+
+    public ContainerVisual Root { get; }
+
+    public ContainerVisual Stage { get; }
+
+    public ContainerVisual Board { get; }
+
+    public BoardChrome Chrome { get; }
+
+    public ContainerVisual Rail { get; }
+
+    public ContainerVisual Track { get; }
+
+    public ContainerVisual Strips { get; }
+
+    public SpriteVisual Veil { get; }
+
+    /// <summary>The cork's visual, which the edge fades show a picture of.</summary>
+    public Visual Cork => Chrome.Visual;
+
+    /// <summary>
+    /// Lays the tree out for a board <paramref name="width"/> wide in a window
+    /// <paramref name="window"/> wide (logical px) on a monitor at <paramref name="scale"/>,
+    /// with the row scrolled to <paramref name="scroll"/>.
+    /// </summary>
+    public void Layout(double window, double width, double scale, double scroll)
+    {
+        var w = (float)width;
+        Root.Scale = new Vector3((float)scale, (float)scale, 1);
+        // Centred on whole pixels, as XAML's layout rounding places it.
+        Stage.Offset = new Vector3((float)(Math.Round((window - width) / 2 * scale) / scale), 0, 0);
+        Stage.Size = new Vector2(w, (float)(BoardMetrics.TopHidden + BoardMetrics.RailHeight));
+        Board.Size = new Vector2(w, (float)BoardMetrics.ElementHeight);
+        Chrome.Resize(width);
+        Rail.Size = new Vector2(w, (float)BoardMetrics.RailHeight);
+        Track.Offset = new Vector3((float)(width / 2 - scroll), 0, 0);
+        Veil.Size = Board.Size;
+        _veilClip.Resize(width, BoardMetrics.ElementHeight);
+    }
+
+    /// <summary>The veil's colour, and whether it shows at all (never in high contrast).</summary>
+    public void PaintVeil(BoardTheme theme)
+    {
+        _veilBrush.Color = theme.Unlit.ToColor();
+        Veil.IsVisible = !theme.IsHighContrast;
+    }
+}

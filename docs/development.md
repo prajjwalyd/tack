@@ -70,6 +70,13 @@ rest of the screen:
   and the CPU for 20 reveals. It shows and hides the board by posting the
   toggle shortcut's message to Tack's own window, so the board comes down
   on screen while it runs.
+- `compare-board.ps1 [-Felt navy] [-Theme dark]`: pictures today's board and
+  the composition board in `src/Tack.Board` (through its development
+  harness, `src/Tack.Board.Harness`) with the same synthetic prints, one
+  above the other. `board-shot.ps1 -Data <folder>` runs on that home.
+- `measure-board.ps1 -Exe <published Tack.Board.Harness.exe>`: the
+  composition board's memory idle, shown and after it lets go, and its
+  reveals to their first commit, read from outside without waking it.
 
 A debug Tack also opens Settings, as its tray does, when its own window is
 posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script

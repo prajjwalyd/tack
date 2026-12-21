@@ -1,0 +1,12 @@
+CreateWindowEx
+DefWindowProc
+DispatchMessage
+GetMessage
+GetModuleHandle
+PostQuitMessage
+RegisterClassEx
+RegisterHotKey
+TranslateMessage
+WM_APP
+WM_HOTKEY
+VIRTUAL_KEY
