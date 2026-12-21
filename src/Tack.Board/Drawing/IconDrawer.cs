@@ -6,8 +6,8 @@ using Windows.Win32.Graphics.Direct2D.Common;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// Draws an <see cref="Icon"/> as the XAML board's paths are drawn: stroked
-/// with round ends and joins, and its closed figures filled when asked.
+/// Draws an <see cref="Icon"/>: stroked with round ends and joins, and its
+/// closed figures filled when asked.
 /// </summary>
 static unsafe class IconDrawer
 {

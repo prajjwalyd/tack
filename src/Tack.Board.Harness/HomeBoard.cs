@@ -10,8 +10,8 @@ namespace Tack.Board.Harness;
 /// <summary>
 /// The prints and settings of a Tack home (TACK_HOME's shape), read as Tack
 /// restores them at startup: in their saved order, each pinned again with
-/// its thumbnail made from its file, so the board shows them as the XAML
-/// board does. Only reads: it never writes or moves anything in the home.
+/// its thumbnail made from its file, so the board shows them as Tack does. Only
+/// reads: it never writes or moves anything in the home.
 /// </summary>
 static class HomeBoard
 {

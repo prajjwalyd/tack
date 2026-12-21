@@ -8,8 +8,8 @@ namespace Tack.Board.Harness;
 /// A synthetic board of N prints: mostly photos of every shape, a note now
 /// and then (plain text or a link), now and then a linked file, the second
 /// print kept; pinned a minute apart, the oldest first. Made in memory, or
-/// written as a Tack home (see <see cref="SyntheticHome"/>) so the XAML board
-/// can show the very same prints.
+/// written as a Tack home (see <see cref="SyntheticHome"/>) so a Tack build can
+/// show the very same prints.
 /// </summary>
 static class SyntheticBoard
 {

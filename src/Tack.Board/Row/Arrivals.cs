@@ -6,13 +6,12 @@ using Tack.Core.Pinboard.Motion;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// When new prints pin on, as the XAML board's arrivals. One that arrives
-/// while the board is down pins on at once, or flies in if it was just
-/// taken and the flight is on; if the board had to grow or the row to scroll
-/// for it, it waits hidden until there is cork under it. One that arrives
-/// while tucked waits hidden; at the next reveal only the newest of those
-/// pins on, once the board is at rest (or flies in alongside the swing), and
-/// the others simply appear. UI thread only.
+/// When new prints pin on. One that arrives while the board is down pins on at
+/// once, or flies in if it was just taken and the flight is on; if the board
+/// had to grow or the row to scroll for it, it waits hidden until there is cork
+/// under it. One that arrives while tucked waits hidden; at the next reveal
+/// only the newest of those pins on, once the board is at rest (or flies in
+/// alongside the swing), and the others simply appear. UI thread only.
 /// </summary>
 sealed class Arrivals(BoardContext board, PrintMotions motions, Action showTip)
 {

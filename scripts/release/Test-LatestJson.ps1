@@ -17,7 +17,7 @@ It reads the signatures but cannot verify them (no Ed25519 here); the
 updaters do.
 
 .EXAMPLE
-./scripts/release/Test-LatestJson.ps1 -Path latest.json -Version 0.3.0 -Tag v0.3.0 -Repository prajjwalyd/tack
+./scripts/release/Test-LatestJson.ps1 -Path latest.json -Version X.Y.Z -Tag vX.Y.Z -Repository prajjwalyd/tack
 #>
 param(
     [Parameter(Mandatory)] [string] $Path,

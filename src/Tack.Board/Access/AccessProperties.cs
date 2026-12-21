@@ -5,12 +5,11 @@ using Windows.Win32.UI.Accessibility;
 namespace Tack.Board.Access;
 
 /// <summary>
-/// An element's UI Automation properties, as the XAML board's peers gave
-/// them: its control type, name, class and automation id, the list's
-/// description and orientation, a print's place in the set, which elements
-/// take the keyboard and which has it, and which are scrolled out of sight.
-/// Anything else is left empty, for UI Automation's defaults. Names are
-/// worked out when asked, so a print's age is never stale.
+/// An element's UI Automation properties: its control type, name, class and
+/// automation id, the list's description and orientation, a print's place in
+/// the set, which elements take the keyboard and which has it, and which are
+/// scrolled out of sight. Anything else is left empty, for UI Automation's
+/// defaults. Names are worked out when asked, so a print's age is never stale.
 /// </summary>
 static class AccessProperties
 {

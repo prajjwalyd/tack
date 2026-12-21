@@ -6,10 +6,10 @@ using Tack.Core.Thumbnails;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// Where a print's picture goes on its paper, as the XAML board fits it: a
-/// photo fills its box inside the even paper border (cropped to it); a linked
-/// file's thumbnail is shown whole above its name. A picture is decoded at
-/// the pixels it covers, so it is never scaled on screen.
+/// Where a print's picture goes on its paper: a photo fills its box inside the
+/// even paper border (cropped to it); a linked file's thumbnail is shown whole
+/// above its name. A picture is decoded at the pixels it covers, so it is never
+/// scaled on screen.
 /// </summary>
 static class PhotoFit
 {

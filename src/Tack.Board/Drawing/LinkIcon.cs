@@ -6,8 +6,8 @@ using Windows.Win32.Graphics.Direct2D.Common;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// A link note's chain link, the XAML board's line icon on a 10 px grid: two
-/// rounded links and the bar between them, stroked 1.1 px with round ends.
+/// A link note's chain link, a line icon on a 10 px grid: two rounded links and
+/// the bar between them, stroked 1.1 px with round ends.
 /// </summary>
 static unsafe class LinkIcon
 {

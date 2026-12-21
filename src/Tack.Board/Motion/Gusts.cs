@@ -6,18 +6,17 @@ using Tack.Core.Threading;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// The breeze, as the XAML board's: every 12 to 25 seconds while the board
-/// is down and the pointer is on it, a faint push ripples along the prints in
-/// view (<see cref="Breeze"/>). The XAML board's blew whether or not the
-/// pointer was there; a breeze on the compositor still wakes Tack a few dozen
-/// times, so a board left down untouched (the shortcut, a peek) stays still.
-/// Not under reduced motion, nor while a print is pressed or dragged out; the
-/// hovered print and prints waiting to pin on are left alone. Unlike the
-/// XAML board's, the breezes are planned ahead, <see cref="HangLayers.GustLayers"/>
-/// at a time, and fired on the compositor with their delays, each on a gust
-/// layer of its own: the board is never woken for a breeze, only once after
-/// the last planned one to plan the next. A print hovered or pressed has its
-/// pushes not yet started taken back. UI thread only.
+/// The breeze: every 12 to 25 seconds while the board is down and the pointer
+/// is on it, a faint push ripples along the prints in view
+/// (<see cref="Breeze"/>). Only then: a breeze on the compositor still wakes
+/// Tack a few dozen times, so a board left down untouched (the shortcut, a
+/// peek) stays still. Not under reduced motion, nor while a print is pressed or
+/// dragged out; the hovered print and prints waiting to pin on are left alone.
+/// The breezes are planned ahead, <see cref="HangLayers.GustLayers"/> at a
+/// time, and fired on the compositor with their delays, each on a gust layer of
+/// its own: the board is never woken for a breeze, only once after the last
+/// planned one to plan the next. A print hovered or pressed has its pushes not
+/// yet started taken back. UI thread only.
 /// </summary>
 sealed class Gusts(BoardContext board)
 {

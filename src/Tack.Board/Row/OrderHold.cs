@@ -4,10 +4,10 @@ using Tack.Core.Threading;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// Holds the app's new row orders back for a while, as the XAML board's, so
-/// a keep press is seen before the print moves; the last order held is
-/// applied when the hold ends, or at once on a tuck (<see cref="Flush"/>), so
-/// no timer outlives the board. UI thread only.
+/// Holds the app's new row orders back for a while, so a keep press is seen
+/// before the print moves; the last order held is applied when the hold ends,
+/// or at once on a tuck (<see cref="Flush"/>), so no timer outlives the board.
+/// UI thread only.
 /// </summary>
 sealed class OrderHold(BoardContext board, Action<IReadOnlyList<string>> apply)
 {

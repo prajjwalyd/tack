@@ -6,13 +6,13 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// The keyboard's focus ring, as the XAML board's: a bright 2 px ring
-/// between two dark hairlines, so it reads on felt and paper in both themes;
-/// one ring in the highlight colour under high contrast. It lies
-/// <c>outset</c> px outside a box (a print's card, the hint card, the tip's
-/// close button) whose outer corner is <c>radius</c>, on the box's own
-/// visual, so it turns and lifts with it. Made the first time it shows, so a
-/// print the keyboard never visits costs nothing for it. UI thread only.
+/// The keyboard's focus ring: a bright 2 px ring between two dark hairlines, so
+/// it reads on felt and paper in both themes; one ring in the highlight colour
+/// under high contrast. It lies <c>outset</c> px outside a box (a print's card,
+/// the hint card, the tip's close button) whose outer corner is <c>radius</c>,
+/// on the box's own visual, so it turns and lifts with it. Made the first time
+/// it shows, so a print the keyboard never visits costs nothing for it. UI
+/// thread only.
 /// </summary>
 /// <param name="parent">The box's visual; the ring goes on top of its children.</param>
 sealed class KeyboardRing(ContainerVisual parent, double outset, double radius)
@@ -83,7 +83,7 @@ sealed class KeyboardRing(ContainerVisual parent, double outset, double radius)
         parent.Children.InsertAtTop(_visual);
     }
 
-    /// <summary>Each stroke runs along the middle of its band, so it covers whole pixels as the XAML ring's borders did.</summary>
+    /// <summary>Each stroke runs along the middle of its band, so it covers whole pixels and stays crisp.</summary>
     void Lay()
     {
         var (w, h) = ((float)(_size.W + 2 * outset), (float)(_size.H + 2 * outset));

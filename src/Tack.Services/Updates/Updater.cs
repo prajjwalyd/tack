@@ -9,12 +9,12 @@ using Tack.Windows.Updates;
 namespace Tack.Services.Updates;
 
 /// <summary>
-/// Looks for a newer Tack and installs it when the person says so, as Tack
-/// 0.2 did. Tack checks once by itself, 45 s after it starts, if "Check for
-/// updates when Tack starts" is on then and nothing has been checked; a check
-/// the person asks for (Settings, the tray) goes ahead whatever the setting
-/// says. Installing downloads the installer, checks its signature, writes
-/// board.json, starts the installer and quits Tack; the installer starts it again.
+/// Looks for a newer Tack and installs it when the person says so. Tack checks
+/// once by itself, 45 s after it starts, if "Check for updates when Tack
+/// starts" is on then and nothing has been checked; a check the person asks for
+/// (Settings, the tray) goes ahead whatever the setting says. Installing
+/// downloads the installer, checks its signature, writes board.json, starts the
+/// installer and quits Tack; the installer starts it again.
 /// </summary>
 /// <remarks>
 /// The state (<see cref="UpdaterState"/>) is kept under a lock; checks and

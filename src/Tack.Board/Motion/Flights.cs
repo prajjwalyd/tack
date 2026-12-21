@@ -8,16 +8,16 @@ using Windows.UI.Composition;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// A new capture's flight, as the XAML board's: it lifts off the screen
-/// where it was taken, arcs into its slot shrinking and turning to its tilt,
-/// and is pressed onto the felt as the pin drives in (<see cref="FlightPath"/>);
-/// then the one-time tip, if asked for. A stand-in on the overlay carries the
-/// picture until the print takes over. It takes off once its picture is
-/// decoded, or with the paper alone a short wait after its decoding started,
-/// and never before the board's devices are ready (a cold reveal); one with no
-/// picture at all (a preview's card) flies with its paper alone at once. Under
-/// reduced motion, or with nowhere to fly from, the print pins on plainly.
-/// A tuck or the print leaving ends a flight at once. UI thread only.
+/// A new capture's flight: it lifts off the screen where it was taken, arcs
+/// into its slot shrinking and turning to its tilt, and is pressed onto the
+/// felt as the pin drives in (<see cref="FlightPath"/>); then the one-time tip,
+/// if asked for. A stand-in on the overlay carries the picture until the print
+/// takes over. It takes off once its picture is decoded, or with the paper
+/// alone a short wait after its decoding started, and never before the board's
+/// devices are ready (a cold reveal); one with no picture at all (a preview's
+/// card) flies with its paper alone at once. Under reduced motion, or with
+/// nowhere to fly from, the print pins on plainly. A tuck or the print leaving
+/// ends a flight at once. UI thread only.
 /// </summary>
 sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem> pinOn, Action showTip)
 {

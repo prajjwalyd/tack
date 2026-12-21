@@ -18,7 +18,7 @@ namespace Tack.Board.Harness;
 /// </summary>
 static class Program
 {
-    /// <summary>After a reveal, until the swing has settled and a picture is taken, as the XAML board's shot waits.</summary>
+    /// <summary>After a reveal, until the swing has settled and a picture is taken.</summary>
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(1500);
 
     /// <summary>Why the board comes down: the hotkey, so it takes the keyboard, unless <c>--tray</c>.</summary>

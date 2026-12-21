@@ -6,10 +6,9 @@ using Tack.Services.Pinboard;
 namespace Tack.Board.Input;
 
 /// <summary>
-/// Hands what finished gestures ask for to the app, as the XAML board's
-/// pointer outcomes: copy, open, edit, a drag along the row or out
-/// (<see cref="PrintDrags"/>), the menu at the pointer. A print gone is only
-/// still copied: that click was made. UI thread only.
+/// Hands what finished gestures ask for to the app: copy, open, edit, a drag
+/// along the row or out (<see cref="PrintDrags"/>), the menu at the pointer. A
+/// print gone is only still copied: that click was made. UI thread only.
 /// </summary>
 sealed class GestureOutcomes(BoardSight sight, IBoardActions actions, PrintDrags drags)
 {

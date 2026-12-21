@@ -7,14 +7,14 @@ using Tack.Services.Pinboard;
 namespace Tack.Board.Input;
 
 /// <summary>
-/// Dragging a print out of the board to another app, as the XAML board's
-/// print drag, with OLE's drag loop: started from the press that moved past
-/// the drag distance, once the app has the print's file (it may still be
-/// writing a capture, and marks the drag so the board never tucks under it).
-/// It carries the print's file or folder as Explorer would, so it can be
-/// dropped wherever Windows takes a file, and a note's text too; the file's
-/// picture follows the pointer (<see cref="DragOutData"/>). The app hears
-/// when it is over, and unpins the print if the drop moved its file away. UI thread only.
+/// Dragging a print out of the board to another app, with OLE's drag loop:
+/// started from the press that moved past the drag distance, once the app has
+/// the print's file (it may still be writing a capture, and marks the drag so
+/// the board never tucks under it). It carries the print's file or folder as
+/// Explorer would, so it can be dropped wherever Windows takes a file, and a
+/// note's text too; the file's picture follows the pointer
+/// (<see cref="DragOutData"/>). The app hears when it is over, and unpins the
+/// print if the drop moved its file away. UI thread only.
 /// </summary>
 sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
 {
@@ -61,7 +61,7 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         try
         {
             using var card = Card(item);
-            // XAML held the card where it was grabbed, in the screen's pixels.
+            // The card is held where it was grabbed, in the screen's pixels.
             var scale = sight.Painting()?.Scale ?? 1;
             var held = ((int)Math.Round(grab.X * scale), (int)Math.Round(grab.Y * scale));
             var effect = DragOutData.Drag(frame.Input.Handle, path, item.Print, sight.Painting()?.Devices, card, held);
@@ -84,7 +84,7 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         Ended?.Invoke();
     }
 
-    /// <summary>A note has no picture of its own: the card itself follows the pointer, as XAML drew it, at the screen's pixels.</summary>
+    /// <summary>A note has no picture of its own: the card itself follows the pointer, drawn at the screen's pixels.</summary>
     Decoded? Card(PrintItem item)
     {
         if (!item.Print.IsNote || sight.Painting() is not { } painting)

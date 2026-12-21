@@ -6,15 +6,15 @@ using Tack.Core.Pinboard.Motion;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// Scrolling a row wider than the board, with the XAML board's feel
+/// Scrolling a row wider than the board, with the feel it had in 0.3
 /// (<see cref="ScrollModel"/>: the wheel and the touchpad each with their
 /// exponential approach, notches stacking on the target), but played by the
 /// compositor: each change starts one glide of the track from where it shows
 /// to where it heads, along the model's own curve (<see cref="ApproachEasing"/>),
 /// so no frame callback runs in Tack. Where the row shows is worked out from
 /// the time when asked. The edge fades turn on as a glide leaves an end and
-/// off as it comes within half a pixel of one, as the XAML board's frames
-/// saw it: the compositor waits for that. UI thread only.
+/// off as it comes within half a pixel of one, where it already looks at
+/// rest: the compositor waits for that. UI thread only.
 /// </summary>
 sealed class RowScroller(PrintRow row, MotionClock clock)
 {

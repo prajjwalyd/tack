@@ -8,12 +8,13 @@ using Tack.Core.Reveal;
 namespace Tack.Board;
 
 /// <summary>
-/// The board's motion and feedback parts, made once, as the XAML board's
-/// parts: the sounds and the announcer, the notice and the tip, the swings,
-/// the breeze, the leaving, the print motions, the flights and the arrivals,
-/// the keep's hold on new orders and the reorder lift, a print carried along
-/// the row, the keyboard and the screen readers' tree. Each is told what it
-/// needs by <see cref="BoardChanges"/> and <see cref="CompositionBoard"/>. UI thread only.
+/// The board's motion and feedback parts, made once: the sounds and the
+/// announcer, the notice and the tip, the swings, the breeze, the leaving, the
+/// print motions, the flights and the arrivals, the keep's hold on new orders
+/// and the reorder lift, a print carried along the row, the keyboard and the
+/// screen readers' tree. Each is told what it needs by
+/// <see cref="BoardChanges"/> and <see cref="CompositionBoard"/>. UI thread
+/// only.
 /// </summary>
 sealed class BoardParts
 {
@@ -132,10 +133,10 @@ sealed class BoardParts
     }
 
     /// <summary>
-    /// Windows' "Animation effects" changed, as the XAML board followed them:
-    /// with less motion every swing, breeze and fall stops where it is, a
-    /// flight lands at once, each moved layer is put at rest and the notice
-    /// simply shows; with full motion the breeze may blow again.
+    /// Windows' "Animation effects" changed: with less motion every swing,
+    /// breeze and fall stops where it is, a flight lands at once, each moved
+    /// layer is put at rest and the notice simply shows; with full motion the
+    /// breeze may blow again.
     /// </summary>
     public void ReducedChanged()
     {

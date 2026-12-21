@@ -8,13 +8,13 @@ namespace Tack.Board.Harness;
 /// <list type="bullet">
 /// <item><c>--prints N</c>: a synthetic board of N prints (photos, notes, files), made in memory.</item>
 /// <item><c>--home DIR</c>: the prints and look of a Tack home (DIR\Roaming\board.json), read as Tack restores them.</item>
-/// <item><c>--make-home DIR</c>: writes a synthetic home of <c>--prints N</c> there and exits, for the XAML board to read too.</item>
+/// <item><c>--make-home DIR</c>: writes a synthetic home of <c>--prints N</c> there and exits, for the measuring scripts to run Tack on too.</item>
 /// <item><c>--felt</c>, <c>--frame</c>, <c>--paper</c>: the look (a preset's id, "accent" or "#rrggbb" for the felt).</item>
 /// <item><c>--theme light|dark</c>, <c>--reduced</c>, <c>--grace-ms N</c>, <c>--mute</c> (no tock or pop), <c>--no-flight</c> (the flight switched off), <c>--slide</c> (the board slides down rather than swinging), <c>--speed slow|normal|instant</c>, <c>--size PERCENT</c> (the board's size, as Settings sets it; written into the home with <c>--make-home</c>).</item>
 /// <item><c>--reveal</c>: reveals at once; <c>--shot FILE</c>: reveals, saves a picture once settled, and exits.</item>
 /// <item><c>--log FILE</c>: appends what happens and the timings.</item>
 /// <item><c>--keyboard</c>: a reveal by the hotkey (or the scripts' Reveal) really takes the keyboard, as the app gives it.</item>
-/// <item><c>--tray</c>: every reveal is the tray's, as the XAML board's development picture brings it down: the keyboard is left alone.</item>
+/// <item><c>--tray</c>: every reveal is the tray's, as a debug Tack's board picture brings it down: the keyboard is left alone.</item>
 /// <item><c>--edge</c>: every reveal is the top edge's, from the middle strip of the edge over the pointer's monitor, with the way from there to the board.</item>
 /// <item><c>--uia PID COMMAND …</c>: no board; a UI Automation client reads or acts on another process's windows (<see cref="Uia.UiaCommands"/>). Last on the line.</item>
 /// </list>

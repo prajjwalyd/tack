@@ -7,7 +7,7 @@ behind and every bit of the person's data as it was in the snapshot.
 Part of the upgrade check (see Common.ps1): only on a throwaway machine.
 
 .EXAMPLE
-./scripts/upgrade/Test-Installed.ps1 -Snapshot $env:RUNNER_TEMP/before.json -Version 0.3.0
+./scripts/upgrade/Test-Installed.ps1 -Snapshot $env:RUNNER_TEMP/before.json -Version X.Y.Z
 #>
 param(
     [Parameter(Mandatory)] [string] $Snapshot,

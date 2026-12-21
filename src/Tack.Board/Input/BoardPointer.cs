@@ -6,14 +6,13 @@ using Tack.Core.Threading;
 namespace Tack.Board.Input;
 
 /// <summary>
-/// The pointer on the board, as the XAML board's gestures: click to copy,
-/// double click to open, hold to edit, drag along the row or out
-/// (<see cref="PrintDrags"/>), right click for the menu
-/// (<see cref="GestureMachine"/> decides which), the Keep and unpin buttons
-/// (<see cref="ButtonPresses"/>), the hover look (<see cref="HoverLook"/>)
-/// and the wheel. A press keeps the pointer (a capture) until the button comes
-/// up, wherever it goes. Nothing waits while tucked: a click still waiting
-/// copies as the board goes. UI thread only.
+/// The pointer on the board: click to copy, double click to open, hold to edit,
+/// drag along the row or out (<see cref="PrintDrags"/>), right click for the
+/// menu (<see cref="GestureMachine"/> decides which), the Keep and unpin
+/// buttons (<see cref="ButtonPresses"/>), the hover look
+/// (<see cref="HoverLook"/>) and the wheel. A press keeps the pointer (a
+/// capture) until the button comes up, wherever it goes. Nothing waits while
+/// tucked: a click still waiting copies as the board goes. UI thread only.
 /// </summary>
 sealed class BoardPointer : IBoardPointer
 {
@@ -160,8 +159,7 @@ sealed class BoardPointer : IBoardPointer
     /// <summary>
     /// The pointer is gone: the hover goes, unless a press is held. While a
     /// print is dragged out its loop holds the pointer, so the board says it
-    /// left only if it is off the board when the drag ends, as the XAML
-    /// board's polling found it.
+    /// left only if it is off the board when the drag ends.
     /// </summary>
     public void Left()
     {

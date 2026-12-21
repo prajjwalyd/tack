@@ -10,12 +10,12 @@ using Windows.Win32.Graphics.DirectWrite;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The tip slip's visuals, as the XAML board's: a paper slip 312 px wide
-/// (the hint's paper and ink, from the note paper) with the rest and lift
-/// shadows, saying Snipping Tool's own notification can be turned off, the
-/// setting's path stressed; a sage pin at its top, and a close button in its
-/// top right corner, faint until the pointer is over it. Plain system
-/// colours with an outline under high contrast. Turned about its pin.
+/// The tip slip's visuals: a paper slip 312 px wide (the hint's paper and ink,
+/// from the note paper) with the rest and lift shadows, saying Snipping Tool's
+/// own notification can be turned off, the setting's path stressed; a sage pin
+/// at its top, and a close button in its top right corner, faint until the
+/// pointer is over it. Plain system colours with an outline under high
+/// contrast. Turned about its pin.
 /// </summary>
 sealed unsafe class TipLook : IDisposable
 {

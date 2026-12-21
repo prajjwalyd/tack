@@ -8,13 +8,13 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// A print's pin, as the XAML board's: a glossy domed plastic head in its
-/// colour with a small falling shadow, its contact shadow where it meets the
-/// paper, and over it a polished brass head for a kept print, the whole pin a
-/// little larger, across which a glint runs (a band clipped to the head,
-/// resting hidden to its left). The heads and shadows are baked pictures,
-/// which come with the devices (pins keep their colours in high contrast).
-/// Kept looks and the glint are moved by the print's looks and motions.
+/// A print's pin: a glossy domed plastic head in its colour with a small
+/// falling shadow, its contact shadow where it meets the paper, and over it a
+/// polished brass head for a kept print, the whole pin a little larger, across
+/// which a glint runs (a band clipped to the head, resting hidden to its left).
+/// The heads and shadows are baked pictures, which come with the devices (pins
+/// keep their colours in high contrast). Kept looks and the glint are moved by
+/// the print's looks and motions.
 /// </summary>
 sealed class PinVisual
 {

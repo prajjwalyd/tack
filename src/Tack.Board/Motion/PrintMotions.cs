@@ -7,12 +7,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// How prints move, as the XAML board's print motions: the pin-on as they
-/// arrive, the keep press as the app's keep comes back (the row's new order
-/// waits for it), the glint across a kept pin, the copied check and its
-/// nudge, and the refreshed picture's flash; the swings and the breeze are
-/// <see cref="Swings"/> and <see cref="Gusts"/>, the leaving
-/// <see cref="Leaving"/>. Under reduced motion they fade instead. Every
+/// How prints move: the pin-on as they arrive, the keep press as the app's keep
+/// comes back (the row's new order waits for it), the glint across a kept pin,
+/// the copied check and its nudge, and the refreshed picture's flash; the
+/// swings and the breeze are <see cref="Swings"/> and <see cref="Gusts"/>, the
+/// leaving <see cref="Leaving"/>. Under reduced motion they fade instead. Every
 /// layer a motion moved is put back at rest once the board has tucked
 /// (<see cref="MotionRest"/>). UI thread only.
 /// </summary>

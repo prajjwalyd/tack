@@ -57,12 +57,6 @@ public static class BoardMetrics
 
     public const double ReducedTuckMs = 140;
 
-    /// <summary>A burst of layouts sends one rect. Class C.</summary>
-    public const double RectCoalesceMs = 16;
-
-    /// <summary>A burst of window size changes lays out once. Class C.</summary>
-    public const double ResizeDebounceMs = 60;
-
     /// <summary>Between neighbouring prints, and between the last kept print and the first that is not.</summary>
     public const double Gap = 18;
 

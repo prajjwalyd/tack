@@ -14,14 +14,14 @@ using Simple = Windows.Win32.UI.Accessibility.IRawElementProviderSimple;
 namespace Tack.Board.Access;
 
 /// <summary>
-/// The board for Narrator and other screen readers, as the XAML board's
-/// automation (<see cref="BoardTree"/>'s tree, served from the input window
-/// through <c>WM_GETOBJECT</c>): made only when a client first asks, and let
-/// go with the window. The selection follows the keyboard's focus, and
-/// selecting or focusing a print moves the focus there; the buttons press as
-/// clicks do. Screen readers are told when the row, a print's name, the
-/// selection or the focus changes, and what the announcer says, and only
-/// while one could be listening (<see cref="AccessEvents"/>). UI thread only.
+/// The board for Narrator and other screen readers (<see cref="BoardTree"/>'s
+/// tree, served from the input window through <c>WM_GETOBJECT</c>): made only
+/// when a client first asks, and let go with the window. The selection follows
+/// the keyboard's focus, and selecting or focusing a print moves the focus
+/// there; the buttons press as clicks do. Screen readers are told when the row,
+/// a print's name, the selection or the focus changes, and what the announcer
+/// says, and only while one could be listening (<see cref="AccessEvents"/>). UI
+/// thread only.
 /// </summary>
 sealed unsafe class BoardAccess : IAccessServer
 {
@@ -183,7 +183,7 @@ sealed unsafe class BoardAccess : IAccessServer
         }
     }
 
-    /// <summary>The selection follows the keyboard's focus, as the XAML board's peers said it.</summary>
+    /// <summary>The selection follows the keyboard's focus: screen readers hear the old print unselected and the new one selected.</summary>
     void SelectionMoved(PrintItem? old, PrintItem? now)
     {
         _tree = null;

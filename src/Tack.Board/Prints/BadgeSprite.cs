@@ -5,11 +5,10 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// The copied check stamped on a print, as the XAML board's badge: a dark
-/// smoky disc with a faint light rim and a soft shadow (baked), and a white
-/// check; high contrast draws it in the highlight colours. Centred on the
-/// card, hidden at rest, scaling about its middle; its motion is played when
-/// the app says a print was copied.
+/// The copied check stamped on a print: a dark smoky disc with a faint light
+/// rim and a soft shadow (baked), and a white check; high contrast draws it in
+/// the highlight colours. Centred on the card, hidden at rest, scaling about
+/// its middle; its motion is played when the app says a print was copied.
 /// </summary>
 sealed class BadgeSprite
 {

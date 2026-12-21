@@ -8,14 +8,14 @@ using Windows.UI.Composition;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// Which prints have visuals, as the XAML board's views near the view: a
-/// print has them (and a surface of its own) only while it is near the part
-/// of the row in view, so the rest of a long row costs only its places.
-/// While the board is down, prints half the board's width past either side
-/// get theirs too, and none are dropped; once it has tucked, exactly the
-/// prints in view keep theirs, so a warm reveal draws at once. A print
-/// waiting for its pin-on or flight gets its visuals wherever it is, hidden.
-/// Laid out again, prints glide to their new places. UI thread only.
+/// Which prints have visuals: a print has them (and a surface of its own) only
+/// while it is near the part of the row in view, so the rest of a long row
+/// costs only its places. While the board is down, prints half the board's
+/// width past either side get theirs too, and none are dropped; once it has
+/// tucked, exactly the prints in view keep theirs, so a warm reveal draws at
+/// once. A print waiting for its pin-on or flight gets its visuals wherever it
+/// is, hidden. Laid out again, prints glide to their new places. UI thread
+/// only.
 /// </summary>
 sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
 {

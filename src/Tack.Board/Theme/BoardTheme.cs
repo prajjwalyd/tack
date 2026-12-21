@@ -9,10 +9,9 @@ namespace Tack.Board.Theme;
 
 /// <summary>
 /// The board's colours for the Windows app theme (light or dark), for high
-/// contrast, and for the felt and note paper the user picked, as the XAML
-/// board's theme has them, read from Windows' own UI settings instead of a
-/// XAML root. <see cref="Changed"/> fires on the UI thread whenever any of
-/// them changes. The frame is the chrome's own business.
+/// contrast, and for the felt and note paper the user picked, read from
+/// Windows' own UI settings. <see cref="Changed"/> fires on the UI thread
+/// whenever any of them changes. The frame is the chrome's own business.
 /// </summary>
 sealed class BoardTheme
 {
@@ -33,7 +32,7 @@ sealed class BoardTheme
 
     public event Action? Changed;
 
-    /// <summary>Windows' "Animation effects" were turned on or off; on the UI thread, as the XAML board followed them.</summary>
+    /// <summary>Windows' "Animation effects" were turned on or off; on the UI thread.</summary>
     public event Action? AnimationsChanged;
 
     public bool IsDark { get; private set; }

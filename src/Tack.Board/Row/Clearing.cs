@@ -6,10 +6,10 @@ using Tack.Core.Prints;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// Clear board, on the board, as the XAML board's: the unkept prints in view
-/// fall one after another (the rest simply go), the notice slip offers Undo,
-/// and Undo hangs each one back with the tilt and pin colour it had, the row
-/// laid out at once and scrolled back where it was. UI thread only.
+/// Clear board, on the board: the unkept prints in view fall one after another
+/// (the rest simply go), the notice slip offers Undo, and Undo hangs each one
+/// back with the tilt and pin colour it had, the row laid out at once and
+/// scrolled back where it was. UI thread only.
 /// </summary>
 sealed class Clearing(BoardContext board, NoticeSlip notice, Announcer announcer, OrderHold order)
 {

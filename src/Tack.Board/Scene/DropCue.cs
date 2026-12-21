@@ -11,12 +11,12 @@ using Windows.UI.Composition;
 namespace Tack.Board.Scene;
 
 /// <summary>
-/// "Here", as the XAML board's drop cue: while something pinnable is carried
-/// over the board, a soft wash of light over the felt, a bright rim and a
-/// faint inner glow, the "Drop to pin" label in the middle
-/// (<see cref="DropLabel"/>), and the prints a step back at 0.8. Within the
-/// frame, under the veil, turning with the board. Under high contrast, a
-/// dashed highlight outline and a plain label. Made only once a drag comes. UI thread only.
+/// "Here": while something pinnable is carried over the board, a soft wash of
+/// light over the felt, a bright rim and a faint inner glow, the "Drop to pin"
+/// label in the middle (<see cref="DropLabel"/>), and the prints a step back at
+/// 0.8. Within the frame, under the veil, turning with the board. Under high
+/// contrast, a dashed highlight outline and a plain label. Made only once a
+/// drag comes. UI thread only.
 /// </summary>
 sealed class DropCue
 {
@@ -141,7 +141,7 @@ sealed class DropCue
         var size = new Vector2((float)Math.Max(0, width - 2 * Inset), (float)Height);
         Area.Size = _washSprite.Size = _lines.Size = size;
         _clip.Resize(size.X, size.Y);
-        // As XAML's: the rim's corners round only at the foot, and the dashes keep square corners inside the clip.
+        // The rim's corners round only at the foot, and the dashes keep square corners inside the clip.
         Outline(_rimShape, size, 0.75f, (float)Radius - 0.75f, above: (float)Radius);
         Outline(_dashShape, size, 5, 0, above: 0);
         _rimTop.Offset = new Vector3(Rim, 0, 0);

@@ -4,12 +4,11 @@ using Tack.Services.Pinboard;
 namespace Tack.Board;
 
 /// <summary>
-/// Every event of the app's <see cref="BoardFeed"/> the XAML board's
-/// controller hears, handed to the composition board: prints added, gone,
-/// changed, reordered and copied, a drag out starting and ending, the reveal
-/// and the tuck, a preview of a motion setting, a notice and the look. The feed raises
-/// them on the UI thread, in order. One that fails is traced, as the XAML
-/// board's parts are, and the board carries on.
+/// Every event of the app's <see cref="BoardFeed"/>, handed to the board:
+/// prints added, gone, changed, reordered and copied, a drag out starting and
+/// ending, the reveal and the tuck, a preview of a motion setting, a notice and
+/// the look. The feed raises them on the UI thread, in order. One that fails is
+/// traced, and the board carries on.
 /// </summary>
 static class BoardFeedLink
 {

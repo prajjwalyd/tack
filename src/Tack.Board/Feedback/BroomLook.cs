@@ -7,15 +7,14 @@ using Windows.UI.Composition;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The broom in the felt's free band, as the XAML board's corner clear: a
-/// print button's disc (the baked rim and soft shadow, the pale disc) with a
-/// broom drawn in 1.5 px strokes, 8 px in from the frame at the board's
-/// bottom right. It sits on the board under the veil, so it dims with the
-/// rest while the board folds. Faint at rest (30%), clearer while the pointer
-/// is on the board (75%), and whole, brighter and its broom red, under the
-/// pointer; the keyboard on it lights it as the pointer does and rings it.
-/// Shown only while there are unkept prints to clear. Made with the frame.
-/// UI thread only.
+/// The broom in the felt's free band: a print button's disc (the baked rim and
+/// soft shadow, the pale disc) with a broom drawn in 1.5 px strokes, 8 px in
+/// from the frame at the board's bottom right. It sits on the board under the
+/// veil, so it dims with the rest while the board folds. Faint at rest (30%),
+/// clearer while the pointer is on the board (75%), and whole, brighter and its
+/// broom red, under the pointer; the keyboard on it lights it as the pointer
+/// does and rings it. Shown only while there are unkept prints to clear. Made
+/// with the frame. UI thread only.
 /// </summary>
 sealed class BroomLook
 {

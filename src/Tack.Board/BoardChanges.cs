@@ -9,13 +9,12 @@ using Tack.Services.Pinboard;
 namespace Tack.Board;
 
 /// <summary>
-/// What the app's feed says of the prints, done to the board as the XAML
-/// board's controller and row do it: a print added (pinned on, flown in, or
-/// waiting for the next reveal), gone (falling or fading out, the row closing
-/// the gap once it has started to go), changed (a keep pressed in, a new
-/// picture flashed in), copied, and the row's new order (held back for a keep
-/// press, prints travelling far lifting on the way). The board lays itself
-/// out through <see cref="Lay"/>. UI thread only.
+/// What the app's feed says of the prints, done to the board: a print added
+/// (pinned on, flown in, or waiting for the next reveal), gone (falling or
+/// fading out, the row closing the gap once it has started to go), changed (a
+/// keep pressed in, a new picture flashed in), copied, and the row's new order
+/// (held back for a keep press, prints travelling far lifting on the way). The
+/// board lays itself out through <see cref="Lay"/>. UI thread only.
 /// </summary>
 sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay)
 {

@@ -9,8 +9,9 @@ namespace Tack.Board.Hosting;
 /// single-threaded apartment, and a Windows.System dispatcher queue running
 /// on the thread's own message loop, which the compositor needs and which
 /// runs its batches' completions. About 3 ms the first time, nothing after.
+/// Public for the development harness, whose UI queue runs on it.
 /// </summary>
-static unsafe partial class DispatcherThread
+public static unsafe partial class DispatcherThread
 {
     [ThreadStatic]
     static nint t_controller;

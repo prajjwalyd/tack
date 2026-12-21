@@ -17,7 +17,6 @@ DXGI_ERROR_DEVICE_RESET
 GetModuleHandle
 GUID_WICPixelFormat32bppPBGRA
 HWND_TOPMOST
-ID2D1BitmapBrush1
 ID2D1DeviceContext
 ID2D1Factory
 ID2D1GeometrySink
@@ -53,7 +52,6 @@ WM_DPICHANGED
 WM_MOUSEACTIVATE
 WM_MOUSELEAVE
 WM_MOUSEMOVE
-WM_NCHITTEST
 SetLayeredWindowAttributes
 SetCapture
 ReleaseCapture
@@ -89,7 +87,6 @@ DeleteObject
 CLSID_DragDropHelper
 SHDRAGIMAGE
 DROPEFFECT
-CLR_NONE
 GlobalSize
 DVASPECT
 CombineRgn

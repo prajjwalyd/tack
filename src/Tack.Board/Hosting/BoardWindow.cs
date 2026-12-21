@@ -24,13 +24,13 @@ sealed unsafe class BoardWindow : IDisposable
 {
     const string ClassName = "TackCompositionBoard";
 
-    /// <summary>What screen readers call the board's window, as the XAML board's; its input window, owned by it, holds the board's tree.</summary>
+    /// <summary>What screen readers call the board's window; its input window, owned by it, holds the board's tree.</summary>
     const string Title = "Tack";
 
-    static readonly Dictionary<nint, BoardWindow> s_windows = [];
     static bool s_registered;
 
     Rect? _region;
+    bool _destroyed;
 
     public BoardWindow(BoardPlace place)
     {
@@ -63,7 +63,6 @@ sealed unsafe class BoardWindow : IDisposable
         // Layered only to be transparent to the pointer: fully opaque, the compositor's content shows as it is.
         PInvoke.SetLayeredWindowAttributes(hwnd, default, 255, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
         Handle = (nint)hwnd.Value;
-        s_windows[Handle] = this;
     }
 
     public nint Handle { get; }
@@ -95,8 +94,9 @@ sealed unsafe class BoardWindow : IDisposable
 
     public void Dispose()
     {
-        if (s_windows.Remove(Handle))
+        if (!_destroyed)
         {
+            _destroyed = true;
             PInvoke.DestroyWindow(Hwnd);
         }
     }

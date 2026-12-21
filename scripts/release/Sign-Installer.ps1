@@ -22,7 +22,7 @@ a throwaway key: npx @tauri-apps/cli@2.12.1 signer generate -w <file>
 ./scripts/release/Sign-Installer.ps1 -Fetch
 $env:TAURI_SIGNING_PRIVATE_KEY_PATH = 'C:\scratch\test.key'
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = 'throwaway'
-./scripts/release/Sign-Installer.ps1 -Installer artifacts/installer/Tack_0.3.0_x64-setup.exe -Version 0.3.0
+./scripts/release/Sign-Installer.ps1 -Installer artifacts/installer/Tack_X.Y.Z_x64-setup.exe -Version X.Y.Z
 #>
 [CmdletBinding(DefaultParameterSetName = 'Sign')]
 param(
