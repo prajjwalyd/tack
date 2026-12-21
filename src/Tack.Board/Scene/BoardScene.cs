@@ -7,8 +7,8 @@ using Windows.UI.Composition;
 namespace Tack.Board.Scene;
 
 /// <summary>
-/// The board's visual tree, the XAML board's layers without XAML, in
-/// logical px under a root scaled to the monitor's DPI; y 0 is the screen edge.
+/// The board's visual tree, in logical px under a root scaled to the monitor's
+/// DPI; y 0 is the screen edge.
 /// <list type="bullet">
 /// <item>Stage: centred at the top, as wide as the board; carries the hinge's perspective.</item>
 /// <item>Board: the hinged board, 174 tall at y -24, turning about (50%, 24) to fold up under the edge.</item>
@@ -104,7 +104,7 @@ sealed class BoardScene
     {
         var w = (float)width;
         Root.Scale = new Vector3((float)scale, (float)scale, 1);
-        // Centred on whole pixels, as XAML's layout rounding places it.
+        // Centred on whole pixels, so its edges stay crisp.
         Stage.Offset = new Vector3((float)(Math.Round((window - width) / 2 * scale) / scale), 0, 0);
         Stage.Size = new Vector2(w, (float)(BoardMetrics.TopHidden + BoardMetrics.RailHeight));
         Board.Size = new Vector2(w, (float)BoardMetrics.ElementHeight);

@@ -5,7 +5,7 @@ using Tack.Core.Prints;
 
 namespace Tack.Core.Tests.Pinboard.Access;
 
-/// <summary>The board's screen-reader tree: the XAML board's list, items and buttons, the status line and the tip.</summary>
+/// <summary>The board's screen-reader tree: the list, its items and buttons, the status line and the tip.</summary>
 public class BoardTreeTests
 {
     static readonly long Now = new DateTimeOffset(2026, 10, 22, 15, 30, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();

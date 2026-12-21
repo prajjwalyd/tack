@@ -11,12 +11,11 @@ using Windows.Win32.Graphics.DirectWrite;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// Draws a print's paper and what is on it, as the XAML board's print face
-/// shows it: photo paper (its colour, a fine fibre and a soft fall of light
-/// from the top) holding a photo inside an even border, a linked file's
-/// thumbnail whole above its name, or a note on note paper with a little
-/// sharper corners. High contrast draws plain paper with an outline. The
-/// shadow under the paper is a sprite of its own.
+/// Draws a print's paper and what is on it: photo paper (its colour, a fine
+/// fibre and a soft fall of light from the top) holding a photo inside an even
+/// border, a linked file's thumbnail whole above its name, or a note on note
+/// paper with a little sharper corners. High contrast draws plain paper with an
+/// outline. The shadow under the paper is a sprite of its own.
 /// </summary>
 static unsafe class FaceDrawer
 {

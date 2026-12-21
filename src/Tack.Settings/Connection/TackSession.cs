@@ -42,7 +42,7 @@ sealed class TackSession
 
     public RemoteUpdater Updater { get; }
 
-    /// <summary>Tack's version, as "0.3.1".</summary>
+    /// <summary>Tack's version, as "X.Y.Z".</summary>
     public string Version => Link.First.Version;
 
     /// <summary>Tack is the Store build, which the Store updates.</summary>

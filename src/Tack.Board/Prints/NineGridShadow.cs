@@ -4,10 +4,10 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// A baked <see cref="ShadowArt"/> around a box, as the XAML board's: the
-/// picture's corners drawn as they are and its edges stretched along the
-/// box, from the copy baked for the screen's scale. A box smaller than the
-/// corners squeezes them. Its sprite reaches past the box by the shadow's margin.
+/// A baked <see cref="ShadowArt"/> around a box: the picture's corners drawn as
+/// they are and its edges stretched along the box, from the copy baked for the
+/// screen's scale. A box smaller than the corners squeezes them. Its sprite
+/// reaches past the box by the shadow's margin.
 /// </summary>
 sealed class NineGridShadow
 {

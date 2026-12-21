@@ -1,9 +1,9 @@
 namespace Tack.Core.Pinboard.Layout;
 
 /// <summary>
-/// Where a print's slot sits among its neighbours, as the XAML board stacks
-/// them: a leaving print over an arriving one, over the hovered one, over one
-/// lifted by a reorder, over the rest. Higher is nearer the eye.
+/// Where a print's slot sits among its neighbours: a leaving print over an
+/// arriving one, over the hovered one, over one lifted by a reorder, over the
+/// rest. Higher is nearer the eye.
 /// </summary>
 public static class SlotRank
 {

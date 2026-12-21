@@ -7,13 +7,13 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// A print's looks for what it is doing, each eased in from wherever it is,
-/// as the XAML board's print states: at rest on its tilt; hovered, lifted
-/// and turned most of the way straight, leaning toward the pointer, its lift
-/// shadow, sheen, buttons and caption shown; pressed, sinking under a held
-/// press; dragged out, peeled up from its free edge and faint; kept, its pin
-/// brass and larger. Under reduced motion the card keeps its tilt and only
-/// fades. Nothing eases while the board is up. UI thread only.
+/// A print's looks for what it is doing, each eased in from wherever it is: at
+/// rest on its tilt; hovered, lifted and turned most of the way straight,
+/// leaning toward the pointer, its lift shadow, sheen, buttons and caption
+/// shown; pressed, sinking under a held press; dragged out, peeled up from its
+/// free edge and faint; kept, its pin brass and larger. Under reduced motion
+/// the card keeps its tilt and only fades. Nothing eases while the board is up.
+/// UI thread only.
 /// </summary>
 sealed class PrintLooks(PrintVisual view, MotionKit kit)
 {

@@ -18,11 +18,11 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <WindowsPackageType>None</WindowsPackageType>
-    <!-- The same Windows App SDK files as Tack.exe's, from the same packages: both publish
-         them into one folder, byte for byte the same. -->
+    <!-- The Windows App SDK's files are published beside Tack.Settings.exe, so no runtime
+         package has to be installed. Tack.exe loads none of them. -->
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <!-- Despite the name, needed unpackaged too: without it publish leaves out
-         the app's .pri (Tack.Settings.pri, beside Tack's Tack.pri), and no XAML page loads. -->
+         the app's .pri (Tack.Settings.pri), and no XAML page loads. -->
     <EnableMsixTooling>true</EnableMsixTooling>
     <PublishAot>true</PublishAot>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

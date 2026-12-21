@@ -27,13 +27,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The same art as the XAML board, read from beside the exe: the felt's wool, the frame's
-         grain, the paper's fibre, and the pins and shadows baked at each scale. -->
+    <!-- The board's art, read from beside the exe: the felt's wool, the frame's grain, the
+         paper's fibre, and the pins and shadows baked at each scale. -->
     <Content Include="Assets\felt\*.png" Link="Assets\felt\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets\Board\**\*.png" Link="Assets\Board\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <!-- The tock and the pop, the same files as the XAML board's, in the board itself. -->
+    <!-- The tock and the pop, embedded in the board itself. -->
     <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="Tack.Board.Sounds.%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -15,8 +15,8 @@ download URL in the release for -Tag as "url". The "-nsis" entries repeat
 the plain ones, as 0.2's did.
 
 .EXAMPLE
-./scripts/release/New-LatestJson.ps1 -Version 0.3.0 -Tag v0.3.0 -Repository prajjwalyd/tack `
-    -X64Signature Tack_0.3.0_x64-setup.exe.sig -Arm64Signature Tack_0.3.0_arm64-setup.exe.sig -OutFile latest.json
+./scripts/release/New-LatestJson.ps1 -Version X.Y.Z -Tag vX.Y.Z -Repository prajjwalyd/tack `
+    -X64Signature Tack_X.Y.Z_x64-setup.exe.sig -Arm64Signature Tack_X.Y.Z_arm64-setup.exe.sig -OutFile latest.json
 #>
 param(
     [Parameter(Mandatory)] [string] $Version,

@@ -6,12 +6,11 @@ namespace Tack.Board.Feedback;
 /// <summary>
 /// What screen readers are told when something happens without the focus
 /// moving ("Pinned", "Unpinned", "Copied", "Kept", "No longer kept" and every
-/// notice), timed as the XAML board's announcer: a burst settles on its last
-/// words, the same words twice are said twice, the status line keeps them a
-/// few seconds, and while the board is tucked the latest is held and said at
-/// the next reveal if still fresh. <see cref="Spoken"/> is what the board's
-/// tree raises its notification from, and <see cref="Line"/> what its status
-/// line holds. UI thread only.
+/// notice), timed so a burst settles on its last words, the same words twice
+/// are said twice, the status line keeps them a few seconds, and while the
+/// board is tucked the latest is held and said at the next reveal if still
+/// fresh. <see cref="Spoken"/> is what the board's tree raises its notification
+/// from, and <see cref="Line"/> what its status line holds. UI thread only.
 /// </summary>
 sealed class Announcer(BoardContext board)
 {
@@ -46,7 +45,7 @@ sealed class Announcer(BoardContext board)
         }
     }
 
-    /// <summary>The status line's words changed (from, to), as a XAML TextBlock's name changed with its text.</summary>
+    /// <summary>The status line's words changed (from, to): its name for screen readers changes with them.</summary>
     public event Action<string, string>? LineChanged;
 
     /// <summary>Says <paramref name="text"/> 40 ms from now; while tucked, at the next reveal.</summary>

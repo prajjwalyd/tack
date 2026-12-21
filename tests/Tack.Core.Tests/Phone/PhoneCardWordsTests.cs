@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Tack.Core.Phone;
 
 namespace Tack.Core.Tests.Phone;
@@ -67,6 +68,14 @@ public class PhoneCardWordsTests
         Assert.Equal(new PhoneCardView("Getting ready…", PhoneTone.None, "Manage"), PhoneWords.Card(new PhoneState { On = true }));
     }
 
+    [Theory]
+    [InlineData(SocketError.AddressAlreadyInUse, "Couldn't start: port 7717 is in use")]
+    [InlineData(SocketError.AccessDenied, "Couldn't start: port 7717 is in use")]
+    [InlineData(SocketError.AddressNotAvailable, "Couldn't start on this PC's NetBird address")]
+    [InlineData(null, "Couldn't start on this PC's NetBird address")]
+    public void A_failure_to_start_is_told_in_fixed_words(SocketError? error, string words) =>
+        Assert.Equal(words, PhoneWords.StartFailed(error));
+
     [Fact]
     public void Nothing_is_known_until_the_state_is()
     {
@@ -82,13 +91,12 @@ public class PhoneCardWordsTests
     {
         var saved = new PhoneSettings { On = true }.Allow("k", "pixel", 5);
 
-        var state = SavedPhoneLink.Instance.State(saved);
+        var state = PhoneState.Saved(saved);
 
         Assert.Equal((true, NetBirdState.Connected, false), (state.On, state.NetBird, state.Serving));
         Assert.Equal(saved.Devices, state.Devices);
         Assert.Empty(state.Pending);
         Assert.Equal("Getting ready…", PhoneWords.Card(state).Status);
-        Assert.Equal("Off", PhoneWords.Card(SavedPhoneLink.Instance.State(new PhoneSettings())).Status);
-        Assert.False(SavedPhoneLink.Instance.Answer("k", true));
+        Assert.Equal("Off", PhoneWords.Card(PhoneState.Saved(new PhoneSettings())).Status);
     }
 }

@@ -9,8 +9,8 @@ namespace Tack.Core.Pinboard.Input;
 /// go back to the row and move along it; the row's other keys, and those
 /// with Ctrl that move the print itself, do nothing there, so nothing acts on
 /// a print the focus is not on. Ctrl+Z undoes a
-/// clear wherever the focus is, while Undo is offered, as the XAML board's
-/// Ctrl+Z did. Everywhere else the keys are <see cref="KeyboardNav"/>'s.
+/// clear wherever the focus is, while Undo is offered. Everywhere else the keys
+/// are <see cref="KeyboardNav"/>'s.
 /// </summary>
 public static class StopKeys
 {

@@ -11,11 +11,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// The empty board's index card, "Take a screenshot with Win + Shift + S", as
-/// the XAML board's: pinned a little crooked in the middle of the felt, under
-/// the veil. It fades and grows in a moment after the board empties, and
-/// goes when a print arrives or the drop cue covers the board. It never takes
-/// the pointer. Drawn once the devices are ready, again when the theme changes.
+/// The empty board's index card, "Take a screenshot with Win + Shift + S":
+/// pinned a little crooked in the middle of the felt, under the veil. It fades
+/// and grows in a moment after the board empties, and goes when a print arrives
+/// or the drop cue covers the board. It never takes the pointer. Drawn once the
+/// devices are ready, again when the theme changes.
 /// </summary>
 sealed unsafe class HintCard : IDisposable
 {
@@ -34,7 +34,7 @@ sealed unsafe class HintCard : IDisposable
     static readonly TextStyle Type = new("Segoe UI Variable Text", 13, 400, 18, 0.104f);
     static readonly TextStyle Strong = Type with { Weight = 600 };
 
-    /// <summary>The card's plain sage pin, as the XAML board's ellipse: its head and its edge.</summary>
+    /// <summary>The card's plain sage pin: its head and its edge.</summary>
     static readonly Rgba SagePin = new(0x2f, 0x6d, 0xf6, 1);
     static readonly Rgba SageShade = new(0x16, 0x3c, 0x9e, 1);
 

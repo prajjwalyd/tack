@@ -6,12 +6,12 @@ using Tack.Core.Pinboard.Motion;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The one-time tip after the first flight, as the XAML board's: a paper
-/// slip pinned under the board's bottom edge (<see cref="TipLook"/>). It
-/// swings in on its pin (fades in under reduced motion). The app hears where
-/// it is, so it keeps the board down to read it, and the board takes the
-/// pointer over it too, so its close button takes clicks. It goes when
-/// closed, or at once on a tuck. UI thread only.
+/// The one-time tip after the first flight: a paper slip pinned under the
+/// board's bottom edge (<see cref="TipLook"/>). It swings in on its pin (fades
+/// in under reduced motion). The app hears where it is, so it keeps the board
+/// down to read it, and the board takes the pointer over it too, so its close
+/// button takes clicks. It goes when closed, or at once on a tuck. UI thread
+/// only.
 /// </summary>
 sealed class TipSlip(BoardContext board)
 {

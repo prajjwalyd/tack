@@ -6,15 +6,15 @@ using Windows.UI.Composition;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// The board hangs from the screen edge on a hinge, as the XAML board does.
-/// Tucked, it is folded up under the edge (-88 degrees about (50%, 24) in
-/// perspective, its unlit veil shown); it swings down on the reveal spring,
-/// overshooting flat by a few degrees as the veil lifts, and folds back up
-/// gathering speed. With the Slide setting it never turns: it slides
-/// straight down from above the edge on the row's own spring and back up,
-/// with no veil; under reduced motion it slides too, plainly and shortly,
-/// whatever the setting. Each move starts from wherever the board is, so a
-/// reveal mid-fold turns straight back. The compositor runs it all.
+/// The board hangs from the screen edge on a hinge. Tucked, it is folded up
+/// under the edge (-88 degrees about (50%, 24) in perspective, its unlit veil
+/// shown); it swings down on the reveal spring, overshooting flat by a few
+/// degrees as the veil lifts, and folds back up gathering speed. With the Slide
+/// setting it never turns: it slides straight down from above the edge on the
+/// row's own spring and back up, with no veil; under reduced motion it slides
+/// too, plainly and shortly, whatever the setting. Each move starts from
+/// wherever the board is, so a reveal mid-fold turns straight back. The
+/// compositor runs it all.
 /// </summary>
 sealed class Hinge
 {

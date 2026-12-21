@@ -6,13 +6,13 @@ using Tack.Services.Pinboard;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// Prints on their way off the board, as the XAML board's: a fall pops the
-/// pin out with a pop and tumbles the print into the overhang; a quiet
-/// removal is a short fade, as is a fall under reduced motion. A clear's
-/// prints fall one after another, each after its stagger, and under reduced
-/// motion simply go. The print's visuals go once its motion is over, or at
-/// once while tucked or out of view; a tuck lets go of every print still
-/// going, and Undo finishes one at once to hang it back. UI thread only.
+/// Prints on their way off the board: a fall pops the pin out with a pop and
+/// tumbles the print into the overhang; a quiet removal is a short fade, as is
+/// a fall under reduced motion. A clear's prints fall one after another, each
+/// after its stagger, and under reduced motion simply go. The print's visuals
+/// go once its motion is over, or at once while tucked or out of view; a tuck
+/// lets go of every print still going, and Undo finishes one at once to hang it
+/// back. UI thread only.
 /// </summary>
 sealed class Leaving(BoardContext board, Sounds sounds)
 {

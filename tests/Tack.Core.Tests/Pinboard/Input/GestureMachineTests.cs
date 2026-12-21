@@ -92,6 +92,19 @@ public class GestureMachineTests
     }
 
     [Fact]
+    public void Windows_drag_distance_sets_where_a_drag_starts()
+    {
+        var m = new GestureMachine(dragPx: 10);
+        m.Press("b", Left, 100, 100, 1000);
+        Assert.Empty(m.Move(108, 100, 1010));
+        Assert.Equal([Drag("b")], m.Move(111, 100, 1020));
+    }
+
+    [Fact]
+    public void A_drag_distance_not_above_zero_keeps_the_default() =>
+        Assert.Equal(GestureMachine.DefaultDragPx, new GestureMachine(dragPx: -1).DragPx);
+
+    [Fact]
     public void A_release_heard_after_the_hold_was_due_still_edits()
     {
         var m = new GestureMachine();

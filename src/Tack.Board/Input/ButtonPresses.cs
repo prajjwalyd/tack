@@ -5,10 +5,10 @@ using Tack.Services.Pinboard;
 namespace Tack.Board.Input;
 
 /// <summary>
-/// A hovered print's Keep and unpin buttons, as the XAML board's pointer
-/// buttons: each brightens under the pointer, shrinks while held, and acts
-/// on a click (the left button down and up on the same button): Keep toggles
-/// keeping the print, the cross unpins it. UI thread only.
+/// A hovered print's Keep and unpin buttons: each brightens under the pointer,
+/// shrinks while held, and acts on a click (the left button down and up on the
+/// same button): Keep toggles keeping the print, the cross unpins it. UI thread
+/// only.
 /// </summary>
 sealed class ButtonPresses(BoardSight sight, IBoardActions actions)
 {

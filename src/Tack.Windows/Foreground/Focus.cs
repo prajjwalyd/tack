@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -67,40 +65,9 @@ public static unsafe class Focus
     /// </summary>
     public static void LetTakeForeground(uint pid) => PInvoke.AllowSetForegroundWindow(pid);
 
-    /// <summary>The process whose window is in front.</summary>
-    public static uint? ForegroundProcess() => WindowFacts.ProcessId(PInvoke.GetForegroundWindow());
-
     /// <summary>The window in front if it is process <paramref name="pid"/>'s, else 0.</summary>
     public static nint FrontWindowOf(uint pid) =>
         PInvoke.GetForegroundWindow() is var front && WindowFacts.ProcessId(front) == pid ? (nint)front.Value : 0;
-
-    /// <summary>
-    /// For tests and the debug harness: brings the main window of process
-    /// <paramref name="pid"/> to the front. Returns the window that was in front
-    /// before, or null if that process's window did not get the foreground.
-    /// </summary>
-    public static nint? BringToFront(uint pid)
-    {
-        var previous = PInvoke.GetForegroundWindow();
-        var search = (Pid: pid, Found: HWND.Null);
-        PInvoke.EnumWindows(&FindMainWindow, (LPARAM)(nint)(&search));
-        if (search.Found.IsNull)
-        {
-            return null;
-        }
-        ForceForeground(search.Found);
-        return ForegroundProcess() == pid ? (nint)previous.Value : null;
-    }
-
-    /// <summary>Gives the foreground back to a window <see cref="BringToFront"/> took it from.</summary>
-    public static void ReturnForeground(nint previous)
-    {
-        var hwnd = (HWND)previous;
-        if (!hwnd.IsNull && PInvoke.IsWindow(hwnd))
-        {
-            ForceForeground(hwnd);
-        }
-    }
 
     /// <summary>
     /// Brings a window to the foreground. Windows only lets the app the user is
@@ -126,21 +93,6 @@ public static unsafe class Focus
         {
             PInvoke.AttachThreadInput(ours, theirs, false);
         }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    static BOOL FindMainWindow(HWND hwnd, LPARAM data)
-    {
-        var search = (ValueTuple<uint, HWND>*)data.Value;
-        uint pid = 0;
-        PInvoke.GetWindowThreadProcessId(hwnd, &pid);
-        var topLevel = PInvoke.GetWindow(hwnd, GET_WINDOW_CMD.GW_OWNER).IsNull;
-        if (pid == search->Item1 && PInvoke.IsWindowVisible(hwnd) && topLevel)
-        {
-            search->Item2 = hwnd;
-            return false;
-        }
-        return true;
     }
 
     static void SetNoActivate(HWND hwnd, bool on)

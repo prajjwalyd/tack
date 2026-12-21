@@ -10,12 +10,12 @@ using Windows.UI.Composition;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// What flies in for a new capture, as the XAML board's stand-in: on the
-/// overlay over the window, laid out where the print will rest and turned
-/// and scaled about the pin point. Its lift shadow and its paper fade in on
-/// the way; the picture, inside the paper border, is stretched to the box, so
-/// at the start it covers the snip exactly; it carries a copy of the print's
-/// pin. It never takes the pointer. Released whole once the print takes over.
+/// What flies in for a new capture: on the overlay over the window, laid out
+/// where the print will rest and turned and scaled about the pin point. Its
+/// lift shadow and its paper fade in on the way; the picture, inside the paper
+/// border, is stretched to the box, so at the start it covers the snip exactly;
+/// it carries a copy of the print's pin. It never takes the pointer. Released
+/// whole once the print takes over.
 /// </summary>
 sealed class FlightStandIn : IDisposable
 {

@@ -9,10 +9,10 @@ namespace Tack.Board.Access;
 
 /// <summary>
 /// The board as its screen-reader tree reads it: the prints the list holds
-/// (those with visuals, as the XAML board's virtualized list), the row's
-/// size, where the keyboard's focus and the selection are, what the status
-/// line says, whether the tip shows, and where each element is on the screen
-/// as the row is scrolled now. UI thread only.
+/// (those with visuals, so a long row is virtualized), the row's size, where
+/// the keyboard's focus and the selection are, what the status line says,
+/// whether the tip shows, and where each element is on the screen as the row is
+/// scrolled now. UI thread only.
 /// </summary>
 sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticeSlip notice, Announcer announcer)
 {

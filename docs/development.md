@@ -89,18 +89,13 @@ rest of the screen:
   outside with `NtQuerySystemInformation`, so measuring never wakes Tack,
   and each build runs under `TACK_HOME` and a `TACK_DEV_INSTANCE` of its
   own, so it runs beside the installed Tack.
-- `compare-board.ps1 -XamlExe <Tack.exe> [-Felt navy] [-Theme dark]`:
-  pictures the XAML board of Tack 0.3 (a debug build of `src/Tack.App`
-  from before the switch-over) and the composition board (through its
-  development harness, `src/Tack.Board.Harness`) with the same synthetic
-  prints, one above the other. `board-shot.ps1 -Data <folder>` runs on that home.
 - `measure-board.ps1 -Exe <published Tack.Board.Harness.exe>`: the
   composition board's memory idle, shown and after it lets go, its
   reveals to their first commit, its wake-ups while shown and still, and
   its CPU while wheel notches are posted to it, read from outside without
   waking it. `-Hover` also rests the real pointer on a print for 3 s, and
   `-HarnessArgs` passes more options (`"--reduced"`, say).
-  The harness stands in for the app with logged fake actions, and tells
+  The harness (`src/Tack.Board.Harness`) stands in for the app with logged fake actions, and tells
   the board what happened through a real `BoardFeed`: a click, Keep,
   unpin, the menu, a drag out or a drop on the board is written to its
   `--log`, never done (the clipboard is never touched; a drag out carries
@@ -132,12 +127,10 @@ rest of the screen:
   `--size PERCENT` draws the board at a size of the Size setting; its
   pictures (F8, `--shot`) and stills lie over the curtain, and another
   program's window above it is blacked out.
-- `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
-  screen-reader tree of the XAML board and of the composition board with the same synthetic prints, one
-  after the other. The harness reads both as a UI Automation client
-  (`--uia PID tree`; also `focus`, `point X Y`, `select N`, `invoke NAME [N]`
-  and `listen SECONDS`, which logs focus, selection, structure, property and
-  notification events).
+  `--uia PID tree` draws no board: the harness is a UI Automation client
+  and dumps the screen-reader tree of that process's windows (also `focus`,
+  `point X Y`, `select N`, `invoke NAME [N]` and `listen SECONDS`, which
+  logs focus, selection, structure, property and notification events).
 
 A debug Tack also opens Settings, as its tray does, when its own window is
 posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script
@@ -368,7 +361,7 @@ architecture from a Native AOT publish folder:
 ```powershell
 dotnet publish src/Tack -c Release -r win-x64 -o artifacts/win-x64
 ./scripts/release/Build-Installer.ps1 -PublishDir artifacts/win-x64 -Arch x64
-# artifacts/installer/Tack_0.3.0_x64-setup.exe
+# artifacts/installer/Tack_X.Y.Z_x64-setup.exe
 ```
 
 The version comes from `Directory.Build.props`, and a compiler warning fails
@@ -531,8 +524,8 @@ the package to test it, so it belongs on the same test PC.
 
 ## Releases
 
-Push a tag that matches `<Version>` in `Directory.Build.props` (`v0.3.0` for
-`0.3.0`). The release workflow (`.github/workflows/release.yml`):
+Push a tag that matches `<Version>` in `Directory.Build.props` (`vX.Y.Z` for
+`X.Y.Z`). The release workflow (`.github/workflows/release.yml`):
 
 1. checks the tag against the version and creates a **draft** release;
 2. per architecture, publishes with Native AOT, compiles the installer,
@@ -608,12 +601,12 @@ $exe = ./scripts/release/Build-Installer.ps1 -PublishDir "$scratch\win-x64" -Arc
 ./scripts/release/Sign-Installer.ps1 -Fetch
 $env:TAURI_SIGNING_PRIVATE_KEY_PATH = "$scratch\test.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = 'throwaway'
-./scripts/release/Sign-Installer.ps1 -Installer $exe -Version 0.3.0
-./scripts/release/Sign-Installer.ps1 -Installer "$scratch\Tack_0.3.0_arm64-setup.exe" -Version 0.3.0
+./scripts/release/Sign-Installer.ps1 -Installer $exe -Version 0.4.0
+./scripts/release/Sign-Installer.ps1 -Installer "$scratch\Tack_0.4.0_arm64-setup.exe" -Version 0.4.0
 
-./scripts/release/New-LatestJson.ps1 -Version 0.3.0 -Tag v0.3.0 -Repository prajjwalyd/tack `
-    -X64Signature "$exe.sig" -Arm64Signature "$scratch\Tack_0.3.0_arm64-setup.exe.sig" -OutFile "$scratch\latest.json"
-./scripts/release/Test-LatestJson.ps1 -Path "$scratch\latest.json" -Version 0.3.0 -Tag v0.3.0 `
+./scripts/release/New-LatestJson.ps1 -Version 0.4.0 -Tag v0.4.0 -Repository prajjwalyd/tack `
+    -X64Signature "$exe.sig" -Arm64Signature "$scratch\Tack_0.4.0_arm64-setup.exe.sig" -OutFile "$scratch\latest.json"
+./scripts/release/Test-LatestJson.ps1 -Path "$scratch\latest.json" -Version 0.4.0 -Tag v0.4.0 `
     -Repository prajjwalyd/tack -PublicKey (Get-Content -Raw "$scratch\test.key.pub")
 ```
 

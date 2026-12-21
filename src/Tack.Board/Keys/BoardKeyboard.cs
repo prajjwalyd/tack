@@ -9,19 +9,19 @@ using Tack.Core.Threading;
 namespace Tack.Board.Keys;
 
 /// <summary>
-/// The keyboard on the board, as the XAML board's, after the show-or-hide
-/// shortcut brought it down or a clear offered Undo: the board takes the
-/// keyboard and focuses the first print (or the one focused last time),
-/// which gets the focus ring and, once the board is at rest, the hover look.
-/// Left, Right, Home and End move along the row and scroll the print into
-/// view, and with Ctrl move the print itself (<see cref="KeyboardMove"/>);
-/// Enter copies, Ctrl+Enter opens, K keeps, Delete unpins, the menu key
-/// or Shift+F10 opens the menu under the print, Esc tucks, and Tab goes round
-/// the row and the buttons that show (the tip's close, the broom, Undo),
-/// which Enter or Space presses; Ctrl+Z undoes a clear (<see cref="StopKeys"/>).
-/// A pointer press hides the ring until the next key. When the focused print
-/// is unpinned the next one takes the focus, else the previous. On tuck the
-/// board lets go and the keyboard goes back to the app that had it. UI thread only.
+/// The keyboard on the board, after the show-or-hide shortcut brought it down
+/// or a clear offered Undo: the board takes the keyboard and focuses the first
+/// print (or the one focused last time), which gets the focus ring and, once
+/// the board is at rest, the hover look. Left, Right, Home and End move along
+/// the row and scroll the print into view, and with Ctrl move the print itself
+/// (<see cref="KeyboardMove"/>); Enter copies, Ctrl+Enter opens, K keeps,
+/// Delete unpins, the menu key or Shift+F10 opens the menu under the print, Esc
+/// tucks, and Tab goes round the row and the buttons that show (the tip's
+/// close, the broom, Undo), which Enter or Space presses; Ctrl+Z undoes a clear
+/// (<see cref="StopKeys"/>). A pointer press hides the ring until the next key.
+/// When the focused print is unpinned the next one takes the focus, else the
+/// previous. On tuck the board lets go and the keyboard goes back to the app
+/// that had it. UI thread only.
 /// </summary>
 sealed class BoardKeyboard : IBoardKeys
 {

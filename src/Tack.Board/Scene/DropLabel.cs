@@ -9,12 +9,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Scene;
 
 /// <summary>
-/// The drop cue's "Drop to pin" pill, as the XAML board's: a small down
-/// arrow onto a line, then the words, on a frosted fill with a
-/// hairline edge, and two soft shadows shaped by the pill (a close one 1 px
-/// down and a wide one 6 px down, 4 px smaller all round); plain system
-/// colours with a border and no shadow under high contrast. Drawn once per
-/// theme; nothing until the devices are ready.
+/// The drop cue's "Drop to pin" pill: a small down arrow onto a line, then the
+/// words, on a frosted fill with a hairline edge, and two soft shadows shaped
+/// by the pill (a close one 1 px down and a wide one 6 px down, 4 px smaller
+/// all round); plain system colours with a border and no shadow under high
+/// contrast. Drawn once per theme; nothing until the devices are ready.
 /// </summary>
 sealed unsafe class DropLabel
 {

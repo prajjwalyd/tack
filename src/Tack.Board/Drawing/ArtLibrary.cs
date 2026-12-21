@@ -5,12 +5,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// The board's art (the XAML board's own files under Assets) as drawing
-/// surfaces, each made once and shared by every sprite that shows it: the
-/// felt's wool, the frame's grain, and the pins and shadows baked at the
-/// screen's scale. Pictures the worker decoded are used as they are; any
-/// other is decoded here when first asked for. Lives as long as the devices.
-/// UI thread only.
+/// The board's art (its files under Assets) as drawing surfaces, each made once
+/// and shared by every sprite that shows it: the felt's wool, the frame's
+/// grain, and the pins and shadows baked at the screen's scale. Pictures the
+/// worker decoded are used as they are; any other is decoded here when first
+/// asked for. Lives as long as the devices. UI thread only.
 /// </summary>
 sealed unsafe class ArtLibrary(CompositionGraphicsDevice graphics, GraphicsDevices devices, Dictionary<string, Decoded> decoded) : IDisposable
 {
@@ -19,7 +18,7 @@ sealed unsafe class ArtLibrary(CompositionGraphicsDevice graphics, GraphicsDevic
 
     readonly Dictionary<string, CompositionDrawingSurface?> _surfaces = [];
 
-    /// <summary>Where the art is: beside the exe, as the XAML board reads it.</summary>
+    /// <summary>Where the art is: beside the exe.</summary>
     public static string PathOf(string file) => Path.Combine(AppContext.BaseDirectory, "Assets", file);
 
     /// <summary>The baked scale to draw at a screen <paramref name="scale"/>: the nearest at or above it, else the largest.</summary>

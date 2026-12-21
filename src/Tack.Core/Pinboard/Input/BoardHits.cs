@@ -3,13 +3,13 @@ using Tack.Core.Pinboard.Layout;
 namespace Tack.Core.Pinboard.Input;
 
 /// <summary>
-/// What is under a point on the board's window, as the XAML board's hit
-/// testing finds it: the board and its <see cref="BoardMetrics.Lift"/> margin
-/// take the pointer (as <see cref="RowLayout.BoardRect"/>), each print's whole
-/// slot takes it (a steady box however its card leans), a row that overflows
-/// is cut at the board's sides, and a hovered print's Keep and unpin buttons
-/// take it where its turned and lifted card carries them. Points are logical
-/// px on the window, y 0 at the screen edge.
+/// What is under a point on the board's window: the board and its
+/// <see cref="BoardMetrics.Lift"/> margin take the pointer (as
+/// <see cref="RowLayout.BoardRect"/>), each print's whole slot takes it (a
+/// steady box however its card leans), a row that overflows is cut at the
+/// board's sides, and a hovered print's Keep and unpin buttons take it where
+/// its turned and lifted card carries them. Points are logical px on the
+/// window, y 0 at the screen edge.
 /// </summary>
 public static class BoardHits
 {

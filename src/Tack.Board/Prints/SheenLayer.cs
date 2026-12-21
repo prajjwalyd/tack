@@ -9,12 +9,12 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// A photo's sheen, as the XAML board's: a diagonal band of light over the
-/// photo (never the paper border), larger than the photo and moved by the
-/// pointer while the print is hovered, clipped to the photo's box. Hidden at
-/// rest; a note has none. Under the band, a cover in the photo box's empty
-/// colour, clear at rest: a refreshed picture flashes in under it, as XAML
-/// faded the picture alone over that colour, never the paper.
+/// A photo's sheen: a diagonal band of light over the photo (never the paper
+/// border), larger than the photo and moved by the pointer while the print is
+/// hovered, clipped to the photo's box. Hidden at rest; a note has none. Under
+/// the band, a cover in the photo box's empty colour, clear at rest: a
+/// refreshed picture flashes in under it, the picture alone fading over that
+/// colour, never the paper.
 /// </summary>
 sealed class SheenLayer
 {

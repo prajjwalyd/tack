@@ -3,7 +3,7 @@ namespace Tack.Core.Pinboard.Words;
 /// <summary>
 /// The words of Clear board: the broom's name for screen readers and its
 /// tooltip, the notice that offers Undo, what is said with it (with the
-/// count, as the XAML board said it), and what Undo says once the prints are back.
+/// count), and what Undo says once the prints are back.
 /// </summary>
 public static class ClearLabels
 {
