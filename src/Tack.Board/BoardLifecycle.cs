@@ -136,11 +136,28 @@ sealed class BoardLifecycle
             Hidden?.Invoke();
             _scroller.Rest();
             frame.Views.Rest(_board.Row, _board.Held());
+            Collect();
         }
         if (effects.HasFlag(LifeEffects.StartGrace))
         {
             _grace.Start();
         }
+    }
+
+    /// <summary>
+    /// Hidden and kept warm: what the reveal's motions left behind is collected
+    /// now, not at the end of the grace period. Every motion makes animations
+    /// whose wrappers hold the compositor's native objects until they are
+    /// collected, and nothing else would collect them while Tack sleeps, so a
+    /// board revealed every minute or two never gave them back: measured,
+    /// 39 MB warm after one reveal, 52 MB after twenty and 65 MB after forty,
+    /// and a steady 38 MB with this. The heap is a few MB, and the board is
+    /// already out of sight.
+    /// </summary>
+    static void Collect()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
     }
 
     void MakeFrame()
