@@ -106,6 +106,30 @@ public sealed class Board
         return print;
     }
 
+    /// <summary>Takes every unkept print off the board; their files wait until the batch is undone or committed.</summary>
+    public ClearedPrints ClearUnkept()
+    {
+        var prints = _prints.Where(p => !p.Kept).ToArray();
+        _prints.RemoveAll(p => !p.Kept);
+        return new ClearedPrints(prints);
+    }
+
+    /// <summary>Puts cleared prints back with their ids and times, skipping any whose id or file is on the board again.</summary>
+    public IReadOnlyList<Print> Restore(IEnumerable<Print> prints)
+    {
+        var restored = new List<Print>();
+        foreach (var print in prints)
+        {
+            if (Find(print.Id) is null && FindPath(print.Path) is null)
+            {
+                _prints.Add(print);
+                restored.Add(print);
+            }
+        }
+        Arrange();
+        return restored;
+    }
+
     /// <summary>
     /// Keeps a print (it moves to the end of the kept ones) or stops keeping it
     /// (it goes back by when it was pinned, and ages out at once if it is past

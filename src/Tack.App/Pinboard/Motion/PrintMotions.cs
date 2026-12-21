@@ -122,9 +122,24 @@ sealed class PrintMotions : BoardPart
         _touched.Clear();
     }
 
+    /// <summary>Returns an undone print without animation when reduced motion is requested.</summary>
+    public void Restore(BoardItem item)
+    {
+        if (!State.Revealed || State.Reduced)
+        {
+            return;
+        }
+        var view = Board.Parts.Row.Wake(item);
+        Play(item, ClearMotions.RestoreDrop(Clock), view.Drop);
+        Play(item, ClearMotions.RestorePin(Clock), view.Pin);
+    }
+
+    /// <summary>Finishes a fall immediately when Undo restores the same print.</summary>
+    public void FinishLeaving(BoardItem item) => _leaving.Gone(item);
+
     public override void Added(BoardItem item, bool animate, Flight? flight)
     {
-        if (!animate && !Board.Parts.Row.IsHidden(item))
+        if (!animate && !State.Reduced && !Board.Parts.Row.IsHidden(item))
         {
             Glint(item);
         }
@@ -172,6 +187,11 @@ sealed class PrintMotions : BoardPart
         {
             _gusts.Stop();
             Swings.Clear();
+            _leaving.ForgetAll();
+            foreach (var item in _touched.Where(item => !item.Leaving))
+            {
+                MotionRest.Put(item, Board.Keyframer);
+            }
             return;
         }
         _gusts.Start();
