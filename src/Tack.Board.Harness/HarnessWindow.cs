@@ -58,6 +58,7 @@ static unsafe class HarnessWindow
         StillDragCancel,
         StillDragOut,
         StillDragTuck,
+        FilmClear,
     }
 
     /// <summary>Each hotkey (with Ctrl+Alt+Shift) and what it does.</summary>
@@ -125,7 +126,7 @@ static unsafe class HarnessWindow
                 }
                 return default;
             }
-            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.StillDragTuck)
+            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.FilmClear)
             {
                 s_handler?.Invoke((Command)(message - PInvoke.WM_APP));
                 return default;

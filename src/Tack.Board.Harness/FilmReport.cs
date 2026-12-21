@@ -10,7 +10,9 @@ namespace Tack.Board.Harness;
 /// from the last frame ("off": a print at rest is 0, a blink or a jump after
 /// the landing shows as it rising again), and the box around everything that
 /// differs from the first frame (in film pixels, <see cref="Film.Step"/>
-/// screen pixels each). The frames themselves go into sheets of
+/// screen pixels each), and how long the UI thread took to answer then
+/// ("ui", ms; <see cref="UiProbe"/>) and how many frames the desktop
+/// composed in the refreshes since the frame before ("dwm"; <see cref="DwmFrames"/>). The frames themselves go into sheets of
 /// <see cref="PerSheet"/> in %TEMP%, read left to right, top to bottom.
 /// </summary>
 static class FilmReport
@@ -22,7 +24,7 @@ static class FilmReport
     /// <summary>A pixel differs when its channels differ by more than this, together: compression and dithering stay under it.</summary>
     const int Threshold = 36;
 
-    public static void Write(string name, List<(double Ms, byte[] Pixels)> frames, int w, int h)
+    public static void Write(string name, List<(double Ms, byte[] Pixels)> frames, UiProbe probe, DwmFrames composed, int w, int h)
     {
         if (frames.Count == 0)
         {
@@ -35,7 +37,7 @@ static class FilmReport
             var moved = i == 0 ? 0 : Count(pixels, frames[i - 1].Pixels);
             var off = Count(pixels, last);
             var box = Box(pixels, first, w, h);
-            HarnessLog.Write(string.Create(CultureInfo.InvariantCulture, $"film: {name} {i} t={ms:F0} moved={moved} off={off} box={box}"));
+            HarnessLog.Write(string.Create(CultureInfo.InvariantCulture, $"film: {name} {i} t={ms:F0} moved={moved} off={off} box={box} ui={probe.Wait(i):F1} dwm={composed.Since(i)}"));
         }
         var stamp = DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture);
         for (var s = 0; s * PerSheet < frames.Count; s++)
