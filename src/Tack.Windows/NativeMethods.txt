@@ -34,6 +34,7 @@ GetCurrentThread
 GetCurrentThreadId
 GetCursorPos
 GetDIBits
+GetDoubleClickTime
 GetDC
 GetDpiForMonitor
 GetDpiForWindow
@@ -47,6 +48,7 @@ GetPackageFullName
 GetPhysicalCursorPos
 GetProcAddress
 GetStockObject
+GetSystemMetricsForDpi
 GetThreadTimes
 GetWindow
 GetWindowLongPtr

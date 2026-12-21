@@ -19,14 +19,14 @@ namespace Tack.Core.Pinboard.Input;
 /// </remarks>
 public sealed class GestureMachine
 {
-    /// <summary>How long a click waits for a second press before it copies.</summary>
-    public const int DoubleClickMs = 260;
+    /// <summary>The double-click time when Windows gives none, as in tests.</summary>
+    public const int DefaultDoubleClickMs = 260;
+
+    /// <summary>The drag distance when Windows gives none, as in tests.</summary>
+    public const double DefaultDragPx = 4;
 
     /// <summary>How long a press is held to edit; the print sinks over the same time.</summary>
     public const int HoldMs = 520;
-
-    /// <summary>How far a press moves, logical px in a straight line, before it is a drag.</summary>
-    public const double DragPx = 4;
 
     /// <summary>After the keyboard asked for a menu, how long a right click opens none.</summary>
     public const int KeyboardMenuMs = 600;
@@ -41,6 +41,16 @@ public sealed class GestureMachine
     string? _clickId;
     long _clickedAt;
     long? _keyboardMenuAt;
+
+    /// <summary>Times and distances as Windows' mouse settings give them; anything not above zero keeps the default.</summary>
+    public GestureMachine(int doubleClickMs = DefaultDoubleClickMs, double dragPx = DefaultDragPx) =>
+        (DoubleClickMs, DragPx) = (doubleClickMs > 0 ? doubleClickMs : DefaultDoubleClickMs, dragPx > 0 ? dragPx : DefaultDragPx);
+
+    /// <summary>How long a click waits for a second press before it copies.</summary>
+    public int DoubleClickMs { get; }
+
+    /// <summary>How far a press moves, logical px in a straight line, before it is a drag.</summary>
+    public double DragPx { get; }
 
     /// <summary>The print a press is held on, until the button comes up (or, for a drag, until the drag ends).</summary>
     public string? PressId => _pressId;

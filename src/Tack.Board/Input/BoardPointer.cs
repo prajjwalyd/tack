@@ -2,6 +2,7 @@ using Tack.Board.Prints;
 using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Motion;
 using Tack.Core.Threading;
+using Tack.Windows.Input;
 
 namespace Tack.Board.Input;
 
@@ -17,7 +18,7 @@ namespace Tack.Board.Input;
 /// </summary>
 sealed class BoardPointer : IBoardPointer
 {
-    readonly GestureMachine _machine = new();
+    readonly GestureMachine _machine = new(MouseSettings.DoubleClickMs(), MouseSettings.DragPx());
     readonly BoardSight _sight;
     readonly IUiQueue _ui;
     readonly GestureOutcomes _outcomes;
