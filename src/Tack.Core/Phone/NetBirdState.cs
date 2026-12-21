@@ -18,5 +18,12 @@ public enum NetBirdState
     /// <summary>Connected by another Windows account on this PC, which alone may see its peers.</summary>
     OtherAccount,
 
+    /// <summary>
+    /// Connected, but NetBird reaches no other device from this PC: none is
+    /// signed in to the account yet, or its access policies keep them apart.
+    /// The board is served all the same, for the moment one appears.
+    /// </summary>
+    Alone,
+
     Connected,
 }

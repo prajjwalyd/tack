@@ -33,8 +33,20 @@ public class PhonePageWordsTests
     [InlineData(NetBirdState.SignIn, "NetBird on this PC needs you to sign in again. Sign in, and Tack picks it up.")]
     [InlineData(NetBirdState.OtherAccount,
         "Another Windows account on this PC has NetBird connected. Tack can share your board once NetBird is connected in yours.")]
+    [InlineData(NetBirdState.Alone,
+        "NetBird doesn't connect this PC to any other device yet. Sign in to NetBird on your phone with the same account. " +
+        "If it's signed in already, check NetBird's access policies: they must let your devices reach each other.")]
     public void The_body_says_why_NetBird_cannot_carry_the_board(NetBirdState netBird, string text) =>
         Assert.Equal(new PhoneBody(PhoneBodyKind.Disconnected, text), PhoneWords.Body(new PhoneState { On = true, NetBird = netBird }));
+
+    [Fact]
+    public void Alone_the_page_says_why_in_place_of_a_code_no_phone_can_reach()
+    {
+        var alone = new PhoneState { On = true, NetBird = NetBirdState.Alone, Serving = true, Address = "http://my-pc.netbird.cloud:7717" };
+
+        Assert.Equal(PhoneBodyKind.Disconnected, PhoneWords.Body(alone).Kind);
+        Assert.Equal(PhoneBodyKind.Share, PhoneWords.Body(alone with { NetBird = NetBirdState.Connected }).Kind);
+    }
 
     [Fact]
     public void The_address_is_shown_with_the_QR_code_when_there_is_one()

@@ -45,7 +45,7 @@ static class DevNetBird
             var fqdn = Text(root, "fqdn").TrimEnd('.');
             if (NetBirdStatus.ParseIpv4(Text(root, "netbirdIp")) is { } me && fqdn.Length > 0)
             {
-                return new NetBirdLook(NetBirdState.Connected, new NetBirdStatus(me, fqdn, peers));
+                return NetBirdLook.Connected(new NetBirdStatus(me, fqdn, peers));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)

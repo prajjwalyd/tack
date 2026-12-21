@@ -99,7 +99,8 @@ public static class PhoneWords
     /// <summary>
     /// Why NetBird cannot carry the board yet, with the switch on: the card's
     /// line and the page's words. Null when it is connected (or not installed,
-    /// which has words of its own).
+    /// which has words of its own). Alone, the board is served, but a code no
+    /// phone can reach would only puzzle, so the page says why instead.
     /// </summary>
     static (string Card, string Page)? NotReady(NetBirdState netBird) => netBird switch
     {
@@ -111,6 +112,9 @@ public static class PhoneWords
             "NetBird on this PC needs you to sign in again. Sign in, and Tack picks it up."),
         NetBirdState.OtherAccount => ("NetBird is in use by another account",
             "Another Windows account on this PC has NetBird connected. Tack can share your board once NetBird is connected in yours."),
+        NetBirdState.Alone => ("No other devices on NetBird",
+            "NetBird doesn't connect this PC to any other device yet. Sign in to NetBird on your phone with the same account. " +
+            "If it's signed in already, check NetBird's access policies: they must let your devices reach each other."),
         _ => null,
     };
 

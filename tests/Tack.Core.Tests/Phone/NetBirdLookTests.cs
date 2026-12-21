@@ -6,7 +6,8 @@ namespace Tack.Core.Tests.Phone;
 
 public class NetBirdLookTests
 {
-    static readonly NetBirdStatus Status = new(IPAddress.Parse("100.90.53.74"), "my-pc.netbird.cloud", []);
+    static readonly NetBirdStatus Status = new(IPAddress.Parse("100.90.53.74"), "my-pc.netbird.cloud",
+        [new Peer(IPAddress.Parse("100.90.16.181"), "pixel.netbird.cloud", "key")]);
 
     [Theory]
     [InlineData("Connected")]
@@ -14,6 +15,14 @@ public class NetBirdLookTests
     [InlineData("Idle")]
     public void An_address_is_connected_whatever_the_word(string state) =>
         Assert.Equal(new NetBirdLook(NetBirdState.Connected, Status), NetBirdLook.Of(new DaemonStatus(state, true, Status)));
+
+    [Fact]
+    public void An_address_with_no_peers_is_alone_and_keeps_its_status()
+    {
+        var alone = Status with { Peers = [] };
+
+        Assert.Equal(new NetBirdLook(NetBirdState.Alone, alone), NetBirdLook.Of(new DaemonStatus("Connected", true, alone)));
+    }
 
     [Theory]
     [InlineData("NeedsLogin", true, NetBirdState.SignIn)]

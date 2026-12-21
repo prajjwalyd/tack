@@ -43,6 +43,7 @@ public class PhoneCardWordsTests
     [InlineData(NetBirdState.NotRunning, "NetBird isn't running")]
     [InlineData(NetBirdState.SignIn, "NetBird needs you to sign in")]
     [InlineData(NetBirdState.OtherAccount, "NetBird is in use by another account")]
+    [InlineData(NetBirdState.Alone, "No other devices on NetBird")]
     public void The_card_says_why_NetBird_cannot_carry_the_board(NetBirdState netBird, string status)
     {
         var card = PhoneWords.Card(new PhoneState { On = true, NetBird = netBird });
