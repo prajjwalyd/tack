@@ -6,7 +6,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="True" UseSystemFocusVisuals="True">
-    <Border Padding="14,12,14,14" CornerRadius="8" BorderThickness="2"
+    <Border Padding="14" CornerRadius="8" BorderThickness="2"
             Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}">
         <StackPanel>
             <Grid ColumnSpacing="12">
