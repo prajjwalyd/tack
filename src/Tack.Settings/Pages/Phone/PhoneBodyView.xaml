@@ -24,9 +24,10 @@
             <TextBlock x:Name="NoteText" Margin="16,12,16,14" Style="{StaticResource BodyTextBlockStyle}" FontSize="13" TextWrapping="Wrap" />
         </Border>
 
-        <!-- Being served: the code, black on white in every theme so it scans, and the address. -->
+        <!-- Being served: the code, black on white in every theme so it scans, and the address. The code has no room of
+             its own over it, as text has, so 16 px above it match the room under the last line. -->
         <Border x:Name="ShareCard" Style="{StaticResource SettingsCard}" Visibility="Collapsed">
-            <StackPanel Style="{StaticResource SettingsBlock}" Spacing="8" HorizontalAlignment="Stretch">
+            <StackPanel Style="{StaticResource SettingsBlock}" Padding="16,16,16,12" Spacing="8" HorizontalAlignment="Stretch">
                 <Border x:Name="QrTile" Width="164" Height="164" Padding="8" CornerRadius="8" HorizontalAlignment="Center"
                         Background="White" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                     <Path x:Name="QrPath" Fill="Black" Stretch="Uniform" />

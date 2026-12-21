@@ -43,9 +43,10 @@
         <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
     </Style>
 
-    <!-- A card that is one block: a description and its control. -->
+    <!-- A card that is one block: a description and its control. 12 px above and below, as the text at either end
+         brings room of its own over its capitals and under its line. -->
     <Style x:Key="SettingsBlock" TargetType="StackPanel">
-        <Setter Property="Padding" Value="16,12,16,16" />
+        <Setter Property="Padding" Value="16,12" />
         <Setter Property="Spacing" Value="12" />
     </Style>
 
