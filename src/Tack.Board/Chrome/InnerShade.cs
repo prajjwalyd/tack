@@ -26,24 +26,27 @@ sealed class InnerShade
 
     static readonly double[] Points = [0, Hairline - 1e-3, Hairline, 1, 1.5, 2, 2.5, Depth];
 
-    readonly RoundedClip _clip;
     readonly CompositionLinearGradientBrush _leftBrush;
     readonly CompositionLinearGradientBrush _rightBrush;
     readonly CompositionLinearGradientBrush _bottomBrush;
-    readonly SpriteVisual _left;
-    readonly SpriteVisual _right;
-    readonly SpriteVisual _bottom;
 
-    public InnerShade(Compositor compositor)
+    public InnerShade(Compositor compositor, ChromeWidth width)
     {
         Visual = compositor.CreateContainerVisual();
         Visual.Offset = new Vector3((float)BoardMetrics.FrameWidth, 0, 0);
-        _clip = new RoundedClip(compositor, BoardMetrics.BoardRadius - BoardMetrics.FrameWidth);
-        Visual.Clip = _clip.Clip;
+        var clip = new RoundedClip(compositor, BoardMetrics.BoardRadius - BoardMetrics.FrameWidth);
+        Visual.Clip = clip.Clip;
         _leftBrush = Gradients.Across(compositor);
         _rightBrush = Gradients.Linear(compositor, Vector2.UnitX, Vector2.Zero);
         _bottomBrush = Gradients.Linear(compositor, Vector2.UnitY, Vector2.Zero);
-        (_left, _right, _bottom) = (Sprite(compositor, _leftBrush), Sprite(compositor, _rightBrush), Sprite(compositor, _bottomBrush));
+        var (left, right, bottom) = (Sprite(compositor, _leftBrush), Sprite(compositor, _rightBrush), Sprite(compositor, _bottomBrush));
+        // Inside the rails: the board less the two side rails.
+        var less = 2 * BoardMetrics.FrameWidth;
+        clip.Follow(width, less, Height);
+        left.Size = right.Size = new Vector2((float)Depth, (float)Height);
+        width.Right(right, -less - Depth, 0);
+        width.Size(bottom, -less, Depth);
+        bottom.Offset = new Vector3(0, (float)(Height - Depth), 0);
     }
 
     public ContainerVisual Visual { get; }
@@ -64,17 +67,6 @@ sealed class InnerShade
         Gradients.SetStops(_leftBrush, side);
         Gradients.SetStops(_rightBrush, side);
         Gradients.SetStops(_bottomBrush, Gradients.Profile(colour, Points, Depth, Bottom));
-    }
-
-    /// <summary>For a board <paramref name="boardWidth"/> wide.</summary>
-    public void Resize(double boardWidth)
-    {
-        var width = (float)(boardWidth - 2 * BoardMetrics.FrameWidth);
-        _clip.Resize(width, Height);
-        _left.Size = _right.Size = new Vector2((float)Depth, (float)Height);
-        _right.Offset = new Vector3(width - (float)Depth, 0, 0);
-        _bottom.Size = new Vector2(width, (float)Depth);
-        _bottom.Offset = new Vector3(0, (float)(Height - Depth), 0);
     }
 
     SpriteVisual Sprite(Compositor compositor, CompositionBrush brush)

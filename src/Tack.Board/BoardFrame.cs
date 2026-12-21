@@ -59,7 +59,7 @@ sealed class BoardFrame : IDisposable
         Kit = new Prints.MotionKit(Keyframer, clock);
         Views = new PrintViews(Scene, Compositor, Kit);
         _fades = new RailFades(Scene, clock);
-        _cork = new CorkSlide(Scene.Cork, Keyframer);
+        _cork = new CorkSlide(Scene.Chrome, DrawRegion);
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
         Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil);
         Place = place;
@@ -208,11 +208,13 @@ sealed class BoardFrame : IDisposable
         }
     }
 
+    /// <summary>The board and what reaches past it, as wide as the cork is drawn while it glides narrower: the window shrinks once it has.</summary>
     void DrawRegion()
     {
         var s = Place.Scale;
-        var left = Math.Max(0, (int)Math.Floor((StageX - ReachSides) * s));
-        var right = Math.Min(Place.Size.W, (int)Math.Ceiling((StageX + Width + ReachSides) * s));
+        var past = (_cork.Widest - Width) / 2 + ReachSides;
+        var left = Math.Max(0, (int)Math.Floor((StageX - past) * s));
+        var right = Math.Min(Place.Size.W, (int)Math.Ceiling((StageX + Width + past) * s));
         Window.SetRegion(_whole ? new Rect(0, 0, Place.Size.W, Place.Size.H) : new Rect(left, 0, right - left, (int)Math.Ceiling(ReachDown * s)));
     }
 

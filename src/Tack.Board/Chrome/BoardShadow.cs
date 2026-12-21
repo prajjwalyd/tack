@@ -12,9 +12,10 @@ namespace Tack.Board.Chrome;
 /// (14 px down, 34 px blur, drawn in 6 px from the board's sides), a tight one
 /// just under its edge (1 px down, 2 px blur), and a 1 px dark ring round it.
 /// The wide one is a blurred rectangle, which is the product of a blurred
-/// edge across and a blurred edge down: one sprite whose colour fades down
-/// and whose mask fades at the sides, rebuilt when the board's width changes.
-/// The tight one and the ring follow the rounded corners. All of it reaches up
+/// edge across and a blurred edge down: a colour fading down, as wide as the
+/// board less its blurred sides, and at each side the same colour under a
+/// mask fading across, so only the middle follows the board's width. The
+/// tight one and the ring follow the rounded corners. All of it reaches up
 /// past the board's top, out of sight above the screen.
 /// </summary>
 sealed class BoardShadow
@@ -33,46 +34,49 @@ sealed class BoardShadow
     /// <summary>The tight shadow's strength in the one pixel it shows beyond the ring.</summary>
     const double TightShare = 0.31;
 
+    /// <summary>The wide one, down: to its blurred bottom edge, past the board's by the drop less the inset, and that edge's blur.</summary>
+    const double WideHeight = Height + WideDrop - WideInset + Reach;
+
+    /// <summary>Each blurred side of the wide one, across: its edge in the middle, 6 px in from the board's.</summary>
+    const double Side = 2 * Reach;
+
     readonly CompositionLinearGradientBrush _fall;
-    readonly CompositionLinearGradientBrush _sides;
-    readonly SpriteVisual _wide;
-    readonly ShapeVisual _outline;
-    readonly CompositionRoundedRectangleGeometry _tightShape;
-    readonly CompositionRoundedRectangleGeometry _ringShape;
     readonly CompositionColorBrush _tight;
     readonly CompositionColorBrush _ring;
-    double _width;
 
-    public BoardShadow(Compositor compositor)
+    public BoardShadow(Compositor compositor, ChromeWidth width)
     {
         Visual = compositor.CreateContainerVisual();
         _fall = Gradients.Down(compositor);
-        _sides = Gradients.Across(compositor);
-        var brush = compositor.CreateMaskBrush();
-        (brush.Source, brush.Mask) = (_fall, _sides);
-        _wide = compositor.CreateSpriteVisual();
-        _wide.Brush = brush;
-        _wide.Offset = new Vector3((float)(WideInset - Reach), 0, 0);
-        Visual.Children.InsertAtTop(_wide);
+        var left = Wide(compositor, Edge(compositor, Gradients.Across(compositor)), Side);
+        left.Offset = new Vector3((float)(WideInset - Reach), 0, 0);
+        var middle = Wide(compositor, _fall, 0);
+        middle.Offset = new Vector3((float)(WideInset + Reach), 0, 0);
+        width.Size(middle, -2 * (WideInset + Reach), WideHeight);
+        var right = Wide(compositor, Edge(compositor, Gradients.Linear(compositor, Vector2.UnitX, Vector2.Zero)), Side);
+        width.Right(right, -(WideInset + Reach), 0);
 
-        _outline = compositor.CreateShapeVisual();
-        _outline.Offset = new Vector3(-4, -Above, 0);
+        var outline = compositor.CreateShapeVisual();
+        outline.Offset = new Vector3(-4, -Above, 0);
+        width.Size(outline, 8, Height + Above + 4);
         (_tight, _ring) = (compositor.CreateColorBrush(), compositor.CreateColorBrush());
         // The tight shadow, 1 px wider all round and 1 px down: beyond the ring it shows only below.
-        _tightShape = compositor.CreateRoundedRectangleGeometry();
-        _tightShape.CornerRadius = new Vector2((float)Radius + 1);
-        _tightShape.Offset = new Vector2(4 - 1, Above / 2 + 1);
-        var tight = compositor.CreateSpriteShape(_tightShape);
+        var tightShape = compositor.CreateRoundedRectangleGeometry();
+        tightShape.CornerRadius = new Vector2((float)Radius + 1);
+        tightShape.Offset = new Vector2(4 - 1, Above / 2 + 1);
+        width.Size(tightShape, 2, Height + Above / 2 + 1);
+        var tight = compositor.CreateSpriteShape(tightShape);
         tight.FillBrush = _tight;
         // The ring: a 1 px stroke along the middle of the pixel outside the board.
-        _ringShape = compositor.CreateRoundedRectangleGeometry();
-        _ringShape.CornerRadius = new Vector2((float)Radius + 0.5f);
-        _ringShape.Offset = new Vector2(4 - 0.5f, Above / 2);
-        var ring = compositor.CreateSpriteShape(_ringShape);
+        var ringShape = compositor.CreateRoundedRectangleGeometry();
+        ringShape.CornerRadius = new Vector2((float)Radius + 0.5f);
+        ringShape.Offset = new Vector2(4 - 0.5f, Above / 2);
+        width.Size(ringShape, 1, Height + Above / 2 + 0.5f);
+        var ring = compositor.CreateSpriteShape(ringShape);
         (ring.StrokeBrush, ring.StrokeThickness) = (_ring, 1);
-        _outline.Shapes.Add(tight);
-        _outline.Shapes.Add(ring);
-        Visual.Children.InsertAtTop(_outline);
+        outline.Shapes.Add(tight);
+        outline.Shapes.Add(ring);
+        Visual.Children.InsertAtTop(outline);
     }
 
     public ContainerVisual Visual { get; }
@@ -85,28 +89,32 @@ sealed class BoardShadow
         _ring.Color = (dark ? new Rgba(0, 0, 0, 0.65) : new Rgba(20, 28, 34, 0.38)).ToColor();
         // Down the sprite: full strength until the blurred bottom edge, 14 px below the board's, less the inset.
         var bottom = Height + WideDrop - WideInset;
-        var length = bottom + Reach;
-        Gradients.SetStops(_fall, Gradients.Profile(wide.ToColor(), [0, .. Gradients.Steps(bottom - Reach, length, 13)], length,
+        Gradients.SetStops(_fall, Gradients.Profile(wide.ToColor(), [0, .. Gradients.Steps(bottom - Reach, WideHeight, 13)], WideHeight,
             y => Blur.Cover(bottom - y, WideSigma)));
-        Resize(_width);
     }
 
-    public void Resize(double width)
+    /// <summary>
+    /// A part of the wide one, <paramref name="across"/> wide (or bound to the
+    /// board's width), painted with <paramref name="brush"/>. Its edges are
+    /// hard, so the parts meet without a seam at any width.
+    /// </summary>
+    SpriteVisual Wide(Compositor compositor, CompositionBrush brush, double across)
     {
-        _width = width;
-        if (width <= 0)
-        {
-            return;
-        }
-        var w = (float)width;
-        _tightShape.Size = new Vector2(w + 2, (float)Height + Above / 2 + 1);
-        _ringShape.Size = new Vector2(w + 1, (float)Height + Above / 2 + 0.5f);
-        _outline.Size = new Vector2(w + 8, (float)Height + Above + 4);
-        // Across the sprite: the shape runs from Reach to (its width - Reach), its sides blurred.
-        var length = width - 2 * WideInset + 2 * Reach;
-        _wide.Size = new Vector2((float)length, (float)(Height + WideDrop - WideInset + Reach));
-        double Cover(double x) => Blur.Cover(x - Reach, WideSigma) - Blur.Cover(x - (length - Reach), WideSigma);
-        var points = Gradients.Steps(0, 2 * Reach, 13).Concat(Gradients.Steps(length - 2 * Reach, length, 13));
-        Gradients.SetStops(_sides, Gradients.Profile(Color.FromArgb(255, 255, 255, 255), points, length, Cover));
+        var sprite = compositor.CreateSpriteVisual();
+        sprite.Brush = brush;
+        sprite.BorderMode = CompositionBorderMode.Hard;
+        sprite.Size = new Vector2((float)across, (float)WideHeight);
+        Visual.Children.InsertAtTop(sprite);
+        return sprite;
+    }
+
+    /// <summary>The wide one's colour under a mask along <paramref name="across"/>: its blurred edge, from nothing to the whole.</summary>
+    CompositionMaskBrush Edge(Compositor compositor, CompositionLinearGradientBrush across)
+    {
+        Gradients.SetStops(across, Gradients.Profile(Color.FromArgb(255, 255, 255, 255), Gradients.Steps(0, Side, 13), Side,
+            x => Blur.Cover(x - Reach, WideSigma)));
+        var mask = compositor.CreateMaskBrush();
+        (mask.Source, mask.Mask) = (_fall, across);
+        return mask;
     }
 }
