@@ -16,6 +16,13 @@ static class Icons
         Figure((6.4, 6.4), false, Line(11.6, 11.6)),
         Figure((11.6, 6.4), false, Line(6.4, 11.6)));
 
+    /// <summary>The corner clear button's broom, on an 18 px grid.</summary>
+    public static Path Broom() => Stroke(18, 1.5,
+        Figure((12.5, 4.5), false, Line(8.5, 9)),
+        Figure((7, 7.8), true, Line(11, 11.1), Line(8.2, 14), Line(4, 10.4)),
+        Figure((6.8, 9.8), false, Line(5.7, 11.1)),
+        Figure((8.5, 11.3), false, Line(7.4, 12.5)));
+
     /// <summary>The Keep button's bookmark, on an 18 px grid; filled while kept.</summary>
     public static Path Keep() => Stroke(18, 1.5,
         Figure((6.6, 5.1), true,
