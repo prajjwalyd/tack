@@ -12,7 +12,7 @@ the job summary.
 Part of the upgrade check (see Common.ps1): only on a throwaway machine.
 
 .EXAMPLE
-./scripts/upgrade/Test-UninstallDeletingData.ps1 -Installer artifacts/installer/Tack_0.3.0_x64-setup.exe
+./scripts/upgrade/Test-UninstallDeletingData.ps1 -Installer artifacts/installer/Tack_X.Y.Z_x64-setup.exe
 #>
 param([Parameter(Mandatory)] [string] $Installer)
 . "$PSScriptRoot/Common.ps1"

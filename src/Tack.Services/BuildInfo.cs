@@ -15,7 +15,7 @@ public static class BuildInfo
     public const bool IsDevelopment = false;
 #endif
 
-    /// <summary>This version of Tack, as "0.3.0": the build's version, without any source revision after a "+".</summary>
+    /// <summary>This version of Tack, as "X.Y.Z": the build's version, without any source revision after a "+".</summary>
     public static string Version { get; } =
         (typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "")
             .Split('+')[0];

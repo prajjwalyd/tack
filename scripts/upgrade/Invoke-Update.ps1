@@ -12,7 +12,7 @@ end after its 10 seconds' wait.
 Part of the upgrade check (see Common.ps1): only on a throwaway machine.
 
 .EXAMPLE
-./scripts/upgrade/Invoke-Update.ps1 -Installer artifacts/installer/Tack_0.3.0_x64-setup.exe -AsTack02
+./scripts/upgrade/Invoke-Update.ps1 -Installer artifacts/installer/Tack_X.Y.Z_x64-setup.exe -AsTack02
 #>
 param(
     [Parameter(Mandatory)] [string] $Installer,

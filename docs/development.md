@@ -361,7 +361,7 @@ architecture from a Native AOT publish folder:
 ```powershell
 dotnet publish src/Tack -c Release -r win-x64 -o artifacts/win-x64
 ./scripts/release/Build-Installer.ps1 -PublishDir artifacts/win-x64 -Arch x64
-# artifacts/installer/Tack_0.3.0_x64-setup.exe
+# artifacts/installer/Tack_X.Y.Z_x64-setup.exe
 ```
 
 The version comes from `Directory.Build.props`, and a compiler warning fails
@@ -459,8 +459,8 @@ virtual machine.
 
 ## Releases
 
-Push a tag that matches `<Version>` in `Directory.Build.props` (`v0.3.0` for
-`0.3.0`). The release workflow (`.github/workflows/release.yml`):
+Push a tag that matches `<Version>` in `Directory.Build.props` (`vX.Y.Z` for
+`X.Y.Z`). The release workflow (`.github/workflows/release.yml`):
 
 1. checks the tag against the version and creates a **draft** release;
 2. per architecture, publishes with Native AOT, compiles the installer,
@@ -536,12 +536,12 @@ $exe = ./scripts/release/Build-Installer.ps1 -PublishDir "$scratch\win-x64" -Arc
 ./scripts/release/Sign-Installer.ps1 -Fetch
 $env:TAURI_SIGNING_PRIVATE_KEY_PATH = "$scratch\test.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = 'throwaway'
-./scripts/release/Sign-Installer.ps1 -Installer $exe -Version 0.3.0
-./scripts/release/Sign-Installer.ps1 -Installer "$scratch\Tack_0.3.0_arm64-setup.exe" -Version 0.3.0
+./scripts/release/Sign-Installer.ps1 -Installer $exe -Version 0.4.0
+./scripts/release/Sign-Installer.ps1 -Installer "$scratch\Tack_0.4.0_arm64-setup.exe" -Version 0.4.0
 
-./scripts/release/New-LatestJson.ps1 -Version 0.3.0 -Tag v0.3.0 -Repository prajjwalyd/tack `
-    -X64Signature "$exe.sig" -Arm64Signature "$scratch\Tack_0.3.0_arm64-setup.exe.sig" -OutFile "$scratch\latest.json"
-./scripts/release/Test-LatestJson.ps1 -Path "$scratch\latest.json" -Version 0.3.0 -Tag v0.3.0 `
+./scripts/release/New-LatestJson.ps1 -Version 0.4.0 -Tag v0.4.0 -Repository prajjwalyd/tack `
+    -X64Signature "$exe.sig" -Arm64Signature "$scratch\Tack_0.4.0_arm64-setup.exe.sig" -OutFile "$scratch\latest.json"
+./scripts/release/Test-LatestJson.ps1 -Path "$scratch\latest.json" -Version 0.4.0 -Tag v0.4.0 `
     -Repository prajjwalyd/tack -PublicKey (Get-Content -Raw "$scratch\test.key.pub")
 ```
 

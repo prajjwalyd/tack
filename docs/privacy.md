@@ -31,7 +31,7 @@ file that names the newest release, its notes and the address and signature
 of its installer. GitHub answers by passing the request on to its download
 servers (`githubusercontent.com`); Tack follows that only over HTTPS, at most
 five hops. The request carries what any HTTPS request does: your IP address,
-the time, and a `User-Agent` of `Tack/<version>` (for example `Tack/0.3.0`).
+the time, and a `User-Agent` of `Tack/<version>` (for example `Tack/0.4.0`).
 It does not carry your Windows version, an identifier, a cookie, or anything
 from your board. The check and the installer it names both come from Tack's
 GitHub releases; Tack insists on HTTPS for every address rather than on a
