@@ -96,13 +96,14 @@ begin
   end;
 end;
 
-{ Ends a running Tack and removes the Run value, before the files go. }
+{ Ends a running Tack and its Settings, and removes the Run value, before the files go. }
 procedure BeforeUninstall;
 var
   Paths: TArrayOfString;
 begin
-  SetArrayLength(Paths, 1);
+  SetArrayLength(Paths, 2);
   Paths[0] := ExpandConstant('{app}\Tack.exe');
+  Paths[1] := ExpandConstant('{app}\Tack.Settings.exe');
   if CloseTack(Paths, 0, False) <> '' then
     Log('Tack is still running; its files may stay behind.');
   { Written by Tack itself ("Start with Windows"), so not in the uninstall
