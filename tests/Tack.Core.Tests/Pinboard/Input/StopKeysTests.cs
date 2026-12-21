@@ -80,6 +80,7 @@ public class StopKeysTests
         Assert.Equal(KeyboardAction.Stay, Press(BoardKey.Delete, KeyStop.Tip).Action);
         Assert.Equal(KeyboardAction.Stay, Press(BoardKey.K, KeyStop.Clear, All).Action);
         Assert.Equal(KeyboardAction.Stay, Press(BoardKey.Menu, KeyStop.Undo, All).Action);
+        Assert.Equal(KeyboardAction.Stay, Press(BoardKey.Right, KeyStop.Clear, All, KeyModifiers.Ctrl).Action);
         Assert.False(Press(BoardKey.None, KeyStop.Tip).Handled);
     }
 
@@ -88,6 +89,7 @@ public class StopKeysTests
     {
         Assert.Equal(KeyboardAction.Unpin, Press(BoardKey.Delete, KeyStop.Row).Action);
         Assert.Equal(KeyboardAction.Copy, Press(BoardKey.Enter, KeyStop.Row).Action);
+        Assert.Equal(new KeyboardCommand(KeyboardAction.Reorder, 0), Press(BoardKey.Left, KeyStop.Row, mods: KeyModifiers.Ctrl));
         Assert.False(Press(BoardKey.Space, KeyStop.Row).Handled);
     }
 

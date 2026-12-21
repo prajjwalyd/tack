@@ -30,11 +30,18 @@ internal sealed class StoredBoard
 
     public bool Flight { get; set; } = true;
 
+    public bool Slide { get; set; }
+
+    [JsonConverter(typeof(BoardSizeJsonConverter))]
+    public int BoardSize { get; set; } = BoardSizes.Default;
+
     public StoredAppearance Appearance { get; set; } = new();
 
     public StoredUpdates Updates { get; set; } = new();
 
     public bool SnipTipShown { get; set; }
+
+    public bool Welcome { get; set; }
 
     public string ToggleShortcut { get; set; } = Chord.DefaultToggle;
 
@@ -48,9 +55,12 @@ internal sealed class StoredBoard
         EdgeReveal = EdgeReveal,
         Reveal = Reveal,
         Flight = Flight,
+        Slide = Slide,
+        BoardSize = BoardSize,
         Appearance = Appearance.ToSettings(),
         Updates = Updates.ToSettings(),
         SnipTipShown = SnipTipShown,
+        Welcome = Welcome,
         ToggleShortcut = ToggleShortcut,
         PinShortcut = PinShortcut,
         Phone = Phone.ToSettings(),
@@ -64,9 +74,12 @@ internal sealed class StoredBoard
         EdgeReveal = settings.EdgeReveal,
         Reveal = settings.Reveal,
         Flight = settings.Flight,
+        Slide = settings.Slide,
+        BoardSize = settings.BoardSize,
         Appearance = StoredAppearance.Of(settings.Appearance),
         Updates = StoredUpdates.Of(settings.Updates),
         SnipTipShown = settings.SnipTipShown,
+        Welcome = settings.Welcome,
         ToggleShortcut = settings.ToggleShortcut,
         PinShortcut = settings.PinShortcut,
         Phone = StoredPhone.Of(settings.Phone),

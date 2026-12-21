@@ -93,32 +93,32 @@ public sealed class PhoneRoutes
             case "/manifest.webmanifest":
                 return PhoneResponse.Bytes(200, "application/manifest+json", Manifest);
             case "/api/board":
-                var verdict = await GateAsync(from.Peer, ours).ConfigureAwait(false);
+                var verdict = Gate(from.Peer, ours);
                 return verdict is Verdict.Allowed
                     ? BoardResponse.Of(_host.Prints(), PhoneAddress.PcName(from.Me), from.Peer.ShortName,
                         head.Header("If-None-Match"))
                     : Refusal(verdict, from);
             case "/api/events":
                 return FromThisPagesStream(head)
-                    ? await EventsAsync(from.Peer).ConfigureAwait(false)
+                    ? Events(from.Peer)
                     : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(ThumbPrefix, StringComparison.Ordinal))
         {
-            return await GateAsync(from.Peer, ours: false).ConfigureAwait(false) is Verdict.Allowed
+            return Gate(from.Peer, ours: false) is Verdict.Allowed
                 ? PictureResponse.Thumb(_host.Find(path[ThumbPrefix.Length..]))
                 : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(PrintPrefix, StringComparison.Ordinal))
         {
-            return await GateAsync(from.Peer, ours: false).ConfigureAwait(false) is Verdict.Allowed
+            return Gate(from.Peer, ours: false) is Verdict.Allowed
                 ? await PictureResponse.FullAsync(_host, _host.Find(path[PrintPrefix.Length..])).ConfigureAwait(false)
                 : PhoneResponse.Empty(403);
         }
         if (path.StartsWith(FilePrefix, StringComparison.Ordinal))
         {
             // Only a file print on the board, by its id: never a path the request names.
-            return await GateAsync(from.Peer, ours: false).ConfigureAwait(false) is Verdict.Allowed
+            return Gate(from.Peer, ours: false) is Verdict.Allowed
                 ? FileResponse.Download(_host.Find(path[FilePrefix.Length..]))
                 : PhoneResponse.Empty(403);
         }
@@ -137,7 +137,7 @@ public sealed class PhoneRoutes
         }
         if (ours && path == "/api/pin")
         {
-            var verdict = await GateAsync(from.Peer, ours: true).ConfigureAwait(false);
+            var verdict = Gate(from.Peer, ours: true);
             return verdict is Verdict.Allowed
                 ? await _pin.HandleAsync(head, body, from.Peer).ConfigureAwait(false)
                 : Refusal(verdict, from);
@@ -146,13 +146,13 @@ public sealed class PhoneRoutes
     }
 
     /// <summary>
-    /// Whether <paramref name="peer"/> may use the board, from a fresh look at
-    /// NetBird's peers: the address must still be that device's. Only a request
+    /// Whether <paramref name="peer"/> may use the board, from NetBird's latest
+    /// list of peers: the address must still be that device's. Only a request
     /// from the page itself (<paramref name="ours"/>) may ask the user.
     /// </summary>
-    async Task<Verdict> GateAsync(Peer peer, bool ours)
+    Verdict Gate(Peer peer, bool ours)
     {
-        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        if (!StillThere(peer))
         {
             return Verdict.Refused.Instance;
         }
@@ -183,9 +183,9 @@ public sealed class PhoneRoutes
     /// address and allowed, or waiting for an answer: then the stream ends
     /// when the wait lapses. Never asks.
     /// </summary>
-    async Task<PhoneResponse> EventsAsync(Peer peer)
+    PhoneResponse Events(Peer peer)
     {
-        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        if (!StillThere(peer))
         {
             return PhoneResponse.Empty(403);
         }
@@ -194,7 +194,7 @@ public sealed class PhoneRoutes
         {
             return PhoneResponse.Empty(403);
         }
-        return _streams.Open(peer.Key, waitLeft, () => ListeningAsync(peer)) is { } stream
+        return _streams.Open(peer.Key, waitLeft, () => Task.FromResult(ListeningNow(peer))) is { } stream
             ? PhoneResponse.Stream(stream)
             : PhoneResponse.Empty(403);
     }
@@ -204,9 +204,9 @@ public sealed class PhoneRoutes
     /// before each event: still at its address, and allowed or waiting for an
     /// answer. Never asks.
     /// </summary>
-    async Task<Listening> ListeningAsync(Peer peer)
+    Listening ListeningNow(Peer peer)
     {
-        if (!await StillThereAsync(peer).ConfigureAwait(false))
+        if (!StillThere(peer))
         {
             return Listening.No;
         }
@@ -215,9 +215,9 @@ public sealed class PhoneRoutes
             : Listening.No;
     }
 
-    /// <summary>Whether a fresh look at NetBird's peers still puts <paramref name="peer"/> at its address.</summary>
-    async Task<bool> StillThereAsync(Peer peer) =>
-        await _peers.FindAsync(peer.Ip, fresh: true).ConfigureAwait(false) is { } current && current.Peer.Key == peer.Key;
+    /// <summary>Whether NetBird's latest list of peers still puts <paramref name="peer"/> at its address.</summary>
+    bool StillThere(Peer peer) =>
+        _peers.Find(peer.Ip) is { } current && current.Peer.Key == peer.Key;
 
     /// <summary>Not (yet) allowed: what the page shows instead of the board.</summary>
     static PhoneResponse Refusal(Verdict verdict, PeerMatch from) =>

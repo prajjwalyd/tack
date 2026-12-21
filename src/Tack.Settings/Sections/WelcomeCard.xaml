@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The welcome at the top of Settings on Tack's very first start: the app's icon, the tagline set in Roboto Serif as
+     the demo video's end card sets it, an italic line saying Tack is in the tray, and the two ways to bring the board
+     down, the shortcut as keycaps. On the brand pictures' soft lavender to pink, deepened in dark. Shown once. -->
+<UserControl
+    x:Class="Tack.Settings.Sections.WelcomeCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Visibility="Collapsed">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <LinearGradientBrush x:Key="WelcomeBackground" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#E7E9FB" />
+                        <GradientStop Offset="0.55" Color="#EEE3F8" />
+                        <GradientStop Offset="1" Color="#F8DDEB" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="WelcomeStroke" Color="#14000000" />
+                    <SolidColorBrush x:Key="WelcomeInk" Color="#17171C" />
+                    <SolidColorBrush x:Key="WelcomeInkSoft" Color="#B817171C" />
+                    <LinearGradientBrush x:Key="WelcomeKeyFace" StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#FFFFFF" />
+                        <GradientStop Offset="1" Color="#F4F4F6" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="WelcomeKeyRing" Color="#1F000000" />
+                    <SolidColorBrush x:Key="WelcomeKeyBase" Color="#C9C9D1" />
+                    <SolidColorBrush x:Key="WelcomeKeyInk" Color="#1B1B1F" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <LinearGradientBrush x:Key="WelcomeBackground" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Offset="0" Color="#262842" />
+                        <GradientStop Offset="0.55" Color="#2F2645" />
+                        <GradientStop Offset="1" Color="#3B2438" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="WelcomeStroke" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="WelcomeInk" Color="#F4F4F8" />
+                    <SolidColorBrush x:Key="WelcomeInkSoft" Color="#C2F4F4F8" />
+                    <LinearGradientBrush x:Key="WelcomeKeyFace" StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#3A3A40" />
+                        <GradientStop Offset="1" Color="#2E2E33" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="WelcomeKeyRing" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="WelcomeKeyBase" Color="#131316" />
+                    <SolidColorBrush x:Key="WelcomeKeyInk" Color="#F4F4F8" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="WelcomeBackground" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="WelcomeStroke" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="WelcomeInk" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="WelcomeInkSoft" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="WelcomeKeyFace" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="WelcomeKeyRing" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="WelcomeKeyBase" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="WelcomeKeyInk" Color="{ThemeResource SystemColorButtonTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <FontFamily x:Key="WelcomeDisplay">ms-appx:///Assets/Fonts/RobotoSerif-Welcome.ttf#Roboto Serif Welcome</FontFamily>
+            <FontFamily x:Key="WelcomeItalic">ms-appx:///Assets/Fonts/RobotoSerif-WelcomeItalic.ttf#Roboto Serif Welcome Italic</FontFamily>
+            <!-- A line of the ways, and a keycap as the demo video draws one: a light top on a firmer base. -->
+            <Style x:Key="WelcomeWay" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource WelcomeInk}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="WelcomeKey" TargetType="Border">
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Padding" Value="0,0,0,2" />
+                <Setter Property="Background" Value="{ThemeResource WelcomeKeyBase}" />
+            </Style>
+            <Style x:Key="WelcomeKeyTop" TargetType="Border">
+                <Setter Property="MinWidth" Value="30" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource WelcomeKeyFace}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource WelcomeKeyRing}" />
+            </Style>
+            <Style x:Key="WelcomeKeyText" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12.5" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource WelcomeKeyInk}" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- 4 px more below than above: the keycaps at the foot have no room of their own under them, as the headline's
+         line has over its capitals and the icon's picture has round it, so the card's room looks the same at both. -->
+    <Border Background="{ThemeResource WelcomeBackground}" BorderBrush="{ThemeResource WelcomeStroke}" BorderThickness="1"
+            CornerRadius="8" Padding="24,22,16,26">
+        <Grid ColumnSpacing="18" RowSpacing="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Image Source="ms-appx:///Assets/Logo.png" Width="56" Height="56" VerticalAlignment="Top" Margin="0,2,0,0"
+                   AutomationProperties.AccessibilityView="Raw" />
+            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                <TextBlock x:Name="Headline" Text="Snip it. It’s tacked." FontFamily="{StaticResource WelcomeDisplay}" FontSize="30"
+                           LineHeight="32" CharacterSpacing="-19" Foreground="{ThemeResource WelcomeInk}" TextWrapping="Wrap"
+                           AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock Text="Tack is in the tray now. Your board waits just above the top of your screen."
+                           FontFamily="{StaticResource WelcomeItalic}" FontSize="16" LineHeight="20"
+                           Foreground="{ThemeResource WelcomeInkSoft}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="Dismiss" Grid.Column="2" Width="32" Height="32" Padding="0" Margin="0,-12,-6,0" VerticalAlignment="Top"
+                    Background="Transparent" BorderThickness="0" AutomationProperties.Name="Dismiss the welcome"
+                    ToolTipService.ToolTip="Dismiss">
+                <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{ThemeResource WelcomeInkSoft}" />
+            </Button>
+
+            <!-- The ways to bring the board down, each a line: filled in from the settings, so they say what works. -->
+            <StackPanel x:Name="Ways" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="10" />
+        </Grid>
+    </Border>
+</UserControl>

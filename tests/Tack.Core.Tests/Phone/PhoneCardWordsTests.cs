@@ -21,9 +21,9 @@ public class PhoneCardWordsTests
     [Fact]
     public void The_card_counts_the_allowed_devices_once_the_board_is_being_served()
     {
-        Assert.Equal("On · no devices yet", PhoneWords.Card(s_serving).Status);
-        Assert.Equal("On · 1 device", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a")] }).Status);
-        Assert.Equal("On · 2 devices", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a"), DeviceOf("b")] }).Status);
+        Assert.Equal("No devices yet", PhoneWords.Card(s_serving).Status);
+        Assert.Equal("1 device", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a")] }).Status);
+        Assert.Equal("2 devices", PhoneWords.Card(s_serving with { Devices = [DeviceOf("a"), DeviceOf("b")] }).Status);
         Assert.Equal("Manage", PhoneWords.Card(s_serving).Button);
         Assert.False(PhoneWords.Card(s_serving).Accent);
         Assert.Equal(PhoneTone.Ok, PhoneWords.Card(s_serving).Tone);
@@ -37,6 +37,19 @@ public class PhoneCardWordsTests
         Assert.Equal(("NetBird isn't connected", PhoneTone.Warn), (disconnected.Status, disconnected.Tone));
         // Off, NetBird is only a problem if it is not there at all.
         Assert.Equal("Off", PhoneWords.Card(s_off with { NetBird = NetBirdState.Disconnected }).Status);
+    }
+
+    [Theory]
+    [InlineData(NetBirdState.NotRunning, "NetBird isn't running")]
+    [InlineData(NetBirdState.SignIn, "NetBird needs you to sign in")]
+    [InlineData(NetBirdState.OtherAccount, "NetBird is in use by another account")]
+    [InlineData(NetBirdState.Alone, "No other devices on NetBird")]
+    public void The_card_says_why_NetBird_cannot_carry_the_board(NetBirdState netBird, string status)
+    {
+        var card = PhoneWords.Card(new PhoneState { On = true, NetBird = netBird });
+
+        Assert.Equal((status, PhoneTone.Warn), (card.Status, card.Tone));
+        Assert.Equal("Off", PhoneWords.Card(s_off with { NetBird = netBird }).Status);
     }
 
     [Fact]

@@ -19,13 +19,33 @@ public class PhonePageWordsTests
         Assert.StartsWith("Tack reaches your phone through NetBird, a free, open-source private network.", missing.Text, StringComparison.Ordinal);
         Assert.EndsWith("sign in to the same account on both.", missing.Text, StringComparison.Ordinal);
 
-        Assert.Equal(new PhoneBody(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in."),
+        Assert.Equal(new PhoneBody(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in"),
             PhoneWords.Body(s_off));
         Assert.Equal(new PhoneBody(PhoneBodyKind.Disconnected, "NetBird isn't connected on this PC. Connect it, and Tack picks it up."),
             PhoneWords.Body(new PhoneState { On = true, NetBird = NetBirdState.Disconnected }));
         Assert.Equal(new PhoneBody(PhoneBodyKind.GettingReady, "Getting ready…"), PhoneWords.Body(new PhoneState { On = true }));
         Assert.Equal(new PhoneBody(PhoneBodyKind.Problem, "Couldn't start: <x>"),
             PhoneWords.Body(new PhoneState { On = true, Error = "Couldn't start: <x>" }));
+    }
+
+    [Theory]
+    [InlineData(NetBirdState.NotRunning, "NetBird's service isn't running on this PC. Start NetBird, and Tack picks it up.")]
+    [InlineData(NetBirdState.SignIn, "NetBird on this PC needs you to sign in again. Sign in, and Tack picks it up.")]
+    [InlineData(NetBirdState.OtherAccount,
+        "Another Windows account on this PC has NetBird connected. Tack can share your board once NetBird is connected in yours.")]
+    [InlineData(NetBirdState.Alone,
+        "NetBird doesn't connect this PC to any other device yet. Sign in to NetBird on your phone with the same account. " +
+        "If it's signed in already, check NetBird's access policies: they must let your devices reach each other.")]
+    public void The_body_says_why_NetBird_cannot_carry_the_board(NetBirdState netBird, string text) =>
+        Assert.Equal(new PhoneBody(PhoneBodyKind.Disconnected, text), PhoneWords.Body(new PhoneState { On = true, NetBird = netBird }));
+
+    [Fact]
+    public void Alone_the_page_says_why_in_place_of_a_code_no_phone_can_reach()
+    {
+        var alone = new PhoneState { On = true, NetBird = NetBirdState.Alone, Serving = true, Address = "http://my-pc.netbird.cloud:7717" };
+
+        Assert.Equal(PhoneBodyKind.Disconnected, PhoneWords.Body(alone).Kind);
+        Assert.Equal(PhoneBodyKind.Share, PhoneWords.Body(alone with { NetBird = NetBirdState.Connected }).Kind);
     }
 
     [Fact]
@@ -48,7 +68,7 @@ public class PhonePageWordsTests
         var pixel = AskingOf("k", "pixel");
 
         Assert.Equal("pixel wants to use your board", PhoneWords.AskTitle(pixel));
-        Assert.Equal("pixel.netbird.cloud · 100.90.1.2", PhoneWords.AskWho(pixel));
+        Assert.Equal("pixel.netbird.cloud, 100.90.1.2", PhoneWords.AskWho(pixel));
         Assert.Equal("Allow only if your phone shows ", PhoneWords.AskCodeLead);
         Assert.Equal("pixel can use your board", PhoneWords.Answered("pixel", true));
         Assert.Equal("The device was not allowed", PhoneWords.Answered("", false));

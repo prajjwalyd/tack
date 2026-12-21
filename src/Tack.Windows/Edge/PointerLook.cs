@@ -61,9 +61,12 @@ internal sealed class PointerLook(
     public Decision Tick(TimeSpan now)
     {
         bool shown, edgeReveal;
+        (int X, int Y) board;
         lock (gate)
         {
             (shown, edgeReveal) = (view.Shown, settings().EdgeReveal);
+            // The middle of the top of the board's window, on the board's monitor.
+            board = (view.WindowPos.X + view.WindowSize.W / 2, view.WindowPos.Y);
         }
         var (foreground, clicked, fullScreenChanged) = (_foreground, _clicked, _fullScreen);
         (_foreground, _clicked, _fullScreen) = (false, false, false);
@@ -77,7 +80,7 @@ internal sealed class PointerLook(
         }
         if (shown)
         {
-            return Shown(now, clicked);
+            return Shown(now, clicked, board);
         }
         _shown.Forget();
         if (!edgeReveal)
@@ -102,7 +105,7 @@ internal sealed class PointerLook(
         _unreadable = 0;
         var free = !Pointer.ButtonHeld();
         var zone = EdgeZone.At(point.X, point.Y);
-        var fullScreen = AskFullScreen(zone.Contains(point.X, point.Y), foreground || fullScreenChanged);
+        var fullScreen = AskFullScreen(point, zone.Contains(point.X, point.Y), foreground || fullScreenChanged);
         lock (gate)
         {
             if (view.Shown)
@@ -119,19 +122,21 @@ internal sealed class PointerLook(
     /// One look at a board that is down. Nothing polls it: it is looked at when
     /// something happened (the board says the pointer left, another window
     /// came to the front, a hold let go, a reveal) and at the time the last
-    /// look named. Full screen is asked each time. A pointer that cannot be
-    /// read (another desktop has the input) counts as off the board.
-    /// <paramref name="clicked"/>: another window came to the front by a click
-    /// off the taskbar since the last look, as the strips' thread saw it then.
+    /// look named. Full screen is asked each time, of the board's monitor
+    /// (<paramref name="board"/>): a full-screen app on another leaves it be.
+    /// A pointer that cannot be read (another desktop has the input) counts as
+    /// off the board. <paramref name="clicked"/>: another window came to the
+    /// front by a click off the taskbar since the last look, as the strips'
+    /// thread saw it then.
     /// </summary>
-    Decision Shown(TimeSpan now, bool clicked)
+    Decision Shown(TimeSpan now, bool clicked, (int X, int Y) board)
     {
         Edge.Reset();
         var point = Pointer.Position();
         // Not under the lock: WindowFromPoint may send the window under the pointer a message and wait for its answer.
         // Over the board by its coordinates, but under another window there (or the board's not shown yet): not on it.
         var covered = point is not { } on || !Pointer.OnOwnWindow(on.X, on.Y);
-        var fullScreen = Monitors.FullScreenAppInFront();
+        var fullScreen = Monitors.FullScreenAt(board.X, board.Y);
         (bool, bool) asked = (fullScreen, fullScreen && snippingToolInFront());
         lock (gate)
         {
@@ -154,13 +159,17 @@ internal sealed class PointerLook(
     }
 
     /// <summary>
-    /// Whether a full-screen app is in front, and it is Snipping Tool's own
+    /// Whether a full-screen app is in front on the monitor whose edge the
+    /// pointer is at (<paramref name="point"/>), and it is Snipping Tool's own
     /// overlay; null when not asked this time. Asked when the pointer reaches
     /// the edge, where it would reveal, and again while it is there whenever
     /// something <paramref name="changed"/>: another window came to the front,
-    /// or the shell said a full-screen app opened or closed.
+    /// or the shell said a full-screen app opened or closed. So an app that
+    /// went full screen with nothing said (a browser's F11 on a monitor the
+    /// shell does not tell of) is seen as the pointer gets there, at no cost
+    /// before, though a strip may still lie over it.
     /// </summary>
-    (bool FullScreen, bool Snipping)? AskFullScreen(bool atEdge, bool changed)
+    (bool FullScreen, bool Snipping)? AskFullScreen((int X, int Y) point, bool atEdge, bool changed)
     {
         if (!atEdge)
         {
@@ -173,7 +182,7 @@ internal sealed class PointerLook(
             return null;
         }
         _asked = true;
-        var fullScreen = Monitors.FullScreenAppInFront();
+        var fullScreen = Monitors.FullScreenAt(point.X, point.Y);
         return (fullScreen, fullScreen && snippingToolInFront());
     }
 

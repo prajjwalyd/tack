@@ -44,12 +44,15 @@ public sealed class FlightPath
         var frames = Trace(from, rest, tilt, lean, found, windowWidth, Times);
         // Hidden on the frame the print takes over; the last frame is its resting pose.
         var last = frames[^1];
-        frames.Insert(frames.Count - 1, last with { Offset = 1 - 0.5 / Times.Total, Opacity = 1 });
+        frames.Insert(frames.Count - 1, last with { Offset = HandOverAt, Opacity = 1 });
         frames[^1] = last with { Opacity = 0 };
         _frames = [.. frames];
     }
 
     public FlightTimes Times { get; }
+
+    /// <summary>The last moment the stand-in shows, half a millisecond before the end: the print takes over after it.</summary>
+    double HandOverAt => 1 - 0.5 / Times.Total;
 
     /// <summary>The stand-in's frames: <see cref="FrameCount"/> + 1 evenly spaced, and the hand-over just before the end.</summary>
     public IReadOnlyList<FlightFrame> Frames => _frames;
@@ -82,8 +85,15 @@ public sealed class FlightPath
     /// <summary>The pin driving in at the touch, on the stand-in's pin and on the print's own.</summary>
     public Timeline Pin() => BoardMotions.PinDrop(_clock, Times.PinAt);
 
-    /// <summary>The print's drop layer, unseen for the whole flight while the stand-in carries it.</summary>
-    public Timeline PrintHold() => new Timeline(Times.Total).Key(0, new Pose { Opacity = 0 }).Key(1, new Pose { Opacity = 0 });
+    /// <summary>
+    /// The print's drop layer, unseen while the stand-in carries it and shown
+    /// on the frame the stand-in hides: the compositor swaps them together,
+    /// with no frame of neither while Tack hears the flight is over.
+    /// </summary>
+    public Timeline PrintHold() => new Timeline(Times.Total)
+        .Key(0, new Pose { Opacity = 0 })
+        .Key(HandOverAt, new Pose { Opacity = 0 })
+        .Key(1, new Pose { Opacity = 1 });
 
     double At(double ms) => ms / Times.Total;
 

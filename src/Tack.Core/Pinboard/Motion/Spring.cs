@@ -40,6 +40,9 @@ public sealed class Spring
     /// <summary>The row's slides (gaps closing, reorders), with no visible overshoot: 452 ms.</summary>
     public static Spring Layout { get; } = new(0.44, 0.9);
 
+    /// <summary>The board sliding straight down from the edge (the Slide setting), settling as the row's slides do.</summary>
+    public static Spring Slide => Layout;
+
     /// <summary>A print settling after hover, with a whisper of bounce: 314 ms.</summary>
     public static Spring Settle { get; } = new(0.3, 0.7, 0.01);
 

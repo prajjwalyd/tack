@@ -133,7 +133,8 @@ public sealed class Board
     /// <summary>
     /// Keeps a print (it moves to the end of the kept ones) or stops keeping it
     /// (it goes back by when it was pinned, and ages out at once if it is past
-    /// the history's limits). Keeping a kept print changes nothing.
+    /// the history's limits); either way, where it was moved to is forgotten.
+    /// Keeping a kept print changes nothing.
     /// </summary>
     public KeepChange? SetKept(string id, bool kept, long nowMs)
     {
@@ -146,12 +147,27 @@ public sealed class Board
         var print = _prints[index];
         if (print.Kept != kept)
         {
-            print = print with { KeptAt = kept ? nowMs : null };
+            print = print with { KeptAt = kept ? nowMs : null, PlacedAt = null };
             _prints[index] = print;
         }
         Arrange();
         var moved = !Order().SequenceEqual(before);
         return new KeepChange(print, moved, kept ? [] : AgeOut(nowMs));
+    }
+
+    /// <summary>
+    /// Moves a print to <paramref name="index"/> in the row, as far as its group
+    /// goes (<see cref="RowPlaces"/>): whether the order changed.
+    /// </summary>
+    public bool Move(string id, int index)
+    {
+        if (RowPlaces.Move(_prints, id, index) is not { } moved)
+        {
+            return false;
+        }
+        _prints = moved;
+        Arrange();
+        return true;
     }
 
     /// <summary>Takes off every unkept print past the history's limits and hands them back, in row order.</summary>
@@ -230,10 +246,10 @@ public sealed class Board
     /// <summary>A fresh print for <paramref name="path"/> with a new id and the times <paramref name="arrival"/> gives.</summary>
     Print NewPrint(string path, Arrival arrival, long nowMs)
     {
-        var (pinnedAt, keptAt, arrived) = arrival switch
+        var (pinnedAt, keptAt, placedAt, arrived) = arrival switch
         {
-            Arrival.Live live => (nowMs, (long?)null, (TimeSpan?)live.At),
-            Arrival.Restored restored => (restored.PinnedAt, restored.KeptAt, null),
+            Arrival.Live live => (nowMs, (long?)null, (long?)null, (TimeSpan?)live.At),
+            Arrival.Restored restored => (restored.PinnedAt, restored.KeptAt, restored.PlacedAt, null),
             _ => throw new UnreachableException(),
         };
         return new Print
@@ -243,6 +259,7 @@ public sealed class Board
             Name = PathRules.FileName(path),
             PinnedAt = pinnedAt,
             KeptAt = keptAt,
+            PlacedAt = placedAt,
             Arrived = arrived,
             Stamp = FileStamp.Of(path),
         };
@@ -274,5 +291,5 @@ public sealed class Board
     }
 
     /// <summary>Puts the prints in row order. Stable (LINQ's OrderBy), so ties keep their places.</summary>
-    void Arrange() => _prints = [.. _prints.OrderBy(p => (p.KeptAt, p.PinnedAt), History.RowOrder)];
+    void Arrange() => _prints = [.. _prints.OrderBy(p => History.Key(p.PinnedAt, p.KeptAt, p.PlacedAt), History.RowOrder)];
 }

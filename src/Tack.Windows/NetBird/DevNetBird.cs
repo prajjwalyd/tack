@@ -1,17 +1,19 @@
 #if DEBUG
+using System.Text.Json;
 using Tack.Core.NetBird;
+using Tack.Core.Phone;
 using Tack.Core.Storage;
 
 namespace Tack.Windows.NetBird;
 
 /// <summary>
 /// Development builds only: TACK_DEBUG_NETBIRD=&lt;file&gt; makes a Tack run
-/// with TACK_HOME read NetBird's status from that file, as
+/// with TACK_HOME take NetBird's status from that file, as
 /// <c>netbird status --json</c> writes it, instead of asking NetBird. The
 /// phone board is then served on the file's address (a loopback one, say) to
 /// the peers it lists, so it can be tried with clients on this PC without
-/// reaching the real network. A release build has no such switch: only
-/// NetBird's own tool names the peers.
+/// reaching the real network. The file is read once per look. A release build
+/// has no such switch: only NetBird's own service names the peers.
 /// </summary>
 static class DevNetBird
 {
@@ -22,17 +24,37 @@ static class DevNetBird
             ? file
             : null;
 
-    /// <summary>The status the file gives; null when it cannot be read, as when NetBird is not connected.</summary>
-    public static async Task<NetBirdStatus?> StatusAsync(string file)
+    /// <summary>What the file says: connected when it gives this PC an address and name, disconnected otherwise.</summary>
+    public static async Task<NetBirdLook> LookAsync(string file)
     {
         try
         {
-            return NetBirdStatus.Parse(await System.IO.File.ReadAllTextAsync(file).ConfigureAwait(false));
+            using var json = JsonDocument.Parse(await System.IO.File.ReadAllBytesAsync(file).ConfigureAwait(false));
+            var root = json.RootElement;
+            var peers = new List<Peer>();
+            if (root.TryGetProperty("peers", out var list) && list.TryGetProperty("details", out var details))
+            {
+                foreach (var peer in details.EnumerateArray())
+                {
+                    if (NetBirdStatus.ParseIpv4(Text(peer, "netbirdIp")) is { } ip && Text(peer, "publicKey") is { Length: > 0 } key)
+                    {
+                        peers.Add(new Peer(ip, Text(peer, "fqdn").TrimEnd('.'), key));
+                    }
+                }
+            }
+            var fqdn = Text(root, "fqdn").TrimEnd('.');
+            if (NetBirdStatus.ParseIpv4(Text(root, "netbirdIp")) is { } me && fqdn.Length > 0)
+            {
+                return NetBirdLook.Connected(new NetBirdStatus(me, fqdn, peers));
+            }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
-            return null;
         }
+        return new NetBirdLook(NetBirdState.Disconnected, null);
     }
+
+    static string Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : string.Empty;
 }
 #endif

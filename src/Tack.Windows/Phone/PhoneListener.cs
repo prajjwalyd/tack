@@ -11,7 +11,8 @@ namespace Tack.Windows.Phone;
 /// connection from anything NetBird does not list as a peer is closed before
 /// a byte is read; WireGuard binds each peer's address to its key, so the
 /// address really is that peer. At most <see cref="MaxConnections"/> are open
-/// at once (more are closed at once), every read and write has a timeout, and
+/// at once, and <see cref="MaxFromOne"/> from one address (more are closed at
+/// once), every read and write has a timeout, and
 /// each connection carries one request. A page's stream of changes stays open
 /// between events, which is why the pages may hold only a few
 /// (<see cref="PageStreams.Most"/>). Plain HTTP: the WireGuard tunnel
@@ -26,16 +27,22 @@ public sealed class PhoneListener : IDisposable
     /// <summary>Connections open at once; more are closed at once. A phone uses a few.</summary>
     public const int MaxConnections = 16;
 
+    /// <summary>Connections open at once from one address, so one device cannot keep the others out.</summary>
+    public const int MaxFromOne = 8;
+
+    /// <summary>How long to wait after Windows fails to accept a connection, before trying again.</summary>
+    static readonly TimeSpan AcceptPause = TimeSpan.FromSeconds(1);
+
     readonly TcpListener _listener;
-    readonly Func<IPAddress, Task<PeerMatch?>> _peerAt;
+    readonly Func<IPAddress, PeerMatch?> _peerAt;
     readonly PhoneHandler _handle;
     readonly string _csp;
     readonly ConnectionTimeouts _timeouts;
-    int _open;
+    readonly ConnectionPlaces _places = new(MaxConnections, MaxFromOne);
     int _stopped;
 
     PhoneListener(
-        TcpListener listener, Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, string csp,
+        TcpListener listener, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp,
         ConnectionTimeouts timeouts)
     {
         (_listener, _peerAt, _handle, _csp, _timeouts) = (listener, peerAt, handle, csp, timeouts);
@@ -51,16 +58,16 @@ public sealed class PhoneListener : IDisposable
     /// the headers all responses carry and <paramref name="csp"/> as its
     /// Content-Security-Policy. <paramref name="peerAt"/> names the peer at a
     /// connection's address, or null for one NetBird does not list (in the app,
-    /// <c>PeerBook.FindAsync(ip, fresh: false)</c>). Throws
+    /// <c>PeerBook.Find</c>). Throws
     /// <see cref="PhoneServeException"/> when it cannot listen.
     /// </summary>
     public static PhoneListener Start(
-        IPAddress ip, int port, Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, string csp) =>
+        IPAddress ip, int port, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp) =>
         Start(ip, port, peerAt, handle, csp, ConnectionTimeouts.Default);
 
     /// <summary>As the public <c>Start</c>, with the timeouts given: tests shorten them.</summary>
     internal static PhoneListener Start(
-        IPAddress ip, int port, Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, string csp,
+        IPAddress ip, int port, Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, string csp,
         ConnectionTimeouts timeouts)
     {
         var listener = new TcpListener(ip, port);
@@ -100,28 +107,55 @@ public sealed class PhoneListener : IDisposable
             {
                 socket = await _listener.AcceptSocketAsync().ConfigureAwait(false);
             }
-            catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception e) when (Volatile.Read(ref _stopped) != 0 || e is ObjectDisposedException or InvalidOperationException)
             {
-                // Stopping, or a client that reset before it was accepted.
+                return;
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.ConnectionReset or SocketError.ConnectionAborted)
+            {
+                // A client that went before it was accepted.
                 continue;
             }
-            if (Interlocked.Increment(ref _open) > MaxConnections)
+            catch (SocketException e)
             {
-                Interlocked.Decrement(ref _open);
+                // Out of buffers or handles, say: wait a moment rather than fail again and again at once.
+                DevTrace.Write($"phone: cannot accept a connection: {e.Message}");
+                await Task.Delay(AcceptPause).ConfigureAwait(false);
+                continue;
+            }
+            if (Source(socket) is not { } source || !_places.Take(source))
+            {
                 socket.Dispose();
                 continue;
             }
-            _ = Task.Run(() => ServeAsync(socket));
+            _ = Task.Run(() => ServeAsync(socket, source));
+        }
+    }
+
+    /// <summary>The IPv4 address a connection comes from; null for any other.</summary>
+    static IPAddress? Source(Socket socket)
+    {
+        try
+        {
+            return socket.RemoteEndPoint is IPEndPoint { Address: var address }
+                && (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address) is { AddressFamily: AddressFamily.InterNetwork } v4
+                ? v4
+                : null;
+        }
+        catch (SocketException)
+        {
+            // It reset already.
+            return null;
         }
     }
 
     /// <summary>One connection, start to end. Nothing it does may throw out of it.</summary>
-    async Task ServeAsync(Socket socket)
+    async Task ServeAsync(Socket socket, IPAddress source)
     {
         try
         {
             using var connection = new PhoneConnection(socket, _timeouts);
-            await ServeAsync(socket, connection).ConfigureAwait(false);
+            await ServeAsync(socket, source, connection).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -130,24 +164,15 @@ public sealed class PhoneListener : IDisposable
         finally
         {
             socket.Dispose();
-            Interlocked.Decrement(ref _open);
+            _places.Give(source);
         }
     }
 
-    async Task ServeAsync(Socket socket, PhoneConnection connection)
+    async Task ServeAsync(Socket socket, IPAddress source, PhoneConnection connection)
     {
-        if (socket.RemoteEndPoint is not IPEndPoint { Address: var address })
+        if (_peerAt(source) is not { } from)
         {
-            return;
-        }
-        if (address.IsIPv4MappedToIPv6)
-        {
-            address = address.MapToIPv4();
-        }
-        if (address.AddressFamily != AddressFamily.InterNetwork
-            || await _peerAt(address).ConfigureAwait(false) is not { } from)
-        {
-            DevTrace.Write($"phone: closed a connection from {address}, not a NetBird peer");
+            DevTrace.Write($"phone: closed a connection from {source}, not a NetBird peer");
             return;
         }
         socket.NoDelay = true;

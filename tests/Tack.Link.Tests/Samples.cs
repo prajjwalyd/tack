@@ -18,6 +18,7 @@ static class Samples
     {
         Sound = false,
         Reveal = RevealSpeed.Slow,
+        BoardSize = 130,
         Appearance = new AppearanceSettings { Felt = Felt.Parse("#12ab9f"), Frame = Frame.Parse("brass"), Paper = NotePaper.Parse("sky") },
         Updates = new UpdateSettings { Check = false },
         ToggleShortcut = "Win+Alt+B",
@@ -46,6 +47,7 @@ static class Samples
         new Hello(LinkProtocol.Version, 4242),
         new SetSwitch(SettingSwitch.EdgeReveal, false),
         new SetSpeed(RevealSpeed.Instant),
+        new SetBoardSize(115),
         new SetFelt(Felt.Accent),
         new SetFrame(Frame.Parse("graphite")),
         new SetPaper(NotePaper.Parse("blush")),

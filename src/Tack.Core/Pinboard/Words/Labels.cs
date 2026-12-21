@@ -8,7 +8,7 @@ namespace Tack.Core.Pinboard.Words;
 /// 2 minutes ago, kept", "Link: github.com, just now", "Report.docx, Microsoft
 /// Word Document, 2 MB, 1 hour ago"), the board's own name
 /// and description, its buttons, and what is said when something happens
-/// without the focus moving.
+/// without the focus moving ("Copied", "Moved to 3 of 7").
 /// </summary>
 public static class Labels
 {
@@ -46,6 +46,10 @@ public static class Labels
 
     /// <summary>A note's words are cut after this many.</summary>
     public const int NoteWords = 8;
+
+    /// <summary>Said when a print was moved along the row, to place <paramref name="place"/> (from 1) of <paramref name="count"/>.</summary>
+    public static string Moved(int place, int count) =>
+        string.Create(CultureInfo.InvariantCulture, $"Moved to {place} of {count}");
 
     /// <summary>Said when a print is kept, or no longer kept.</summary>
     public static string KeptChanged(bool kept) => kept ? "Kept" : "No longer kept";

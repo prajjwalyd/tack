@@ -160,24 +160,21 @@ public sealed class EventsRouteTests
     }
 
     [Fact]
-    public async Task Each_event_looks_at_netbird_again_when_the_list_is_old()
+    public async Task Each_event_checks_netbird_still_lists_the_device_there()
     {
-        var looks = 0;
         var moved = Me with { Peers = [Pixel with { Key = "b3RoZXI=" }] };
-        var time = new ManualTime();
-        var peers = new PeerBook(Me, () => { looks++; return Task.FromResult<NetBirdStatus?>(moved); }, time);
+        var peers = new PeerBook(Me);
         var host = new FakeHost();
         host.Allowed.Add(PixelKey);
         using var streams = new PageStreams(TimeProvider.System);
-        var routes = new PhoneRoutes(host, PageFiles, peers, new(time), streams);
+        var routes = new PhoneRoutes(host, PageFiles, peers, new(new ManualTime()), streams);
         var response = await routes.HandleAsync(Request("GET", "/api/events", Stream), FakeBody.None, new PeerMatch(Me, Pixel));
         using var events = response.Events!;
 
-        time.Advance(PeerBook.FreshFor);
+        peers.Update(moved);
         streams.PrintsChanged();
 
         // The address is another device's now: it is told nothing.
         Assert.Null(await events.NextAsync(Cancel));
-        Assert.Equal(1, looks);
     }
 }

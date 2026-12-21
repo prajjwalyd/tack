@@ -15,7 +15,7 @@ const on = () => pc || "your PC";
 
 function render() {
   document.body.dataset.link = { ready: "ok", down: "down", denied: "down" }[mode] || "wait";
-  document.title = pc ? `Tack · ${pc}` : "Tack";
+  document.title = pc ? `Tack on ${pc}` : "Tack";
   $("where").textContent = `on ${on()}`;
   $("status").textContent = {
     loading: "Connecting…",
@@ -108,7 +108,7 @@ function item(print, order) {
 // A file pinned on the PC: its thumbnail, name, type and size. A file
 // downloads from the PC when tapped; a folder stays there.
 function fileCard(print) {
-  const about = [print.type, print.size].filter(Boolean).join(" · ");
+  const about = [print.type, print.size].filter(Boolean).join(", ");
   const face = print.thumb ? h("img", { src: print.thumb, alt: "" }) : h("span", { class: "file-blank", "aria-hidden": "true" });
   const words = [face, h("span", { class: "file-name" }, print.name || ""), h("span", { class: "file-about" }, about)];
   if (!print.download) {

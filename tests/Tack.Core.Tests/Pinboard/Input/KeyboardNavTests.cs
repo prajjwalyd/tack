@@ -42,12 +42,28 @@ public class KeyboardNavTests
     }
 
     [Fact]
-    public void Moving_takes_Shift_but_not_Ctrl_Alt_or_the_Windows_key()
+    public void Moving_takes_Shift_but_not_Alt_or_the_Windows_key()
     {
         Assert.Equal(Move(2), Press(BoardKey.Right, mods: KeyModifiers.Shift));
-        Assert.False(Press(BoardKey.Right, mods: KeyModifiers.Ctrl).Handled);
         Assert.False(Press(BoardKey.Home, mods: KeyModifiers.Alt).Handled);
         Assert.False(Press(BoardKey.End, mods: KeyModifiers.Win).Handled);
+        Assert.False(Press(BoardKey.Right, mods: KeyModifiers.Ctrl | KeyModifiers.Alt).Handled);
+    }
+
+    [Fact]
+    public void With_Ctrl_the_arrows_Home_and_End_move_the_focused_print_itself()
+    {
+        static KeyboardCommand Reorder(int target) => new(KeyboardAction.Reorder, target);
+
+        Assert.Equal(Reorder(2), Press(BoardKey.Right, focused: 1, mods: KeyModifiers.Ctrl));
+        Assert.Equal(Reorder(0), Press(BoardKey.Left, focused: 1, mods: KeyModifiers.Ctrl | KeyModifiers.Shift));
+        Assert.Equal(Reorder(0), Press(BoardKey.Left, focused: 0, mods: KeyModifiers.Ctrl));
+        Assert.Equal(Reorder(3), Press(BoardKey.Right, focused: 3, mods: KeyModifiers.Ctrl, repeat: true));
+        Assert.Equal(Reorder(0), Press(BoardKey.Home, focused: 2, mods: KeyModifiers.Ctrl));
+        Assert.Equal(Reorder(3), Press(BoardKey.End, focused: 0, mods: KeyModifiers.Ctrl));
+        Assert.True(Reorder(1).ShowsRing);
+        // Nothing focused, nothing to move.
+        Assert.False(Press(BoardKey.Right, focused: -1, mods: KeyModifiers.Ctrl).Handled);
     }
 
     [Fact]

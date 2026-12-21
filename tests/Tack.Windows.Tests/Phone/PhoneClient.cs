@@ -19,9 +19,13 @@ static class PhoneClient
         new Peer(IPAddress.Loopback, "pixel.netbird.cloud", "cGl4ZWw="));
 
     /// <summary>A socket connected to the server on <paramref name="port"/>.</summary>
-    public static async Task<Socket> ConnectAsync(int port)
+    public static Task<Socket> ConnectAsync(int port) => ConnectAsync(IPAddress.Loopback, port);
+
+    /// <summary>A socket connected to the server on <paramref name="port"/> from the loopback address <paramref name="from"/>.</summary>
+    public static async Task<Socket> ConnectAsync(IPAddress from, int port)
     {
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        socket.Bind(new IPEndPoint(from, 0));
         await socket.ConnectAsync(IPAddress.Loopback, port);
         return socket;
     }

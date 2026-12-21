@@ -47,6 +47,24 @@ sealed class SlotGlides(Keyframer keyframer)
         keyframer.Play(RowMotions.Glide(offset, ms).Sample(), view.Slot, () => _glides.Remove(item));
     }
 
+    /// <summary>
+    /// A slot held off its place (a print carried along the row) is let go,
+    /// <paramref name="fromX"/> where it is seen: it glides to its place from
+    /// there over <paramref name="glideMs"/>, or is put there at once for null.
+    /// </summary>
+    public void Let(PrintItem item, double fromX, double? glideMs)
+    {
+        // Whatever glide was noted while it was held never played.
+        _glides.Remove(item);
+        if (glideMs is null && item.View is { } view)
+        {
+            view.PlaceAt(item.X, item.Y);
+            keyframer.Set(view.Slot, Channel.X, 0);
+            return;
+        }
+        Place(item, fromX, glideMs);
+    }
+
     /// <summary>Puts every slot still gliding straight in its place (the motions were cancelled).</summary>
     public void Settle()
     {

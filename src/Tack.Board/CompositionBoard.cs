@@ -49,7 +49,7 @@ public sealed class CompositionBoard : IDisposable
         _board.ReducedNow = () => _options.Reduced ?? !(_paint.Current?.AnimationsEnabled ?? true);
         input.Sight.Painting = _paint.Painting;
         input.Sight.Theme = () => _paint.Current;
-        _parts = new BoardParts(_board, ids => _changes!.ApplyOrder(ids));
+        _parts = new BoardParts(_board, ids => _changes!.ApplyOrder(ids), () => _layout!.Hint());
         _life = new BoardLifecycle(_board, _paint, _scroller, _options);
         _layout = new BoardLayout(_board, _life, _paint, _scroller);
         _life.Lay = _layout.Lay;
@@ -83,6 +83,9 @@ public sealed class CompositionBoard : IDisposable
 
     public LifeState State => _life.State;
 
+    /// <summary>Whether the board moves with less motion now: Windows' animation effects are off, or the options ask for it.</summary>
+    public bool Reduced => _board.Reduced;
+
     /// <summary>The board's window while it is made, else 0.</summary>
     public nint Window => _board.Frame?.Window.Handle ?? 0;
 
@@ -104,6 +107,7 @@ public sealed class CompositionBoard : IDisposable
         {
             _board.Revealed = true;
             _board.Input.Revealed(true);
+            _parts.Sounds.Ready();
         }
         _timer.Start(_life.State);
         _life.Reveal();
@@ -134,6 +138,9 @@ public sealed class CompositionBoard : IDisposable
 
     /// <summary>Acts as if the GPU device were lost, to try the recovery (development tools).</summary>
     public void LoseDevice() => _life.LoseDevice();
+
+    /// <summary>The middle of print <paramref name="index"/> as the row shows now, physical px on <see cref="KeyboardWindow"/>; null for none (development tools: a scripted drag).</summary>
+    public (int X, int Y)? PrintPoint(int index) => _board.Input.Sight.PrintPoint(index);
 
     public void Dispose()
     {
@@ -187,6 +194,8 @@ public sealed class CompositionBoard : IDisposable
 
     internal BoardChanges Changes => _changes;
 
+    internal void Preview(MotionPreview preview, bool wasDown) => _parts.Preview(preview, wasDown);
+
     internal void DragStarted(string id)
     {
         _board.Input.DragStarted(id);
@@ -203,7 +212,7 @@ public sealed class CompositionBoard : IDisposable
 
     /// <summary>The feed's Cleared: the prints fall one after another and the notice offers Undo.</summary>
     internal void Cleared(IReadOnlyList<Core.Prints.Print> prints, Action undo, Action dismiss) =>
-        _parts.Clearing.Clear(prints, undo, dismiss, (id, delay) => _changes.Removed(id, Removal.Clear, delay));
+        _parts.Clearing.Clear(prints, undo, dismiss, (id, delay, seen) => _changes.Removed(id, Removal.Clear, delay, seen));
 
     internal void SetLook(BoardLook look)
     {
@@ -249,6 +258,7 @@ public sealed class CompositionBoard : IDisposable
         input.DragLeft += () => PointerLeft?.Invoke();
         _parts.Gusts.Follow(input.Pointer.Hover);
         _parts.Clearing.Lay = _layout.Lay;
+        _parts.Drag.Lay = _layout.Lay;
         input.Said += text =>
         {
             Said?.Invoke(text);
@@ -266,7 +276,7 @@ public sealed class CompositionBoard : IDisposable
         _life.Measured += line => Measured?.Invoke(line);
         _life.Shown += () => _board.Frame?.PaintCards(_paint.Painting());
         _life.Drawn += Drawn;
-        _life.Hidden += Hidden;
+        _life.Hidden += _parts.Hidden;
         _life.Releasing += () =>
         {
             _parts.Leaving.ForgetAll();
@@ -286,15 +296,5 @@ public sealed class CompositionBoard : IDisposable
         _timer.Commit(frame.Compositor, "prints");
         _parts.Notice.DevicesReady();
         _parts.Flights.DevicesReady();
-    }
-
-    /// <summary>The board has folded up and hidden: every motion stops and every layer is put back at rest.</summary>
-    void Hidden()
-    {
-        _parts.Swings.Clear();
-        _parts.Leaving.ForgetAll();
-        _parts.Lift.Settle();
-        _parts.Motions.Rest();
-        _parts.Sounds.Stop();
     }
 }

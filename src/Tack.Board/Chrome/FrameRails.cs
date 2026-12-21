@@ -24,36 +24,31 @@ sealed class FrameRails
     const float GrainLength = 512;
 
     readonly Compositor _compositor;
-    readonly RoundedClip _clip;
     readonly CompositionLinearGradientBrush _bottomBrush;
     readonly CompositionLinearGradientBrush _sheenBrush;
     readonly CompositionLinearGradientBrush _leftBrush;
     readonly CompositionLinearGradientBrush _rightBrush;
-    readonly SpriteVisual _bottom;
-    readonly SpriteVisual _sheen;
-    readonly SpriteVisual _right;
     readonly ContainerVisual _bottomGrain;
-    readonly SpriteVisual _rightGrain;
     readonly CompositionSurfaceBrush _acrossGrain;
     readonly CompositionSurfaceBrush _downGrain;
-    double _width;
+    double _widest;
 
-    public FrameRails(Compositor compositor)
+    public FrameRails(Compositor compositor, ChromeWidth width)
     {
         _compositor = compositor;
         Visual = compositor.CreateContainerVisual();
-        _clip = new RoundedClip(compositor, BoardMetrics.BoardRadius);
-        Visual.Clip = _clip.Clip;
+        var clip = new RoundedClip(compositor, BoardMetrics.BoardRadius);
+        Visual.Clip = clip.Clip;
         _bottomBrush = Gradients.Down(compositor);
         _sheenBrush = Gradients.Across(compositor);
         _leftBrush = Gradients.Across(compositor);
         // The right rail is the left one turned round: its outer edge on the right.
         _rightBrush = Gradients.Linear(compositor, Vector2.UnitX, Vector2.Zero);
-        _bottom = Sprite(_bottomBrush, new Vector2(0, Height - Rail));
-        _sheen = Sprite(_sheenBrush, new Vector2(0, Height - Rail));
-        _right = Sprite(_rightBrush, Vector2.Zero);
+        var bottom = Sprite(_bottomBrush, new Vector2(0, Height - Rail));
+        var sheen = Sprite(_sheenBrush, new Vector2(0, Height - Rail));
+        var right = Sprite(_rightBrush, Vector2.Zero);
         var left = Sprite(_leftBrush, Vector2.Zero);
-        left.Size = _right.Size = new Vector2(Rail, Height);
+        left.Size = right.Size = new Vector2(Rail, Height);
         _bottomGrain = compositor.CreateContainerVisual();
         _bottomGrain.Offset = new Vector3(0, Height - Rail, 0);
         Visual.Children.InsertAtTop(_bottomGrain);
@@ -62,9 +57,14 @@ sealed class FrameRails
         _downGrain = compositor.CreateSurfaceBrush();
         _downGrain.Stretch = CompositionStretch.Fill;
         var down = _downGrain;
-        _rightGrain = Sprite(down, Vector2.Zero);
+        var rightGrain = Sprite(down, Vector2.Zero);
         var leftGrain = Sprite(down, Vector2.Zero);
-        leftGrain.Size = _rightGrain.Size = new Vector2(Rail, GrainLength);
+        leftGrain.Size = rightGrain.Size = new Vector2(Rail, GrainLength);
+        clip.Follow(width, 0, Height);
+        width.Size(bottom, 0, Rail);
+        width.Size(sheen, 0, Rail);
+        width.Right(right, -Rail, 0);
+        width.Right(rightGrain, -Rail, 0);
     }
 
     public ContainerVisual Visual { get; }
@@ -77,7 +77,7 @@ sealed class FrameRails
     {
         _acrossGrain.Surface = across;
         _downGrain.Surface = down;
-        Resize(_width);
+        Tile(_widest);
     }
 
     public void Paint(FinishTones tones, RailSheen sheen)
@@ -99,14 +99,11 @@ sealed class FrameRails
         ]);
     }
 
-    public void Resize(double width)
+    /// <summary>Enough grain along the bottom rail for the board drawn at most <paramref name="widest"/> wide.</summary>
+    public void Tile(double widest)
     {
-        _width = width;
-        var w = (float)width;
-        _clip.Resize(w, Height);
-        _bottom.Size = _sheen.Size = new Vector2(w, Rail);
-        _right.Offset = _rightGrain.Offset = new Vector3(w - Rail, 0, 0);
-        var count = _acrossGrain.Surface is null ? 0 : (int)Math.Ceiling(w / GrainLength);
+        _widest = widest;
+        var count = _acrossGrain.Surface is null ? 0 : (int)Math.Ceiling(widest / GrainLength);
         var tiles = _bottomGrain.Children;
         while (tiles.Count > count)
         {

@@ -35,8 +35,9 @@ public sealed class MotionClock
 
     /// <summary>
     /// After a reveal, until the board is at rest: the swing plus a couple of
-    /// frames, or the plain slide under reduced motion. Pin-ons, held notices
-    /// and the keyboard's hover look wait for it.
+    /// frames (the Slide setting's slide is a little shorter), or the plain
+    /// slide under reduced motion. Pin-ons, held notices and the keyboard's
+    /// hover look wait for it.
     /// </summary>
     public double RestMs(bool reduced) =>
         reduced ? Scaled(BoardMetrics.ReducedRestMs) : Scaled(Spring.Reveal.Ms) + BoardMetrics.RestMarginMs;

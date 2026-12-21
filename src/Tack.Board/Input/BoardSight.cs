@@ -1,6 +1,7 @@
 using Tack.Board.Prints;
 using Tack.Board.Row;
 using Tack.Core.Pinboard.Input;
+using Tack.Windows.Input;
 
 namespace Tack.Board.Input;
 
@@ -63,6 +64,40 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
         return (x - left, y - top);
     }
 
+    /// <summary>A wheel step of <paramref name="delta"/> 120ths of a notch scrolls the row (a touchpad's own, never a zoom with Ctrl).</summary>
+    public void Wheel(int delta, bool horizontal, bool touchpad, bool control)
+    {
+        if (control || Frame is not { } frame)
+        {
+            return;
+        }
+        var turn = ScrollWheel.FromWindows(delta, horizontal, WheelSettings.Lines(horizontal), touchpad, pageWidth: frame.Width);
+        Scroller.Wheel(turn, Revealed, Reduced);
+    }
+
+    /// <summary>Where <paramref name="item"/>'s menu opens from the keyboard: its bottom-left corner on the window, physical px.</summary>
+    public (int X, int Y)? MenuPoint(PrintItem item)
+    {
+        var index = Row.IndexOf(item);
+        if (Frame is not { } frame || index < 0 || index >= Row.Current.Count)
+        {
+            return null;
+        }
+        return Row.Current.MenuPoint(index, Scroller.Position, frame.Place.LogicalWidth, frame.Place.Scale);
+    }
+
+    /// <summary>The middle of print <paramref name="index"/> as the row shows now, physical px on the window; null for none.</summary>
+    public (int X, int Y)? PrintPoint(int index)
+    {
+        if (Frame is not { } frame || index < 0 || index >= Row.Current.Count)
+        {
+            return null;
+        }
+        var (left, top) = BoardHits.SlotOrigin(Row.Current, frame.StageX, Scroller.Position, index);
+        var entry = Row.Current.Entries[index];
+        return ((int)Math.Round((left + entry.Width / 2) * frame.Place.Scale), (int)Math.Round((top + entry.Height / 2) * frame.Place.Scale));
+    }
+
     /// <summary>The print a hit is on, if any.</summary>
     public PrintItem? ItemOf(BoardHit hit) => hit.OnPrint && hit.Index < Row.Items.Count ? Row.Items[hit.Index] : null;
 
@@ -72,8 +107,8 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
     /// <summary>The tip slip, while it shows: its close button takes the pointer.</summary>
     public Feedback.TipSlip? Tip { get; set; }
 
-    /// <summary>The notice pill: its Undo takes the pointer while it is offered.</summary>
-    public Feedback.NoticePill? Notice { get; set; }
+    /// <summary>The notice slip: its Undo takes the pointer while it is offered.</summary>
+    public Feedback.NoticeSlip? Notice { get; set; }
 
     /// <summary>Presses one of the board's buttons (the tip's close, the broom, Undo), as a click on it does.</summary>
     public Func<KeyStop, bool> Press { get; set; } = _ => false;

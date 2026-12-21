@@ -16,8 +16,9 @@ namespace Tack.Core.Reveal;
 /// tip, the notice while it offers Undo), and not on another window over it,
 /// keeps it down, and so does the pointer on its way from the edge until it
 /// reaches the board (<see cref="EdgeApproach"/>) or on the strip it came
-/// from, a drag out, the menu, a press on the board, Settings holding it, or
-/// a reveal by the shortcut or the tray the pointer has not visited yet.</item>
+/// from, a drag out, the menu, a press on the board, Settings holding it, the
+/// notice offering Undo after a clear, or a reveal by the shortcut or the tray
+/// the pointer has not visited yet.</item>
 /// <item>A new print's peek keeps it down until the peek ends, unless the
 /// pointer has been on the board since.</item>
 /// <item>Otherwise it goes up the leave delay after the last of those ended.</item>
@@ -32,7 +33,8 @@ public sealed class ShownWatch
     TimeSpan? _onStrip;
 
     /// <summary>
-    /// A full-screen app in front sends the board back up: the edge's and a new
+    /// A full-screen app in front on the board's monitor (<see cref="View.Fullscreen"/>;
+    /// one on another monitor leaves it be) sends the board back up: the edge's and a new
     /// capture's board, though Snipping Tool's overlay only the edge's, since a
     /// new capture's board may well come down while that overlay is still
     /// fading out. A full-screen app also wins over the Settings hold, whoever
@@ -84,7 +86,7 @@ public sealed class ShownWatch
         {
             view.Visit();
         }
-        var kept = held || view.StayOpen || view.SettingsHeld;
+        var kept = held || view.StayOpen || view.SettingsHeld || view.UndoOffered;
         if (onBoard || onTheWay || kept)
         {
             _away = null;

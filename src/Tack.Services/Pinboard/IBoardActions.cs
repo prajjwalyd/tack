@@ -52,6 +52,9 @@ public interface IBoardActions
     /// <summary>Keeps the print at the front of the row, or lets it rejoin the history.</summary>
     void SetKept(string id, bool kept);
 
+    /// <summary>Moves the print to <paramref name="index"/> in the row, as far as its group goes (kept prints stay first); the new order comes through the feed.</summary>
+    void Move(string id, int index);
+
     /// <summary>The print's menu, at <paramref name="at"/> (physical px relative to the window, for the keyboard) or at the pointer.</summary>
     void ShowMenu(string id, (int X, int Y)? at);
 
@@ -69,6 +72,9 @@ public interface IBoardActions
 
     /// <summary>A press on the board holds the pointer (<paramref name="on"/>), or no longer: the board stays down meanwhile.</summary>
     void Pressing(bool on);
+
+    /// <summary>The notice offers Undo after a clear (<paramref name="on"/>), or no longer: the pointer leaving does not tuck the board meanwhile.</summary>
+    void OfferingUndo(bool on);
 
     /// <summary>The window that took the keyboard (<see cref="TakeFocus"/>) lost it: another window was activated.</summary>
     void KeyboardLost();

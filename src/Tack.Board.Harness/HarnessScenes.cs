@@ -18,7 +18,7 @@ namespace Tack.Board.Harness;
 /// one-time tip, if asked), an unpin (a fall, or a quiet fade for a file gone),
 /// a notice, a keep or a copy of the first print, and an empty board. UI thread only.
 /// </summary>
-sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook look, IUiQueue ui)
+sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook look, IUiQueue ui, double size)
 {
     /// <summary>The snip's width on screen, logical px: a screenshot of a modest size.</summary>
     const double SnipW = 480;
@@ -30,9 +30,10 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
 
     bool Down => board.State is Core.Pinboard.Life.LifeState.FrameFirst or Core.Pinboard.Life.LifeState.Shown;
 
-    public void Reveal(RevealReason reason)
+    /// <summary>The board comes down under the pointer, or at <paramref name="at"/>.</summary>
+    public void Reveal(RevealReason reason, BoardPlace? at = null)
     {
-        var place = BoardPlace.UnderPointer();
+        var place = at ?? Place();
         board.Reveal(reason == RevealReason.Edge ? FromEdge(place) : place);
         app.Feed.RaiseRevealed(reason, look.MotionScale);
     }
@@ -42,6 +43,13 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
     {
         var strip = EdgeZone.Of(Monitors.At(place.Position.X, place.Position.Y).Bounds, EdgeZone.Thickness);
         return place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale) };
+    }
+
+    /// <summary>Under the pointer, at the board's size: as the app places it.</summary>
+    BoardPlace Place()
+    {
+        var place = BoardPlace.UnderPointer();
+        return place with { Scale = place.Scale * size };
     }
 
     public void Tuck() => app.Feed.RaiseTucking();
@@ -61,7 +69,7 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
         }
         // A board of its own numbers its prints from 1, as the synthetic board did: this one needs an id of its own.
         var print = made with { Id = $"snip-{seed}" };
-        var window = BoardPlace.UnderPointer().LogicalWidth;
+        var window = Place().LogicalWidth;
         var from = new LogicalRect((window - SnipW) / 2, 320, SnipW, SnipW * picture.Height / picture.Width);
         var flight = new Flight(from, jpeg, Found: true, tip, look.MotionScale);
         ui.Post(() =>

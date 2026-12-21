@@ -27,6 +27,18 @@ public class SettingsPlacementTests
     }
 
     [Fact]
+    public void A_larger_board_puts_it_lower_and_a_smaller_one_higher()
+    {
+        var usual = SettingsPlacement.For(Work1080(1.0), 1.0, Frame(1.0));
+        var larger = SettingsPlacement.For(Work1080(1.0), 1.0, Frame(1.0), board: 1.3);
+        var smaller = SettingsPlacement.For(Work1080(1.0), 1.0, Frame(1.0), board: 0.85);
+        Assert.Equal(Px(176 * 1.3, 1.0) + 16, larger.Y);
+        Assert.Equal(Px(176 * 0.85, 1.0) + 16, smaller.Y);
+        Assert.True(smaller.Y < usual.Y && usual.Y < larger.Y);
+        Assert.Equal(usual.X, larger.X);
+    }
+
+    [Fact]
     public void At_150_percent_on_1080p_it_is_cut_to_fit_and_clear_of_the_board()
     {
         var (scale, chrome) = (1.5, Frame(1.5));

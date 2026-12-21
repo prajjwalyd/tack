@@ -8,11 +8,12 @@
     xmlns:appearance="using:Tack.Settings.Sections.Appearance">
     <StackPanel>
         <TextBlock Text="Appearance" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="4">
             <appearance:SwatchCard x:Name="FeltCard" Heading="Board colour" />
             <appearance:SwatchCard x:Name="FrameCard" Heading="Frame" />
             <appearance:SwatchCard x:Name="PaperCard" Heading="Note paper" />
         </StackPanel>
-        <HyperlinkButton x:Name="Reset" Content="Reset appearance" Margin="-4,8,0,0" IsEnabled="False" />
+        <!-- Its words line up with the group's title, 2 px in: the hyperlink keeps 11 px of its own either side. -->
+        <HyperlinkButton x:Name="Reset" Content="Reset appearance" Margin="-9,8,0,0" IsEnabled="False" />
     </StackPanel>
 </UserControl>

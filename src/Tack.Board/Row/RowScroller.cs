@@ -52,6 +52,21 @@ sealed class RowScroller(PrintRow row, MotionClock clock)
         }
     }
 
+    /// <summary>
+    /// The glide under way, for what rides the row's scroll (a print held under
+    /// the pointer): where it heads, how long it has left, and the rest of its
+    /// curve, which is an approach of its own; null while the row is at rest.
+    /// </summary>
+    public (double Target, double Ms, Easing Easing)? Glide
+    {
+        get
+        {
+            Catch();
+            var ms = _model.SettleMs;
+            return ms > 0 ? (_model.Target, ms, new ApproachEasing(ms, _model.TauMs)) : null;
+        }
+    }
+
     /// <summary>The frame whose track it moves, or none; a new frame shows the row where it is, at once.</summary>
     public void Attach(BoardFrame? frame)
     {
@@ -88,6 +103,18 @@ sealed class RowScroller(PrintRow row, MotionClock clock)
             return false;
         }
         Change(() => _model.ScrollTo(to, instant));
+        return true;
+    }
+
+    /// <summary>Glides on <paramref name="by"/> px past where it heads (a print carried to a side); false if it is at that end already.</summary>
+    public bool Nudge(double by)
+    {
+        var to = row.Current.Clamp(_model.Target + by);
+        if (Math.Abs(to - _model.Target) < 1)
+        {
+            return false;
+        }
+        Change(() => _model.ScrollTo(to, instant: false));
         return true;
     }
 

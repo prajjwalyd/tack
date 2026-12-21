@@ -1,4 +1,3 @@
-using System.Numerics;
 using Tack.Board.Theme;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Look;
@@ -20,11 +19,12 @@ sealed class TuckShade
     readonly CompositionLinearGradientBrush _brush;
     readonly SpriteVisual _sprite;
 
-    public TuckShade(Compositor compositor)
+    public TuckShade(Compositor compositor, ChromeWidth width)
     {
         _brush = Gradients.Down(compositor);
         _sprite = compositor.CreateSpriteVisual();
         _sprite.Brush = _brush;
+        width.Size(_sprite, 0, Length);
         Visual = _sprite;
     }
 
@@ -43,6 +43,4 @@ sealed class TuckShade
         static double Cover(double y) => y <= Hidden ? 1 : (1 - (y - Hidden) / Fade) * Mask(y - Hidden);
         Gradients.SetStops(_brush, Gradients.Profile(shade.ToColor(), [0, .. Gradients.Steps(Hidden, Length, 15)], Length, Cover));
     }
-
-    public void Resize(double width) => _sprite.Size = new Vector2((float)width, (float)Length);
 }

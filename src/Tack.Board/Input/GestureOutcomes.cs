@@ -7,14 +7,18 @@ namespace Tack.Board.Input;
 
 /// <summary>
 /// Hands what finished gestures ask for to the app, as the XAML board's
-/// pointer outcomes: copy, open, edit, drag out (<see cref="PrintDragOut"/>),
-/// the menu at the pointer. A print gone is only still copied: that click was
-/// made. UI thread only.
+/// pointer outcomes: copy, open, edit, a drag along the row or out
+/// (<see cref="PrintDrags"/>), the menu at the pointer. A print gone is only
+/// still copied: that click was made. UI thread only.
 /// </summary>
-sealed class GestureOutcomes(BoardSight sight, IBoardActions actions, PrintDragOut drag)
+sealed class GestureOutcomes(BoardSight sight, IBoardActions actions, PrintDrags drags)
 {
-    /// <summary>Does what <paramref name="outcomes"/> ask, the pointer at <paramref name="pointer"/> (logical px on the window), where a drag out is held.</summary>
-    public void Run(IReadOnlyList<GestureOutcome> outcomes, (double X, double Y)? pointer)
+    /// <summary>
+    /// Does what <paramref name="outcomes"/> ask, the press made at
+    /// <paramref name="pressed"/> and the pointer now at <paramref name="pointer"/>
+    /// (logical px on the window), which way a drag goes and where it is held.
+    /// </summary>
+    public void Run(IReadOnlyList<GestureOutcome> outcomes, (double X, double Y) pressed, (double X, double Y)? pointer)
     {
         foreach (var (action, id) in outcomes)
         {
@@ -36,7 +40,7 @@ sealed class GestureOutcomes(BoardSight sight, IBoardActions actions, PrintDragO
                     actions.Edit(id);
                     break;
                 case GestureAction.StartDrag:
-                    drag.Start(item, pointer is { } at ? sight.InSlot(item, at.X, at.Y) : (item.W / 2, item.H / 2));
+                    drags.Start(item, pressed, pointer ?? pressed);
                     break;
                 case GestureAction.Menu:
                     actions.ShowMenu(id, null);

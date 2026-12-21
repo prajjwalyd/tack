@@ -10,13 +10,15 @@ namespace Tack.Board.Motion;
 /// Tucked, it is folded up under the edge (-88 degrees about (50%, 24) in
 /// perspective, its unlit veil shown); it swings down on the reveal spring,
 /// overshooting flat by a few degrees as the veil lifts, and folds back up
-/// gathering speed. Under reduced motion it slides instead, up out of sight
-/// and back, with no veil. Each move starts from wherever the board is, so a
+/// gathering speed. With the Slide setting it never turns: it slides
+/// straight down from above the edge on the row's own spring and back up,
+/// with no veil; under reduced motion it slides too, plainly and shortly,
+/// whatever the setting. Each move starts from wherever the board is, so a
 /// reveal mid-fold turns straight back. The compositor runs it all.
 /// </summary>
 sealed class Hinge
 {
-    /// <summary>Tucked under reduced motion: its own height and the hidden part above the screen.</summary>
+    /// <summary>Slid up out of sight: its own height and the hidden part above the screen.</summary>
     const double SlidUp = -(BoardMetrics.ElementHeight + BoardMetrics.TopHidden);
 
     readonly Keyframer _keyframer;
@@ -62,13 +64,14 @@ sealed class Hinge
         _keyframer.Set(_board, Channel.Rotation, 0);
     }
 
-    /// <summary>Tucked at once, ready to come down: folded up (in perspective again), or slid up under reduced motion.</summary>
-    public void Fold(bool reduced)
+    /// <summary>Tucked at once, ready to come down <paramref name="way"/>: folded up (in perspective again), or slid up.</summary>
+    public void Fold(RevealWay way)
     {
         Aim(_width);
-        _keyframer.Set(_board, Channel.Rotation, reduced ? 0 : BoardMetrics.HingeFrom);
-        _keyframer.Set(_board, Channel.Y, reduced ? SlidUp : 0);
-        _keyframer.Set(_veil, Channel.Opacity, reduced ? 0 : 1);
+        var swings = way == RevealWay.Swing;
+        _keyframer.Set(_board, Channel.Rotation, swings ? BoardMetrics.HingeFrom : 0);
+        _keyframer.Set(_board, Channel.Y, swings ? 0 : SlidUp);
+        _keyframer.Set(_veil, Channel.Opacity, swings ? 1 : 0);
     }
 
     /// <summary>Down at once, with no motion: the board was made again while it was down.</summary>
@@ -80,31 +83,35 @@ sealed class Hinge
         _keyframer.Set(_veil, Channel.Opacity, 0);
     }
 
-    public void Open(MotionClock clock, bool reduced)
+    /// <summary>Swings down, or slides down, <paramref name="way"/>.</summary>
+    public void Open(MotionClock clock, RevealWay way)
     {
-        if (reduced)
+        if (way != RevealWay.Swing)
         {
             _keyframer.Set(_board, Channel.Rotation, 0);
             _keyframer.Set(_veil, Channel.Opacity, 0);
-            _keyframer.Transition(_board, Channel.Y, 0, clock.Scaled(BoardMetrics.ReducedRevealMs), CubicBezier.EaseOut);
+            var slides = way == RevealWay.Slide;
+            Easing easing = slides ? Spring.Slide.Easing : CubicBezier.EaseOut;
+            _keyframer.Transition(_board, Channel.Y, 0, clock.Scaled(slides ? Spring.Slide.Ms : BoardMetrics.ReducedRevealMs), easing);
             return;
         }
         _keyframer.Set(_board, Channel.Y, 0);
-        var ms = clock.Scaled(Spring.Reveal.Ms);
-        _keyframer.Transition(_board, Channel.Rotation, 0, ms, Spring.Reveal.Easing);
-        _keyframer.Transition(_veil, Channel.Opacity, 0, ms, Spring.Reveal.Easing);
+        var swing = clock.Scaled(Spring.Reveal.Ms);
+        _keyframer.Transition(_board, Channel.Rotation, 0, swing, Spring.Reveal.Easing);
+        _keyframer.Transition(_veil, Channel.Opacity, 0, swing, Spring.Reveal.Easing);
     }
 
-    /// <summary>Folds up (or slides up); <paramref name="folded"/> runs once it is up, unless a reveal turns it back first.</summary>
-    public void Close(MotionClock clock, bool reduced, Action folded)
+    /// <summary>Folds up, or slides up, <paramref name="way"/>; <paramref name="folded"/> runs once it is up, unless a reveal turns it back first.</summary>
+    public void Close(MotionClock clock, RevealWay way, Action folded)
     {
-        if (reduced)
+        if (way != RevealWay.Swing)
         {
-            _keyframer.Transition(_board, Channel.Y, SlidUp, clock.Scaled(BoardMetrics.ReducedTuckMs), CubicBezier.EaseIn, done: folded);
+            var ms = way == RevealWay.Slide ? BoardMetrics.TuckMs : BoardMetrics.ReducedTuckMs;
+            _keyframer.Transition(_board, Channel.Y, SlidUp, clock.Scaled(ms), CubicBezier.EaseIn, done: folded);
             return;
         }
-        var ms = clock.Scaled(BoardMetrics.TuckMs);
-        _keyframer.Transition(_board, Channel.Rotation, BoardMetrics.HingeFrom, ms, CubicBezier.Tuck, done: folded);
-        _keyframer.Transition(_veil, Channel.Opacity, 1, ms, CubicBezier.Tuck);
+        var fold = clock.Scaled(BoardMetrics.TuckMs);
+        _keyframer.Transition(_board, Channel.Rotation, BoardMetrics.HingeFrom, fold, CubicBezier.Tuck, done: folded);
+        _keyframer.Transition(_veil, Channel.Opacity, 1, fold, CubicBezier.Tuck);
     }
 }

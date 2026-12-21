@@ -37,7 +37,7 @@ sealed unsafe class BoardAccess : IAccessServer
     bool _empty = true;
     bool _rowPending;
 
-    public BoardAccess(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticePill notice, Announcer announcer)
+    public BoardAccess(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticeSlip notice, Announcer announcer)
     {
         _board = board;
         _names = new AccessNames(_events, Known);

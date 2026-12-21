@@ -13,10 +13,11 @@ namespace Tack.Board.Motion;
 /// and is pressed onto the felt as the pin drives in (<see cref="FlightPath"/>);
 /// then the one-time tip, if asked for. A stand-in on the overlay carries the
 /// picture until the print takes over. It takes off once its picture is
-/// decoded, or after a short wait with the paper alone, and never before the
-/// board's devices are ready (a cold reveal). Under reduced motion, or
-/// without a picture to fly, the print pins on plainly. A tuck or the print
-/// leaving ends a flight at once. UI thread only.
+/// decoded, or with the paper alone a short wait after its decoding started,
+/// and never before the board's devices are ready (a cold reveal); one with no
+/// picture at all (a preview's card) flies with its paper alone at once. Under
+/// reduced motion, or with nowhere to fly from, the print pins on plainly.
+/// A tuck or the print leaving ends a flight at once. UI thread only.
 /// </summary>
 sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem> pinOn, Action showTip)
 {
@@ -26,7 +27,7 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
     public void FlyIn(PrintItem item)
     {
         var flight = item.Flight;
-        if (flight is null || board.Reduced || !(flight.From.W > 0 && flight.From.H > 0) || flight.Jpeg.Length == 0)
+        if (flight is null || board.Reduced || !(flight.From.W > 0 && flight.From.H > 0))
         {
             DevTrace.Write($"flight: {item.Id} pins on plainly");
             pinOn(item);
@@ -37,12 +38,7 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         board.Wake(item);
         var flying = new Flying(item, flight);
         _flying[item] = flying;
-        var wait = MotionClock.Fixed(FlightPath.DecodeWaitMs, "a wait on the picture's decoding, not choreography");
-        flying.Timers.Add(board.Timers.Later(wait, () =>
-        {
-            flying.Waited = true;
-            Launch(flying);
-        }));
+        DevTrace.Write($"flight: {item.Id} waits for its picture{(board.Painting() is null ? " and the devices" : "")}");
         Decode(flying);
     }
 
@@ -97,7 +93,13 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         }
     }
 
-    /// <summary>Decodes the flight's picture off the UI thread, once the devices are ready; it takes off when it is.</summary>
+    /// <summary>
+    /// Decodes the flight's picture off the UI thread, once the devices are
+    /// ready; it takes off when it is, or with the paper alone if that takes
+    /// longer than the wait, which starts with the decoding: on a cold reveal
+    /// the time the devices take is not the picture's to lose. With no
+    /// picture it takes off at once, with the paper alone.
+    /// </summary>
     void Decode(Flying flying)
     {
         if (flying.Decoding || flying.Started || board.Painting() is not { } painting)
@@ -105,6 +107,18 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
             return;
         }
         flying.Decoding = true;
+        if (flying.Flight.Jpeg.Length == 0)
+        {
+            flying.Waited = true;
+            Launch(flying);
+            return;
+        }
+        var wait = MotionClock.Fixed(FlightPath.DecodeWaitMs, "a wait on the picture's decoding, not choreography");
+        flying.Timers.Add(board.Timers.Later(wait, () =>
+        {
+            flying.Waited = true;
+            Launch(flying);
+        }));
         var flight = flying.Flight;
         var width = (int)Math.Ceiling(Math.Max(flight.From.W, flying.Item.W * 1.1) * painting.Scale);
         FlightPicture.DecodeAsync(painting.Devices, flight.Jpeg, width).ContinueWith(task => board.Ui.Post(() =>
@@ -155,7 +169,8 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         var stand = new FlightStandIn(frame.Compositor, item, rest, surface, painting);
         flying.StandIn = stand;
         flying.Surface = surface;
-        frame.Scene.Overlay.Children.InsertAtTop(stand.Visual);
+        frame.Scene.Overlay.Children.InsertAtTop(stand.Anchor);
+        stand.Home(frame.Scene, view.Slot, path.Times);
         frame.DrawWhole(true);
 
         var keyframer = frame.Keyframer;
@@ -193,7 +208,7 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         }
         if (flying.StandIn is { } stand)
         {
-            stand.Visual.Parent?.Children.Remove(stand.Visual);
+            stand.Anchor.Parent?.Children.Remove(stand.Anchor);
             stand.Dispose();
         }
         flying.Surface?.Dispose();

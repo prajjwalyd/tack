@@ -6,6 +6,7 @@ using Tack.Core.Threading;
 using Tack.Services.Pinboard;
 using Tack.Windows.Display;
 using Tack.Windows.Edge;
+using Tack.Windows.Input;
 using Tack.Windows.Snips;
 
 namespace Tack.Services;
@@ -82,10 +83,12 @@ public sealed class Reveal
     }
 
     /// <summary>
-    /// Whether a new print or a notice may bring the board down now: nothing
-    /// full screen holds it back. May take up to a second; off the UI thread.
+    /// Whether a new print or a notice may bring the board down now, on the
+    /// monitor holding <paramref name="at"/> (screen px), or the pointer's:
+    /// nothing full screen there holds it back. May take up to a second; off
+    /// the UI thread.
     /// </summary>
-    public async Task<bool> MayRevealNewAsync() => !await _fullScreen.HoldsBackAsync().ConfigureAwait(false);
+    public async Task<bool> MayRevealNewAsync((int X, int Y)? at = null) => !await _fullScreen.HoldsBackAsync(at).ConfigureAwait(false);
 
     /// <summary>
     /// A new print is up: the board peeks out to show it, unless something is
@@ -96,7 +99,7 @@ public sealed class Reveal
     {
         if (await MayRevealNewAsync().ConfigureAwait(false))
         {
-            Show(RevealReason.New, Placement.UnderPointer(), Speed().Peek());
+            Show(RevealReason.New, Placement.UnderPointer(_state.BoardScale), _state.RevealSpeed.Peek());
         }
         // Otherwise the print is pinned all the same, and shows at the next reveal.
     }
@@ -117,10 +120,10 @@ public sealed class Reveal
     }
 
     /// <summary>A notice is to be shown: the board comes down briefly under the pointer (the full-screen check is the caller's).</summary>
-    public void ForNotice() => Show(RevealReason.New, Placement.UnderPointer(), Speed().NoticePeek());
+    public void ForNotice() => Show(RevealReason.New, Placement.UnderPointer(_state.BoardScale), _state.RevealSpeed.NoticePeek());
 
     /// <summary>Brings the board down on the monitor under the pointer, from any thread.</summary>
-    public void Show(RevealReason reason) => Show(reason, Placement.UnderPointer(), TimeSpan.Zero);
+    public void Show(RevealReason reason) => Show(reason, Placement.UnderPointer(_state.BoardScale), TimeSpan.Zero);
 
     /// <summary>
     /// The pointer rested on <paramref name="strip"/> of the top edge (screen
@@ -129,16 +132,16 @@ public sealed class Reveal
     /// </summary>
     public void FromEdge(Rect strip)
     {
-        var place = Placement.At(strip.X, strip.Y);
+        var place = Placement.At(strip.X, strip.Y, _state.BoardScale);
         Show(RevealReason.Edge, place with { Approach = EdgeApproach.Of(strip, place.Position, place.Size, place.Scale), Strip = strip }, TimeSpan.Zero);
     }
 
     /// <summary>
     /// Brings the board down at <paramref name="place"/>, with no full-screen check.
     /// For a new print, <paramref name="peek"/> is how long it stays down on its own.
-    /// A board already down on another monitor moves to <paramref name="place"/>.
+    /// A board already down on another monitor moves to <paramref name="place"/>. True if this brought it down.
     /// </summary>
-    public void Show(RevealReason reason, Placement place, TimeSpan peek)
+    public bool Show(RevealReason reason, Placement place, TimeSpan peek)
     {
         ulong generation;
         double motion;
@@ -149,7 +152,7 @@ public sealed class Reveal
             // Explicit requests always win; the edge does not interrupt a full-screen app.
             if (reason == RevealReason.Edge && view.Fullscreen)
             {
-                return;
+                return false;
             }
             if (reason is RevealReason.Hotkey or RevealReason.Tray)
             {
@@ -168,7 +171,7 @@ public sealed class Reveal
                     // Moved from under the pointer, perhaps.
                     _poller?.Wake();
                 }
-                return;
+                return false;
             }
             view.Shown = true;
             view.Generation++;
@@ -188,7 +191,7 @@ public sealed class Reveal
             _feed.RaiseRevealed(reason, motion);
             // After the reveal is told, so prints that aged out meanwhile fall from a board that is down.
             Background.Run("catching up", _catchUp);
-        });
+        });        return true;
     }
 
     /// <summary>
@@ -231,7 +234,9 @@ public sealed class Reveal
                 return;
             }
         }
-        if (Monitors.FullScreenAppInFront() && !SnippingTool.InFront())
+        var (x, y) = Pointer.Position() ?? (0, 0);
+        // Where the board comes down for it: under the pointer.
+        if (Monitors.FullScreenAt(x, y) && !SnippingTool.InFront())
         {
             DevTrace.Write("reveal: something is full screen, so Settings does not hold the board");
             lock (_state.Gate)
@@ -241,6 +246,25 @@ public sealed class Reveal
             return;
         }
         Show(RevealReason.Settings);
+    }
+
+    /// <summary>
+    /// The board's size changed: a board that is down is drawn again at the new
+    /// size where it is, at once, so Settings shows it live; a tucked one comes
+    /// down at it next time.
+    /// </summary>
+    public void Resize()
+    {
+        lock (_state.Gate)
+        {
+            if (_state.View is { Shown: true } view)
+            {
+                var place = Placement.At(view.WindowPos.X, view.WindowPos.Y, BoardSizes.Scale(_state.Settings.BoardSize));
+                MoveTo(view, place with { Approach = view.Approach, Strip = view.Strip });
+            }
+        }
+        // Its edge moved from under the pointer, perhaps.
+        _poller?.Wake();
     }
 
     /// <summary>Down on another monitor than a new print's: the board moves there, as it is.</summary>
@@ -270,14 +294,6 @@ public sealed class Reveal
         lock (_state.Gate)
         {
             return _state.View.Generation == generation;
-        }
-    }
-
-    RevealSpeed Speed()
-    {
-        lock (_state.Gate)
-        {
-            return _state.Settings.Reveal;
         }
     }
 }

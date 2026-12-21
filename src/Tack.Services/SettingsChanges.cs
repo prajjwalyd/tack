@@ -55,6 +55,15 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
     /// <summary>Whether a Snipping Tool capture flies onto the board; the board follows at once.</summary>
     public void SetFlight(bool on) => Change(s => s with { Flight = on });
 
+    /// <summary>Whether the board slides down rather than swinging down; the board follows from its next reveal or tuck.</summary>
+    public void SetSlide(bool on) => Change(s => s with { Slide = on });
+
+    /// <summary>How big the board is drawn, a percentage snapped to a size there is; a board that is down follows at once.</summary>
+    public void SetBoardSize(int percent) => Change(s => s with { BoardSize = BoardSizes.Snap(percent) });
+
+    /// <summary>Whether Settings is still to show its welcome: set on the very first start, cleared once a Settings has shown it.</summary>
+    public void SetWelcome(bool on) => Change(s => s with { Welcome = on });
+
     /// <summary>The board colour.</summary>
     public void SetFelt(Felt felt) => Change(s => s with { Appearance = s.Appearance with { Felt = felt } });
 
@@ -140,6 +149,10 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
         {
             // The poller sleeps while edge reveal is off, and the edge strips follow it.
             reveal.WakePoller();
+        }
+        if (after.BoardSize != before.BoardSize)
+        {
+            reveal.Resize();
         }
         return true;
     }

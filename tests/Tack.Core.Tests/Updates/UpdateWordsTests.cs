@@ -45,7 +45,7 @@ public class UpdateWordsTests
     {
         var view = Describe(UpdateStatus.Found("0.3.1", null, Now));
 
-        Assert.Equal(("Version 0.3.1 is available", "Tack restarts to finish installing it."), (view.Title, view.Sub));
+        Assert.Equal(("Version 0.3.1 is available", "Tack restarts to finish installing it"), (view.Title, view.Sub));
         Assert.Equal(new UpdateButton("Install", UpdateAction.Install, Accent: true), view.Button);
     }
 
@@ -69,7 +69,7 @@ public class UpdateWordsTests
     {
         var view = Describe(UpdateStatus.Found("0.3.1", null, Now) with { State = UpdatePhase.Installing });
 
-        Assert.Equal(("Installing version 0.3.1…", "Tack restarts when it is done."), (view.Title, view.Sub));
+        Assert.Equal(("Installing version 0.3.1…", "Tack restarts when it is done"), (view.Title, view.Sub));
         Assert.Equal(new UpdateButton("Installing…", UpdateAction.None, Busy: true), view.Button);
         Assert.Equal(new UpdateMeter(null), view.Meter);
     }
@@ -82,8 +82,8 @@ public class UpdateWordsTests
         Assert.Equal(new UpdateButton("Try again", UpdateAction.Check), why.Button);
 
         var later = Describe(UpdateStatus.Idle with { State = UpdatePhase.Error });
-        Assert.Equal("Try again in a little while.", later.Sub);
-        Assert.Equal("Couldn't check for updates. Try again in a little while.",
+        Assert.Equal("Try again in a little while", later.Sub);
+        Assert.Equal("Couldn't check for updates. Try again in a little while",
             UpdateWords.Announcement(UpdateStatus.Idle with { State = UpdatePhase.Error }, later));
     }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Startup: whether Tack opens when you sign in, which the tray's menu has too. -->
+<UserControl
+    x:Class="Tack.Settings.Sections.StartupSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Tack.Settings.Controls">
+    <StackPanel>
+        <TextBlock Text="Startup" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
+        <controls:SwitchRow x:Name="Autostart" Glyph="&#xE7E8;" Title="Start with Windows" Description="Open Tack in the tray when you sign in" />
+    </StackPanel>
+</UserControl>

@@ -21,21 +21,32 @@ public sealed unsafe class HostWindow : IDisposable
 
     readonly Dictionary<uint, Func<nuint, nint, nint>> _listeners = [];
 
+    /// <summary>A host window titled with its class name, for tests and tools.</summary>
     public HostWindow()
+        : this(ClassName)
+    {
+    }
+
+    /// <param name="name">
+    /// Its title: the name of the Tack it belongs to (<see cref="Core.AppIdentity.WindowName"/>), so a
+    /// second start finds this Tack's window and never another copy's (<see cref="Startup.SecondLaunch"/>).
+    /// </param>
+    public HostWindow(string name)
     {
         if (s_current != null)
         {
             throw new InvalidOperationException("Tack has one host window.");
         }
         HINSTANCE instance = PInvoke.GetModuleHandle((PCWSTR)null);
-        fixed (char* name = ClassName)
+        fixed (char* className = ClassName)
+        fixed (char* title = name)
         {
             var windowClass = new WNDCLASSEXW
             {
                 cbSize = (uint)sizeof(WNDCLASSEXW),
                 lpfnWndProc = &WndProc,
                 hInstance = instance,
-                lpszClassName = name,
+                lpszClassName = className,
             };
             if (PInvoke.RegisterClassEx(&windowClass) == 0)
             {
@@ -43,7 +54,7 @@ public sealed unsafe class HostWindow : IDisposable
             }
             // Hidden and top-level rather than message-only: only top-level
             // windows hear broadcasts such as Explorer's TaskbarCreated.
-            var hwnd = PInvoke.CreateWindowEx(0, name, name, 0, 0, 0, 0, 0, HWND.Null, HMENU.Null, instance, null);
+            var hwnd = PInvoke.CreateWindowEx(0, className, title, 0, 0, 0, 0, 0, HWND.Null, HMENU.Null, instance, null);
             if (hwnd.IsNull)
             {
                 throw new Win32Exception();

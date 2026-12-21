@@ -28,6 +28,8 @@
   "edgeReveal": true,
   "reveal": "normal",
   "flight": true,
+  "slide": false,
+  "boardSize": 100,
   "appearance": {
     "felt": "green",
     "frame": "aluminium",
@@ -37,6 +39,7 @@
     "check": true
   },
   "snipTipShown": true,
+  "welcome": false,
   "toggleShortcut": "Win+Alt+S",
   "pinShortcut": "Win+Alt+C",
   "phone": {

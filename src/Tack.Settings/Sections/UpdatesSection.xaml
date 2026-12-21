@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Updates: this version, the check-when-Tack-starts switch, and a row saying how updates stand
+<!-- About and updates: this version, the check-when-Tack-starts switch, and a row saying how updates stand
      with the one button that fits, a progress bar while it downloads, and the release notes. -->
 <UserControl
     x:Class="Tack.Settings.Sections.UpdatesSection"
@@ -13,7 +13,7 @@
         <Thickness x:Key="ExpanderHeaderBorderThickness">0</Thickness>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="Updates" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
+        <TextBlock Text="About &amp; updates" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
         <StackPanel Spacing="4">
             <Border Style="{StaticResource SettingsCard}">
                 <Grid Style="{StaticResource SettingsRow}">
@@ -28,7 +28,7 @@
                 </Grid>
             </Border>
             <controls:SwitchRow x:Name="CheckSwitch" Glyph="&#xE823;" Title="Check for updates when Tack starts"
-                                Description="Tack looks for a new version once each time it starts." />
+                                Description="Tack looks for a new version once each time it starts" />
             <Border Style="{StaticResource SettingsCard}">
                 <Grid x:Name="StatusRow" Style="{StaticResource SettingsRow}">
                     <Grid.ColumnDefinitions>
@@ -36,8 +36,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <!-- The first line takes the card's height, so it sits in the middle while the others are hidden. -->
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>

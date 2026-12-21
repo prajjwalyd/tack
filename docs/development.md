@@ -65,10 +65,12 @@ rest of the screen:
 
 - `board-shot.ps1`: brings the board down and saves a PNG of it (debug
   builds; `TACK_DEBUG_SHOW`, `TACK_DEBUG_SHOT`).
-- `settings-shot.ps1 -Section <id> [-Theme dark]`: starts a development
+- `settings-shot.ps1 -Section <id> [-Theme dark] [-Welcome]`: starts a development
   Tack, then Tack.Settings.exe beside it at a group or the phone page, and
   saves a picture of the Settings window alone (debug builds;
-  `TACK_DEBUG_SETTINGS*`, which Settings reads).
+  `TACK_DEBUG_SETTINGS*`, which Settings reads). `-Section all` saves one of
+  the top, each group and the phone page from one start; `-Welcome` marks the
+  copy as a first start's, so the welcome shows.
 - `measure.ps1 -Exe <published Tack.exe>`: measures a Release build: start
   to the tray, the first reveal, memory at rest, shown and tucked, wake-ups
   and the CPU for 20 reveals. It shows and hides the board by posting the
@@ -76,11 +78,11 @@ rest of the screen:
   on screen while it runs.
 - `measure-reveal.ps1 -Exe <Tack.exe>, <another Tack.exe> -Harness <Tack.Board.Harness.exe>`:
   measures Release builds against each other, interleaved, with medians of
-  `-Runs` (3), on synthetic homes of 0, 8 and 45 prints: memory tucked and
-  never revealed, shown, and tucked 10 s after the board let go of
-  everything (`TACK_DEBUG_GRACE_MS` shortens the grace for a build run
-  with `TACK_HOME`), wake-ups per thread and the CPU time over 60 s
-  tucked and shown (flagged when the mouse or keyboard was used
+  `-Runs` (3), on synthetic homes of 0, 8 and 45 prints (`-Size` sets the
+  board's size in them): memory tucked and never revealed, shown, and
+  tucked 10 s after the board let go of everything (`TACK_DEBUG_GRACE_MS`
+  shortens the grace for a build run with `TACK_HOME`), wake-ups per thread
+  and the CPU time over 60 s tucked and shown (flagged when the mouse or keyboard was used
   meanwhile: measure that run again), the cold and warm reveal to the
   first pixel (one screen pixel inside the board), and Settings from
   start to visible. Everything is read from
@@ -107,10 +109,29 @@ rest of the screen:
   and F5 shows a notice; the messages in `HarnessWindow.Command` do these
   and more (a keep, a copy, an empty board, and stills of each motion: a
   flight, the tip, the notice, a clear, a fall, a quiet unpin, a keep, a
-  reorder and a reveal, over a curtain of the harness's own; but for the
-  flight and the tip, the first still shows the board before it). With
+  reorder and a reveal, over a curtain of the harness's own, with any other
+  program's window above it blacked out; but for the flight and the tip,
+  the first still shows the board before it; quick reveals and tucks with
+  the board's reach probed, as `stress-reveal.ps1` asks; and films of a
+  snip flying in, every frame, onto the board down, two at once, or with
+  the board coming down for it; and films of the previews a change in
+  Settings plays: the board sliding down, swinging down, or coming down
+  for a card that flies in from the middle of the screen, from a tucked
+  board, and going up and down again the new way from a board that is
+  down, as Settings holds it; and films of a clear, as wide as the board,
+  each frame saying how long the UI thread took to answer and how many
+  frames the desktop composed). Stills of a print dragged
+  along the row (dropped two places on, held at the board's side while the
+  row scrolls, given up with Esc or by a tuck, and pulled down off the board
+  into a drag out) post the drag's mouse messages to the board's own input
+  window, so the real pointer never moves; a drag out they lead to is
+  logged and never handed to OLE. The press holds the mouse capture, so
+  moving the real pointer over the board meanwhile joins in. With
   `--keyboard` a reveal by the hotkey takes the keyboard as the app gives
   it; without, the keyboard is never moved.
+  `--size PERCENT` draws the board at a size of the Size setting; its
+  pictures (F8, `--shot`) and stills lie over the curtain, and another
+  program's window above it is blacked out.
 - `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
   screen-reader tree of the XAML board and of the composition board with the same synthetic prints, one
   after the other. The harness reads both as a UI Automation client
@@ -143,9 +164,10 @@ is then that phone listening for changes. Allow it in the home's board.json
 switch.
 
 The asset generators under `scripts/` (`icon`, `felt`, `board-assets`,
-`board-chrome`, `sounds`) remake the board's art and sounds in
-`src/Tack.Board/Assets` and the icon in `src/Tack/Assets`, and are rarely
-needed; each says at its top what it needs (Python with Pillow, Node, or
+`board-chrome`, `sounds`, `fonts`) remake the board's art and sounds in
+`src/Tack.Board/Assets`, the icon in `src/Tack/Assets` and the welcome's
+Roboto Serif faces in `src/Tack.Settings/Assets/Fonts`, and are rarely
+needed; each says at its top what it needs (Python with Pillow, Node, uv, or
 Chrome or Edge).
 
 ## Code style
@@ -188,7 +210,11 @@ Chrome or Edge).
   counts the pointer on the board only while a window of Tack's is under
   it (`WindowFromPoint`), so a window over the board is off it, and a
   press on the board (which holds the pointer) keeps the board down until
-  its button is up, whatever has the poller look meanwhile. The one
+  its button is up, whatever has the poller look meanwhile. Undo after a
+  clear keeps it down while the notice offers it, wherever the pointer
+  goes (though a click elsewhere or a full-screen app still sends it up),
+  and the app says when Undo goes, so a pointer off the board by then
+  tucks it a leave delay later. The one
   exception: fresh from the edge under a taskbar docked at the top, the
   strip the pointer came from lies above the board's window, where no
   window of Tack's can say when the pointer leaves, so while it rests
@@ -198,12 +224,32 @@ Chrome or Edge).
   reveal's dwell. The edge strips look after themselves the same way, on
   display, session, power, foreground and full-screen notifications
   (`StripWatch`), with none on a monitor where a full-screen app is in
-  front.
+  front. Each monitor counts on its own (`FullScreenMonitors`): in front
+  on a monitor is the first window from the top of the z-order that shows
+  on it, passing over topmost windows that leave some of it uncovered, so
+  a video full screen on one monitor keeps the edge and the board off that
+  monitor only, whichever window has the keyboard. The shell's word on
+  full screen may cover the main monitor only, and a window that already
+  has the keyboard going full screen (a browser's F11) brings nothing to
+  the front, so the edge asks the monitor the pointer reached as it gets
+  there, a walk of the windows that costs a fraction of a millisecond and
+  nothing before. Following the window in front's moves instead
+  (`EVENT_OBJECT_LOCATIONCHANGE` on its thread) was measured and left
+  out: the pointer's and the caret's moves over that window come with
+  it, some 40 a second while the mouse moves.
   The phone board is the same: Tack hears of a phone's request from its
-  listening socket and of network changes from Windows, and the phone
-  page, rather than asking every few seconds, holds one long-lived request
-  (Server-Sent Events) on which Tack writes only when the board changes.
-  With no page open, it adds no timer and no wake-up.
+  listening socket, and of NetBird from NetBird's own service, which, while
+  the switch is on, streams its status to Tack over its local pipe (the
+  DaemonService's SubscribeStatus, gRPC over HTTP/2 from .NET's own
+  HttpClient, with the few fields Tack reads taken by hand from the
+  protobuf): one message at once, then one per change, and nothing in
+  between. When the service stops, Tack waits for Windows to say it started
+  again (`NotifyServiceStatusChange`, whose answers come as APCs to the UI
+  thread in the message loop's alertable wait, so the watch has no thread of
+  its own) or for an address to change. The phone page, rather than asking
+  every few seconds, holds one long-lived request (Server-Sent Events) on
+  which Tack writes only when the board changes. With no page open, it adds
+  no timer and no wake-up.
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or
@@ -247,13 +293,45 @@ Tack is two programs in one folder:
   of 3 minutes, so the next reveal is warm, and then lets it all go.
 - **Tack.Settings.exe** (`src/Tack.Settings`) is the Settings window, a WinUI 3
   program. Tack starts it when Settings is opened (the tray, a device asking
-  to use the board) with `--page <id>`, and `--quiet` to show it without
-  taking the keyboard, and it quits when its window closes or the pipe does.
-  WinUI never gives back a closed window's memory, so a program that ends is
-  how Settings costs Tack nothing between opens. Opened again while open, Tack
+  to use the board, Tack started again while it runs, its very first start)
+  with `--page <id>`, and `--quiet` to show it without taking the keyboard,
+  and it quits when its window closes or the pipe does. WinUI never gives
+  back a closed window's memory, so a program that ends is how Settings
+  costs Tack nothing between opens. Opened again while open, Tack
   sends it `ShowPage` and lets it come to the front. There is one Settings per
   Tack (`AppIdentity.SettingsMutexName`); started by hand with no Tack
   running, it says so and offers to start one.
+
+Starting Tack while it runs (Start, the desktop, the exe) opens Settings in
+front: the new process finds the running Tack's hidden window by its class
+and its title, `AppIdentity.WindowName` (which names the copy, so a
+development Tack never answers the installed one), lets that process take
+the foreground (`AllowSetForegroundWindow`; it may, having just been started
+by the person) and posts it a registered message (`SecondLaunch`), then
+leaves. The very first start on a PC, one that finds no board.json at all
+(`FirstStart`; an upgrade from 0.2 or 0.3 has one, and so does every start at
+sign-in after it), saves `welcome: true` and opens Settings, which shows a
+welcome at the top and tells Tack at once that it has, so it is shown once.
+The welcome is set in Roboto Serif, two static faces cut down to Latin by
+`scripts/fonts/make-serif.ps1` and shipped with Settings only.
+
+The board's size (Settings, Board, Size; `boardSize` in board.json, one of
+`BoardSizes.Stops`) scales where the board is placed: `Placement.Scale` is
+the monitor's DPI times the size, so the board lays out in the same logical
+px and draws everything, its words and pictures, at that scale, and a
+change while it is down lays it out again at once (`Reveal.Resize`).
+Settings sits below a board of the size it is drawn at.
+
+Changing a motion setting in Settings shows it on the live board
+(`Previews`, `MotionPreviews`): turning Slide on or off brings the board
+down the new way, as a new print's peek, and lets it go up after a hold of
+about a second; turning the flight on flies a card in from the middle of the
+screen Settings is on: the newest print with a picture, flown again onto its
+own place, or on an empty board a blank card that is never pinned. A board
+already down, as Settings holds it, goes up and comes down again the new way
+there. Nothing is saved, nothing takes the keyboard, and nothing plays with
+Windows' animation effects off. Only a change from Settings plays one;
+starting Tack or reading board.json never does.
 
 The pipe is named after `AppIdentity.LinkName` and the user's SID, so a debug
 build or a `TACK_DEV_INSTANCE` copy has its own and never reaches the

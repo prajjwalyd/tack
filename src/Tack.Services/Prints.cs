@@ -66,6 +66,24 @@ public sealed class Prints(AppState state, OwnedFiles files, BoardFeed feed, IUi
         files.DiscardOf(change.Aged);
     }
 
+    /// <summary>
+    /// Moves a print to <paramref name="index"/> in the row, as far as its
+    /// group goes (kept prints stay first): saved, and the board, the phone
+    /// and screen readers hear the new order, as they do a keep's.
+    /// </summary>
+    public void Move(string id, int index)
+    {
+        lock (state.Gate)
+        {
+            if (!state.Board.Move(id, index))
+            {
+                return;
+            }
+            state.Save();
+            feed.RaiseOrderChanged(state.Board.Order());
+        }
+    }
+
     /// <summary>Lets go of the unkept prints that have grown too old.</summary>
     public void AgeOut()
     {

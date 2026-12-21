@@ -92,7 +92,7 @@ public sealed class PhoneListenerTests
             ip =>
             {
                 looked = ip;
-                return Task.FromResult<PeerMatch?>(null);
+                return null;
             },
             (_, _, _) =>
             {
@@ -120,20 +120,21 @@ public sealed class PhoneListenerTests
             _ =>
             {
                 Interlocked.Increment(ref looked);
-                return Peer(IPAddress.Loopback);
+                return PhoneClient.Match;
             },
             (_, _, _) => Task.FromResult(PhoneResponse.Empty(404)),
             Holding);
         var held = new List<Socket>();
         try
         {
+            // From two addresses, so neither reaches its own limit.
             for (var n = 0; n < PhoneListener.MaxConnections; n++)
             {
-                held.Add(await PhoneClient.ConnectAsync(listener.Port));
+                held.Add(await PhoneClient.ConnectAsync(IPAddress.Parse($"127.0.0.{2 + n % 2}"), listener.Port));
             }
             await Until(() => Volatile.Read(ref looked) == PhoneListener.MaxConnections);
 
-            using (var extra = await PhoneClient.ConnectAsync(listener.Port))
+            using (var extra = await PhoneClient.ConnectAsync(IPAddress.Parse("127.0.0.4"), listener.Port))
             {
                 Assert.Empty(await PhoneClient.ReadToEndAsync(extra));
             }
@@ -146,6 +147,42 @@ public sealed class PhoneListenerTests
 
         // The held ones closing frees their places.
         await Until(async () => (await PhoneClient.ExchangeAsync(listener.Port, "GET / HTTP/1.1\r\n\r\n")).Length > 0);
+    }
+
+    [Fact]
+    public async Task One_address_cannot_take_every_place()
+    {
+        var looked = 0;
+        using var listener = Start(
+            _ =>
+            {
+                Interlocked.Increment(ref looked);
+                return PhoneClient.Match;
+            },
+            (_, _, _) => Task.FromResult(PhoneResponse.Empty(404)),
+            Holding);
+        var held = new List<Socket>();
+        try
+        {
+            for (var n = 0; n < PhoneListener.MaxFromOne; n++)
+            {
+                held.Add(await PhoneClient.ConnectAsync(listener.Port));
+            }
+            await Until(() => Volatile.Read(ref looked) == PhoneListener.MaxFromOne);
+
+            using (var extra = await PhoneClient.ConnectAsync(listener.Port))
+            {
+                Assert.Empty(await PhoneClient.ReadToEndAsync(extra));
+            }
+            Assert.Equal(PhoneListener.MaxFromOne, Volatile.Read(ref looked));
+
+            // Another address still gets in.
+            Assert.NotEmpty(await ExchangeFromAsync(IPAddress.Parse("127.0.0.2"), listener.Port));
+        }
+        finally
+        {
+            held.ForEach(socket => socket.Dispose());
+        }
     }
 
     [Fact]
@@ -181,14 +218,22 @@ public sealed class PhoneListenerTests
         Assert.Equal(port, again.Port);
     }
 
-    static Task<PeerMatch?> Peer(IPAddress ip) => Task.FromResult<PeerMatch?>(PhoneClient.Match);
+    static PeerMatch? Peer(IPAddress ip) => PhoneClient.Match;
 
     static Task<PhoneResponse> Unreachable(RequestHead head, IRequestBody body, PeerMatch from) =>
         throw new InvalidOperationException("No request should reach the routes.");
 
     static PhoneListener Start(
-        Func<IPAddress, Task<PeerMatch?>> peerAt, PhoneHandler handle, ConnectionTimeouts? timeouts = null, int port = 0) =>
+        Func<IPAddress, PeerMatch?> peerAt, PhoneHandler handle, ConnectionTimeouts? timeouts = null, int port = 0) =>
         PhoneListener.Start(IPAddress.Loopback, port, peerAt, handle, PhoneRoutes.Csp, timeouts ?? Loopback.Short);
+
+    /// <summary>A request from <paramref name="from"/>, and what came back before the server closed.</summary>
+    static async Task<byte[]> ExchangeFromAsync(IPAddress from, int port)
+    {
+        using var socket = await PhoneClient.ConnectAsync(from, port);
+        await socket.SendAsync("GET / HTTP/1.1\r\n\r\n"u8.ToArray());
+        return await PhoneClient.ReadToEndAsync(socket);
+    }
 
     static Task Until(Func<bool> done) => Until(() => Task.FromResult(done()));
 

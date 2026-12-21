@@ -11,7 +11,7 @@ namespace Tack.Core.Phone;
 public static class PhoneWords
 {
     /// <summary>What the card says until the state is known.</summary>
-    public const string Tagline = "See your board on your phone, over NetBird.";
+    public const string Tagline = "See your board on your phone, over NetBird";
 
     public const string SetUp = "Set up";
     public const string Manage = "Manage";
@@ -47,9 +47,9 @@ public static class PhoneWords
         {
             return new("Off", PhoneTone.None, button);
         }
-        if (state.NetBird == NetBirdState.Disconnected)
+        if (NotReady(state.NetBird) is (var status, _))
         {
-            return new("NetBird isn't connected", PhoneTone.Warn, button);
+            return new(status, PhoneTone.Warn, button);
         }
         if (pending > 0)
         {
@@ -58,7 +58,7 @@ public static class PhoneWords
         }
         if (state.Serving)
         {
-            return new($"On · {DeviceCount(state.Devices.Count)}", PhoneTone.Ok, button);
+            return new(DeviceCount(state.Devices.Count), PhoneTone.Ok, button);
         }
         if (!string.IsNullOrEmpty(state.Error))
         {
@@ -78,11 +78,11 @@ public static class PhoneWords
         }
         if (!state.On)
         {
-            return new(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in.");
+            return new(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in");
         }
-        if (state.NetBird == NetBirdState.Disconnected)
+        if (NotReady(state.NetBird) is (_, var why))
         {
-            return new(PhoneBodyKind.Disconnected, "NetBird isn't connected on this PC. Connect it, and Tack picks it up.");
+            return new(PhoneBodyKind.Disconnected, why);
         }
         if (state.Serving && !string.IsNullOrEmpty(state.Address))
         {
@@ -96,10 +96,32 @@ public static class PhoneWords
         return new(PhoneBodyKind.GettingReady, GettingReady);
     }
 
-    /// <summary>"On · no devices yet", "On · 1 device", "On · 2 devices": the count after "On · ".</summary>
+    /// <summary>
+    /// Why NetBird cannot carry the board yet, with the switch on: the card's
+    /// line and the page's words. Null when it is connected (or not installed,
+    /// which has words of its own). Alone, the board is served, but a code no
+    /// phone can reach would only puzzle, so the page says why instead.
+    /// </summary>
+    static (string Card, string Page)? NotReady(NetBirdState netBird) => netBird switch
+    {
+        NetBirdState.NotRunning => ("NetBird isn't running",
+            "NetBird's service isn't running on this PC. Start NetBird, and Tack picks it up."),
+        NetBirdState.Disconnected => ("NetBird isn't connected",
+            "NetBird isn't connected on this PC. Connect it, and Tack picks it up."),
+        NetBirdState.SignIn => ("NetBird needs you to sign in",
+            "NetBird on this PC needs you to sign in again. Sign in, and Tack picks it up."),
+        NetBirdState.OtherAccount => ("NetBird is in use by another account",
+            "Another Windows account on this PC has NetBird connected. Tack can share your board once NetBird is connected in yours."),
+        NetBirdState.Alone => ("No other devices on NetBird",
+            "NetBird doesn't connect this PC to any other device yet. Sign in to NetBird on your phone with the same account. " +
+            "If it's signed in already, check NetBird's access policies: they must let your devices reach each other."),
+        _ => null,
+    };
+
+    /// <summary>The card's line while serving, its green dot saying it is on: "No devices yet", "1 device", "2 devices".</summary>
     public static string DeviceCount(int count) => count switch
     {
-        0 => "no devices yet",
+        0 => "No devices yet",
         1 => "1 device",
         _ => $"{count} devices",
     };
@@ -110,8 +132,8 @@ public static class PhoneWords
     /// <summary>A request's heading: "pixel wants to use your board".</summary>
     public static string AskTitle(Asking asking) => $"{asking.Name} wants to use your board";
 
-    /// <summary>Under a request's heading: "pixel.netbird.cloud · 100.90.1.2".</summary>
-    public static string AskWho(Asking asking) => $"{asking.Fqdn} · {asking.Ip}";
+    /// <summary>Under a request's heading: "pixel.netbird.cloud, 100.90.1.2".</summary>
+    public static string AskWho(Asking asking) => $"{asking.Fqdn}, {asking.Ip}";
 
     /// <summary>Said after the person answers a request.</summary>
     public static string Answered(string name, bool allowed) =>

@@ -8,4 +8,5 @@ namespace Tack.Core.Storage;
 /// <param name="Origin">Whose file it is: the user's, or one Tack wrote.</param>
 /// <param name="PinnedAt">Ms since the Unix epoch.</param>
 /// <param name="KeptAt">Ms since the Unix epoch; set for a kept print.</param>
-public sealed record SavedPrint(string Path, Kind Kind, Origin Origin, long PinnedAt, long? KeptAt);
+/// <param name="PlacedAt">Where it was moved to along the row (<see cref="Print.PlacedAt"/>); null if it never was.</param>
+public sealed record SavedPrint(string Path, Kind Kind, Origin Origin, long PinnedAt, long? KeptAt, long? PlacedAt = null);

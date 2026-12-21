@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <!-- Kestrel, to stand in for the NetBird service on a pipe of the tests' own. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tack.Windows\Tack.Windows.csproj" />
+    <!-- NetBird status messages, as the Core tests write them. -->
+    <Compile Include="..\Tack.Core.Tests\NetBird\Proto.cs" Link="NetBird\Proto.cs" />
   </ItemGroup>
 
   <ItemGroup>

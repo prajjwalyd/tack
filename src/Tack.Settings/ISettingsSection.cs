@@ -3,8 +3,8 @@ using Tack.Core.Settings;
 namespace Tack.Settings;
 
 /// <summary>
-/// A part of the Settings window: a group of the list (General, Speed,
-/// Appearance, Shortcuts, Updates, the phone card) or the phone page. Each
+/// A part of the Settings window: a group of the list (Board, Snips,
+/// Appearance, Shortcuts, Phone, Startup, About and updates) or the phone page. Each
 /// builds its controls once and renders by changing them in place, never
 /// rebuilding one, so the keyboard focus stays where it is.
 /// </summary>

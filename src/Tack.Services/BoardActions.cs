@@ -72,6 +72,8 @@ public sealed class BoardActions(
 
     public void SetKept(string id, bool kept) => prints.SetKept(id, kept);
 
+    public void Move(string id, int index) => prints.Move(id, index);
+
     public void ShowMenu(string id, (int X, int Y)? at) => menu.Show(id, at);
 
     public void PinText(string text) => pinning.PinDroppedText(text);
@@ -101,6 +103,23 @@ public sealed class BoardActions(
         lock (state.Gate)
         {
             state.View.Pressing = on;
+        }
+    }
+
+    /// <summary>
+    /// Kept in the view, so the pointer leaving cannot take Undo away. Once
+    /// Undo goes the poller looks again: a pointer off the board by then tucks
+    /// it the leave delay later, as no window would say it left.
+    /// </summary>
+    public void OfferingUndo(bool on)
+    {
+        lock (state.Gate)
+        {
+            state.View.UndoOffered = on;
+        }
+        if (!on)
+        {
+            reveal.WakePoller();
         }
     }
 

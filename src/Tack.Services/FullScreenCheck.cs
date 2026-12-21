@@ -1,13 +1,15 @@
 using Tack.Core.Diagnostics;
 using Tack.Windows.Display;
 using Tack.Windows.Edge;
+using Tack.Windows.Input;
 using Tack.Windows.Snips;
 
 namespace Tack.Services;
 
 /// <summary>
 /// Whether something full screen keeps the board up for a new print or a
-/// notice. Windows is asked now: the poller's reading can be stale, and
+/// notice, on the monitor it would come down on: a full-screen app on another
+/// holds nothing back. Windows is asked now: the poller's reading can be stale, and
 /// Snipping Tool's own overlay, which covers the screen until moments before
 /// a snip lands, never counts. A full-screen reading gets a moment to clear.
 /// </summary>
@@ -18,13 +20,17 @@ sealed class FullScreenCheck(AppState state)
 
     static readonly TimeSpan Recheck = TimeSpan.FromMilliseconds(100);
 
-    /// <summary>True if the board must stay up; may take up to a second to say.</summary>
-    public async Task<bool> HoldsBackAsync()
+    /// <summary>
+    /// True if the board must stay up on the monitor holding <paramref name="at"/>
+    /// (screen px), or the pointer's when null; may take up to a second to say.
+    /// </summary>
+    public async Task<bool> HoldsBackAsync((int X, int Y)? at)
     {
         var giveUp = EdgePoller.Now + Grace;
         while (true)
         {
-            var fullScreen = Monitors.FullScreenAppInFront();
+            var (x, y) = at ?? Pointer.Position() ?? (0, 0);
+            var fullScreen = Monitors.FullScreenAt(x, y);
             var snipping = fullScreen && SnippingTool.InFront();
             lock (state.Gate)
             {

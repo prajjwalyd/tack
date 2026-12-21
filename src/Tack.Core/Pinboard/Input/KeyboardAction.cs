@@ -38,4 +38,7 @@ public enum KeyboardAction
 
     /// <summary>The clear the notice offers to undo is put back.</summary>
     Undo,
+
+    /// <summary>The focused print moves along the row toward <see cref="KeyboardCommand.Target"/>, as far as its group goes.</summary>
+    Reorder,
 }

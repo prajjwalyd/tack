@@ -10,7 +10,7 @@ namespace Tack;
 /// <summary>
 /// Tack's entry point. DLL loading is locked down and another running Tack is
 /// checked for before anything else starts, so a second launch costs next to
-/// nothing. Then the UI thread, a single-threaded COM apartment, runs Tack's
+/// nothing: it only asks the running Tack to open Settings. Then the UI thread, a single-threaded COM apartment, runs Tack's
 /// own message loop (<see cref="MessageLoop"/>) until Tack quits.
 /// </summary>
 static class Program
@@ -28,7 +28,9 @@ static class Program
         using var instance = SingleInstance.TryClaim(identity.MutexName);
         if (instance is null)
         {
-            DevTrace.Write("another Tack is running; this one leaves");
+            // Started again while running: the running Tack opens Settings, in front, and this one leaves.
+            var asked = SecondLaunch.AskToOpenSettings(identity.WindowName);
+            DevTrace.Write(asked ? "another Tack is running; it opens Settings" : "another Tack is running; this one leaves");
             return 0;
         }
         var paths = TackPaths.Resolve(Environment.GetEnvironmentVariable, BuildInfo.IsDevelopment);

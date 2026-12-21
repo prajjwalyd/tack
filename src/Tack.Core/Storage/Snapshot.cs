@@ -24,14 +24,14 @@ public sealed class Snapshot
     public static Snapshot Of(IReadOnlyList<Print> prints, IReadOnlyList<SavedPrint> pending, TackSettings settings)
     {
         var onBoard = prints.Select(p => PathRules.Key(p.Path)).ToHashSet();
-        var board = prints.Select(p => Stored(p.Path, p.Kind, p.Origin, p.PinnedAt, p.KeptAt));
+        var board = prints.Select(p => Stored(p.Path, p.Kind, p.Origin, p.PinnedAt, p.KeptAt, p.PlacedAt));
         var waiting = pending
             .Where(p => !onBoard.Contains(PathRules.Key(p.Path)))
-            .Select(p => Stored(p.Path, p.Kind, p.Origin, p.PinnedAt, p.KeptAt));
+            .Select(p => Stored(p.Path, p.Kind, p.Origin, p.PinnedAt, p.KeptAt, p.PlacedAt));
         return new Snapshot([.. board, .. waiting], settings);
     }
 
-    static StoredPrint Stored(string path, Kind kind, Origin origin, long pinnedAt, long? keptAt) => new()
+    static StoredPrint Stored(string path, Kind kind, Origin origin, long pinnedAt, long? keptAt, long? placedAt) => new()
     {
         Path = path,
         Kind = kind switch
@@ -45,5 +45,6 @@ public sealed class Snapshot
         PinnedAt = (ulong)Math.Max(pinnedAt, 0),
         Kept = keptAt.HasValue,
         KeptAt = keptAt is { } kept ? (ulong)Math.Max(kept, 0) : null,
+        PlacedAt = placedAt is { } placed ? (ulong)Math.Max(placed, 0) : null,
     };
 }

@@ -7,12 +7,15 @@
 # deleted afterwards. Nothing leaves the machine.
 #
 # -Section is where Settings opens: "top", "phone" (the phone page) or a group
-# of the list ("general", "speed", "appearance", "shortcuts", "updates").
+# of the list ("board", "snips", "appearance", "shortcuts", "startup", "updates"), or
+# "all": a picture of each in turn, as <Out>-<id>.png, from one start.
 # -Theme draws it "light" or "dark" whatever Windows uses.
+# -Welcome marks the copy as a first start's, so Settings shows its welcome at the top.
 param(
     [string]$Section = "top",
     [ValidateSet("", "light", "dark")]
     [string]$Theme = "",
+    [switch]$Welcome,
     # The newest debug builds: a solution build lands under bin\x64, a project build under bin.
     [string]$Exe = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack\bin" -Recurse -Filter Tack.exe |
         Where-Object { $_.FullName -match '\\Debug\\' -and $_.FullName -notmatch '\\native\\' } |
@@ -32,6 +35,13 @@ $env:TACK_DEBUG_NO_SWEEP = "1"
 $scratch = Join-Path ([IO.Path]::GetTempPath()) "tack-settings-$([guid]::NewGuid().ToString('N'))"
 $dev = Join-Path $env:LOCALAPPDATA "Tack.Dev"
 if (Test-Path -LiteralPath $dev) { Copy-Item -LiteralPath $dev -Destination $scratch -Recurse } else { New-Item -ItemType Directory $scratch | Out-Null }
+if ($Welcome) {
+    $file = Join-Path $scratch "Roaming\board.json"
+    if (-not (Test-Path -LiteralPath $file)) { throw "the development data has no board.json to mark" }
+    $board = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+    $board | Add-Member welcome $true -Force
+    [IO.File]::WriteAllText($file, ($board | ConvertTo-Json -Depth 20))
+}
 $env:TACK_HOME = $scratch
 $instance = Split-Path $scratch -Leaf
 $env:TACK_DEV_INSTANCE = $instance

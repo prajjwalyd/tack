@@ -9,7 +9,7 @@ public enum PhoneBodyKind
     /// <summary>The switch is off: who may ask.</summary>
     Off,
 
-    /// <summary>NetBird is not connected on this PC.</summary>
+    /// <summary>NetBird cannot carry the board yet: not running, not connected, signed out, or reaching no other device.</summary>
     Disconnected,
 
     /// <summary>Being served: the QR code and the address with Copy.</summary>

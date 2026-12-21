@@ -8,10 +8,11 @@ namespace Tack.Board.Harness;
 /// The app as the harness plays it: every action the board asks for is
 /// logged, and only what the board must see happen is done, in memory, and
 /// said through the board's own <see cref="BoardFeed"/> as the app says it:
-/// a copy stamps the check (the clipboard is never touched), Keep and unpin
-/// change the synthetic row, and a drag out carries a throwaway copy of the
-/// print in the harness's own temp folder. Nothing is opened, edited, pinned
-/// or recycled. UI thread only.
+/// a copy stamps the check (the clipboard is never touched), Keep, unpin and
+/// a move along the row change the synthetic row, and a drag out carries a
+/// throwaway copy of the print in the harness's own temp folder (or, while a
+/// drag is scripted, is never handed to OLE at all). Nothing is opened,
+/// edited, pinned or recycled. UI thread only.
 /// </summary>
 sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 {
@@ -48,11 +49,24 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
 
     public void Edit(string id) => Log($"edit {Name(id)}");
 
+    /// <summary>
+    /// A drag is scripted (<see cref="PostedPointer"/>): a drag out it leads to
+    /// is logged and marked, then ends at once, never handed to OLE, whose
+    /// loop would follow the real pointer and drop at once, its button being up.
+    /// </summary>
+    public bool DryDragOut { get; set; }
+
     public Task<string?> DragOutAsync(string id)
     {
         if (Find(id) is not { } print)
         {
             Log($"drag out {id}: gone");
+            return Task.FromResult<string?>(null);
+        }
+        if (DryDragOut)
+        {
+            Log($"drag out {Name(id)} (scripted: never handed to OLE)");
+            feed.RaisePrintDragging(id);
             return Task.FromResult<string?>(null);
         }
         var path = Throwaway.Copy(print);
@@ -126,6 +140,23 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
         feed.RaiseOrderChanged([.. _prints.Select(print => print.Id)]);
     }
 
+    /// <summary>The print moves along the row as the app moves it, within its group, and the board hears the new order.</summary>
+    public void Move(string id, int index)
+    {
+        var from = _prints.FindIndex(print => print.Id == id);
+        var (first, last) = RowPlaces.Group(_prints.Count(print => print.Kept), _prints.Count, from);
+        var to = Math.Clamp(index, first, last);
+        Log(from < 0 ? $"move {id}: gone" : $"move {Name(id)} from {from} to {to}");
+        if (from < 0 || to == from)
+        {
+            return;
+        }
+        var print = _prints[from];
+        _prints.RemoveAt(from);
+        _prints.Insert(to, print);
+        feed.RaiseOrderChanged([.. _prints.Select(p => p.Id)]);
+    }
+
     /// <summary>A new print, first among the unkept ones, as the app pins one.</summary>
     public void Add(Print print, Flight? flight)
     {
@@ -165,6 +196,8 @@ sealed class FakeActions(BoardFeed feed, BoardLook look) : IBoardActions
     }
 
     public void Pressing(bool on) => Log(on ? "pressing" : "press let go");
+
+    public void OfferingUndo(bool on) => Log(on ? "offering undo" : "undo gone");
 
     public void KeyboardLost() => Log("keyboard lost");
 

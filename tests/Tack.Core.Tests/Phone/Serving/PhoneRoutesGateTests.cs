@@ -104,22 +104,20 @@ public class PhoneRoutesGateTests
     }
 
     [Fact]
-    public async Task The_gate_looks_at_netbird_again_when_the_list_is_old()
+    public async Task The_gate_follows_netbirds_latest_list()
     {
-        var looks = 0;
         var moved = PhoneBench.Me with { Peers = [Pixel with { Key = "b3RoZXI=" }] };
         var time = new ManualTime();
-        var peers = new PeerBook(PhoneBench.Me, () => { looks++; return Task.FromResult<NetBirdStatus?>(moved); }, time);
+        var peers = new PeerBook(PhoneBench.Me);
         var host = new FakeHost();
         var routes = new PhoneRoutes(host, PageFiles, peers, new(time), new(time));
         var from = new PeerMatch(PhoneBench.Me, Pixel);
 
         var before = await routes.HandleAsync(Request("GET", "/api/board", Ours), FakeBody.None, from);
-        time.Advance(PeerBook.FreshFor);
+        peers.Update(moved);
         var after = await routes.HandleAsync(Request("GET", "/api/board", Ours), FakeBody.None, from);
 
         Assert.Equal(200, before.Status);
         Assert.Equal(403, after.Status);
-        Assert.Equal(1, looks);
     }
 }

@@ -12,7 +12,7 @@ namespace Tack.Board.Scene;
 /// <list type="bullet">
 /// <item>Stage: centred at the top, as wide as the board; carries the hinge's perspective.</item>
 /// <item>Board: the hinged board, 174 tall at y -24, turning about (50%, 24) to fold up under the edge.</item>
-/// <item>Cork: the chrome, the board's whole size.</item>
+/// <item>Cork: the chrome, the board's whole size, gliding to a new one (<see cref="Row.CorkSlide"/>).</item>
 /// <item>Rail: the row's viewport, from the screen edge 360 down into the overhang; clipped at the board's sides when the row overflows.</item>
 /// <item>Track: the row itself, in a layer at the board's centre, moved left by the scroll (its X, apart from the centring, which changes with the width as the scroll glides): prints sit at x relative to it.</item>
 /// <item>Strips: the edge fades, just above the rail.</item>
@@ -74,6 +74,24 @@ sealed class BoardScene
 
     public ContainerVisual Overlay { get; }
 
+    /// <summary>
+    /// Where a print's <paramref name="slot"/> on the track shows on the
+    /// window, the board flat, as a term of <paramref name="expression"/>
+    /// (whose references it sets): it follows the row's glides and scroll and
+    /// the board's width as the compositor plays them.
+    /// </summary>
+    public string SlotOnWindow(ExpressionAnimation expression, Visual slot)
+    {
+        expression.SetReferenceParameter("stage", Stage);
+        expression.SetReferenceParameter("board", Board);
+        expression.SetReferenceParameter("rail", Rail);
+        expression.SetReferenceParameter("middle", _middle);
+        expression.SetReferenceParameter("track", Track);
+        expression.SetReferenceParameter("slot", slot);
+        return "Vector3(stage.Offset.X + middle.Offset.X + track.Offset.X + slot.Offset.X, "
+            + "board.Offset.Y + rail.Offset.Y + track.Offset.Y + slot.Offset.Y, 0)";
+    }
+
     /// <summary>The cork's visual, which the edge fades show a picture of.</summary>
     public Visual Cork => Chrome.Visual;
 
@@ -90,7 +108,6 @@ sealed class BoardScene
         Stage.Offset = new Vector3((float)(Math.Round((window - width) / 2 * scale) / scale), 0, 0);
         Stage.Size = new Vector2(w, (float)(BoardMetrics.TopHidden + BoardMetrics.RailHeight));
         Board.Size = new Vector2(w, (float)BoardMetrics.ElementHeight);
-        Chrome.Resize(width);
         Rail.Size = new Vector2(w, (float)BoardMetrics.RailHeight);
         _middle.Offset = new Vector3((float)(width / 2), 0, 0);
         Veil.Size = Board.Size;

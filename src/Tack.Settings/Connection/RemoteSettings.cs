@@ -51,6 +51,11 @@ sealed class RemoteSettings
 
     public void SetFlight(bool on) => Switch(SettingSwitch.Flight, on);
 
+    public void SetSlide(bool on) => Switch(SettingSwitch.Slide, on);
+
+    /// <summary>The welcome has been shown: Tack never asks for it again.</summary>
+    public void WelcomeShown() => Switch(SettingSwitch.Welcome, false);
+
     public void SetUpdatesCheck(bool on) => Switch(SettingSwitch.UpdatesCheck, on);
 
     public void SetPhoneOn(bool on) => Switch(SettingSwitch.Phone, on);
@@ -58,6 +63,9 @@ sealed class RemoteSettings
     public void SetAutostart(bool on) => Switch(SettingSwitch.Autostart, on);
 
     public void SetReveal(RevealSpeed speed) => _link.Send(new SetSpeed(speed));
+
+    /// <summary>How big the board is drawn, a percentage; Tack snaps it to a size there is.</summary>
+    public void SetBoardSize(int percent) => _link.Send(new SetBoardSize(percent));
 
     public void SetFelt(Felt felt) => _link.Send(new SetFelt(felt));
 

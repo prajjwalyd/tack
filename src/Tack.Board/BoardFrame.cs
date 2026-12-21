@@ -45,6 +45,7 @@ sealed class BoardFrame : IDisposable
     Rect? _tip;
     bool _whole;
     double? _undoWidth;
+    double? _noticeFoot;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
@@ -59,7 +60,8 @@ sealed class BoardFrame : IDisposable
         Kit = new Prints.MotionKit(Keyframer, clock);
         Views = new PrintViews(Scene, Compositor, Kit);
         _fades = new RailFades(Scene, clock);
-        _cork = new CorkSlide(Scene.Cork, Keyframer);
+        // While the cork glides, the rail is clipped at its drawn sides and the window draws as wide.
+        _cork = new CorkSlide(Scene.Chrome, on => { _fades.Glide(on); DrawRegion(); });
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
         Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil);
         Place = place;
@@ -114,7 +116,7 @@ sealed class BoardFrame : IDisposable
 
     /// <summary>
     /// The notice offers Undo for a clear of a board this wide (null: no
-    /// Undo): the board takes the pointer down past the pill, and as wide as
+    /// Undo): the board takes the pointer down past the slip, and as wide as
     /// it was before the clear, so the pointer can go there without the board
     /// tucking while the row closes up, as the XAML board's rect grew for it.
     /// </summary>
@@ -124,6 +126,19 @@ sealed class BoardFrame : IDisposable
         set
         {
             _undoWidth = value;
+            Input.SetRegion(PointerRect, _tip);
+        }
+    }
+
+    /// <summary>How far down the window the notice slip reaches, logical px, while it shows: the window
+    /// draws at least that far, and while it offers Undo the board takes the pointer that far.</summary>
+    public double? NoticeFoot
+    {
+        get => _noticeFoot;
+        set
+        {
+            _noticeFoot = value;
+            DrawRegion();
             Input.SetRegion(PointerRect, _tip);
         }
     }
@@ -159,7 +174,7 @@ sealed class BoardFrame : IDisposable
 
     /// <summary>Where the window takes the pointer, physical px relative to it (Core's <see cref="RowLayout.BoardRect"/>).</summary>
     public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Math.Max(Width, _undoWidth ?? 0), Place.Scale) is var rect && _undoWidth is not null
-        ? rect with { H = (int)Math.Ceiling((BoardMetrics.BoardHeight + Feedback.NoticeLook.Reach) * Place.Scale) }
+        ? rect with { H = (int)Math.Ceiling(Math.Max(BoardMetrics.BoardHeight, _noticeFoot ?? 0) * Place.Scale) }
         : rect;
 
     /// <summary>Makes the frame for a board at <paramref name="place"/>, its window hidden.</summary>
@@ -208,12 +223,14 @@ sealed class BoardFrame : IDisposable
         }
     }
 
+    /// <summary>The board and what reaches past it, as wide as the cork is drawn while it glides narrower (the window shrinks once it has), and as deep as the notice hangs.</summary>
     void DrawRegion()
     {
         var s = Place.Scale;
-        var left = Math.Max(0, (int)Math.Floor((StageX - ReachSides) * s));
-        var right = Math.Min(Place.Size.W, (int)Math.Ceiling((StageX + Width + ReachSides) * s));
-        Window.SetRegion(_whole ? new Rect(0, 0, Place.Size.W, Place.Size.H) : new Rect(left, 0, right - left, (int)Math.Ceiling(ReachDown * s)));
+        var past = (_cork.Widest - Width) / 2 + ReachSides;
+        var left = Math.Max(0, (int)Math.Floor((StageX - past) * s));
+        var right = Math.Min(Place.Size.W, (int)Math.Ceiling((StageX + Width + past) * s));
+        Window.SetRegion(_whole ? new Rect(0, 0, Place.Size.W, Place.Size.H) : new Rect(left, 0, right - left, (int)Math.Ceiling(Math.Max(ReachDown, _noticeFoot ?? 0) * s)));
     }
 
     /// <summary>Paints the chrome and the veil in the theme, with the user's frame.</summary>
@@ -225,17 +242,23 @@ sealed class BoardFrame : IDisposable
         _broomTip?.Paint(_darkTip);
     }
 
-    /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down.</summary>
-    public void Show(BoardPlace place, bool reduced)
+    /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down <paramref name="way"/>.</summary>
+    public void Show(BoardPlace place, RevealWay way)
     {
-        Hinge.Fold(reduced);
+        Hinge.Fold(way);
+        Scene.Root.IsVisible = true;
         Window.ShowAt(place);
         Input.ShowAt(place);
     }
 
-    /// <summary>Hides the window, the board laid flat so the compositor keeps nothing for it.</summary>
+    /// <summary>
+    /// Hides the window, the board laid flat so the compositor keeps nothing
+    /// for it, and nothing drawn: the window leaves the screen a frame or so
+    /// after it is told, and the flat board would flash down in that frame.
+    /// </summary>
     public void Hide()
     {
+        Scene.Root.IsVisible = false;
         _broomTip?.Pop();
         Input.Hide();
         Window.Hide();

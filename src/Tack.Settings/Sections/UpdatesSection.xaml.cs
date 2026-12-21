@@ -7,7 +7,7 @@ using Tack.Core.Updates;
 namespace Tack.Settings.Sections;
 
 /// <summary>
-/// Updates: this version of Tack, the "check when Tack starts" switch, and a
+/// About and updates: this version of Tack, the "check when Tack starts" switch, and a
 /// row saying how updates stand (<see cref="UpdateWords"/>) with the one
 /// button that fits: check, install, or nothing while it works. The release
 /// notes are the update server's text, so they are only ever shown as text.

@@ -34,6 +34,10 @@
     <Manifest Include="$(ApplicationManifest)" />
     <!-- The window's icon, read from beside the exe: the same file as Tack's. -->
     <Content Include="..\Tack\Assets\Tack.ico" Link="Assets\Tack.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The welcome's icon and its Roboto Serif faces (SIL Open Font License, its text beside them), cut down
+         by scripts/fonts/make-serif.ps1. Settings' only: Tack.exe never loads them. -->
+    <Content Include="..\..\docs\assets\logo.png" Link="Assets\Logo.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Fonts\*.ttf;Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

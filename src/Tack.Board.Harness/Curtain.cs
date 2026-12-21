@@ -46,6 +46,9 @@ sealed unsafe class Curtain : IDisposable
     public void Cover(Rect area, nint board) =>
         PInvoke.SetWindowPos(_hwnd, (HWND)board, area.X, area.Y, area.W, area.H, SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
 
+    /// <summary>The curtain's window: what lies above it in the z-order is in front of it, and in the grab.</summary>
+    public nint Handle => _hwnd;
+
     public void Lift() => PInvoke.ShowWindow(_hwnd, SHOW_WINDOW_CMD.SW_HIDE);
 
     public void Dispose() => PInvoke.DestroyWindow(_hwnd);

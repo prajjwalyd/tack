@@ -19,12 +19,21 @@ public sealed record TackSettings
     /// <summary>A Snipping Tool capture flies from where it was snipped onto the board; off, it pins on like any screenshot.</summary>
     public bool Flight { get; init; } = true;
 
+    /// <summary>The board slides straight down from the top edge and back up; off, it swings down on its hinge and folds back up.</summary>
+    public bool Slide { get; init; }
+
+    /// <summary>How big the board is drawn, a percentage (<see cref="BoardSizes"/>): 100 as it always was.</summary>
+    public int BoardSize { get; init; } = BoardSizes.Default;
+
     public AppearanceSettings Appearance { get; init; } = new();
 
     public UpdateSettings Updates { get; init; } = new();
 
     /// <summary>The one-time tip about Snipping Tool's own notification has been shown.</summary>
     public bool SnipTipShown { get; init; }
+
+    /// <summary>The welcome at the top of Settings is still to be shown: set on the very first start of Tack on a PC, cleared once Settings has shown it.</summary>
+    public bool Welcome { get; init; }
 
     /// <summary>Shows or hides the board, as "Win+Alt+S"; empty for none.</summary>
     public string ToggleShortcut { get; init; } = Chord.DefaultToggle;

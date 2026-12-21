@@ -57,6 +57,10 @@ static class MotionPolicy
         A("reduced tip in", 200, c => TipMotions.ReducedIn(c).Duration),
         A("tip out", 200, c => TipMotions.Out(c, reduced: false).Duration),
         A("reduced tip out", 120, c => TipMotions.Out(c, reduced: true).Duration),
+        A("notice in", 200, c => NoticeMotions.In(c, reduced: false).Duration),
+        A("reduced notice in", 120, c => NoticeMotions.In(c, reduced: true).Duration),
+        A("notice out", 240, c => NoticeMotions.Out(c, reduced: false).Duration),
+        A("reduced notice out", 120, c => NoticeMotions.Out(c, reduced: true).Duration),
     ];
 
     /// <summary>What <paramref name="timing"/> must be at the speed of <paramref name="clock"/>, by its class.</summary>

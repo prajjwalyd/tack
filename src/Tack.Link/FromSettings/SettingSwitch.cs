@@ -20,4 +20,10 @@ public enum SettingSwitch
 
     /// <summary>Starting Tack with Windows: the Run value, not board.json.</summary>
     Autostart,
+
+    /// <summary>The board sliding straight down rather than swinging down on its hinge.</summary>
+    Slide,
+
+    /// <summary>The welcome at the top of Settings, still to be shown: Settings turns it off once it has shown it.</summary>
+    Welcome,
 }

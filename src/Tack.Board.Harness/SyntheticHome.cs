@@ -13,7 +13,7 @@ namespace Tack.Board.Harness;
 /// </summary>
 static class SyntheticHome
 {
-    public static async Task WriteAsync(string home, int count, string? felt, string? frame, string? paper)
+    public static async Task WriteAsync(string home, int count, string? felt, string? frame, string? paper, int? size = null)
     {
         var roaming = Directory.CreateDirectory(Path.Combine(home, "Roaming")).FullName;
         var notes = Directory.CreateDirectory(Path.Combine(home, "Local", "Notes")).FullName;
@@ -56,6 +56,10 @@ static class SyntheticHome
                 json.WriteEndObject();
             }
             json.WriteEndArray();
+            if (size is { } percent)
+            {
+                json.WriteNumber("boardSize", percent);
+            }
             json.WriteStartObject("appearance");
             Write(json, "felt", felt);
             Write(json, "frame", frame);

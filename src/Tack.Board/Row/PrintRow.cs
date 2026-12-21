@@ -18,6 +18,9 @@ sealed class PrintRow(Random random)
 {
     readonly List<PrintItem> _items = [];
 
+    /// <summary>A print is carried along the row: the pins keep their colours until it is let go.</summary>
+    bool _pinsHeld;
+
     /// <summary>The prints in row order, none leaving.</summary>
     public IReadOnlyList<PrintItem> Items => _items;
 
@@ -89,6 +92,39 @@ sealed class PrintRow(Random random)
         return true;
     }
 
+    /// <summary>The first and last place of <paramref name="item"/>'s group, which it never leaves: the kept prints, or the rest.</summary>
+    public (int First, int Last) GroupOf(PrintItem item) => RowPlaces.Group(KeptCount, _items.Count, IndexOf(item));
+
+    /// <summary>Moves <paramref name="item"/> to <paramref name="index"/>, as far as its group goes; laid out by the caller.</summary>
+    public void Move(PrintItem item, int index)
+    {
+        var (first, last) = GroupOf(item);
+        if (_items.Remove(item))
+        {
+            _items.Insert(Math.Clamp(index, first, last), item);
+        }
+    }
+
+    /// <summary>
+    /// A print is carried along the row: no pin changes colour as prints pass
+    /// each other, since the order is not settled until it is let go.
+    /// </summary>
+    public void HoldPins() => _pinsHeld = true;
+
+    /// <summary>The carry is over: any clash its new order made is settled now (<see cref="Yield"/>).</summary>
+    public void ReleasePins()
+    {
+        _pinsHeld = false;
+        FixPinColors();
+    }
+
+    /// <summary>
+    /// <paramref name="item"/> was moved by hand: on its next clash with a
+    /// neighbour its pin is the one that changes, so every other print keeps
+    /// the colour it had.
+    /// </summary>
+    public static void Yield(PrintItem item) => item.Settled = false;
+
     /// <summary>Lays the row out in a window <paramref name="window"/> wide (logical px).</summary>
     public void Layout(double window)
     {
@@ -97,7 +133,10 @@ sealed class PrintRow(Random random)
         {
             (_items[i].X, _items[i].Y) = (Current.X[i], RowLayout.Y);
         }
-        FixPinColors();
+        if (!_pinsHeld)
+        {
+            FixPinColors();
+        }
         Scroll = Current.Clamp(Scroll);
     }
 
@@ -124,7 +163,7 @@ sealed class PrintRow(Random random)
     static void Measure(PrintItem item) =>
         (item.W, item.H) = PrintSize.Of(item.Print.Kind, item.Print.Width, item.Print.Height);
 
-    /// <summary>Neighbouring unkept pins never share a colour; on a clash the newer print changes.</summary>
+    /// <summary>Neighbouring unkept pins never share a colour; on a clash the newer print, or the one moved by hand, changes.</summary>
     void FixPinColors()
     {
         var colors = PinPalette.Fix([.. _items.Select(item => new PinSlot(item.PinColor, item.Print.Kept, item.Settled))]);

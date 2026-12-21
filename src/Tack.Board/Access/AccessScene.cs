@@ -14,7 +14,7 @@ namespace Tack.Board.Access;
 /// line says, whether the tip shows, and where each element is on the screen
 /// as the row is scrolled now. UI thread only.
 /// </summary>
-sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticePill notice, Announcer announcer)
+sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticeSlip notice, Announcer announcer)
 {
     /// <summary>The tree as the board is now.</summary>
     public AccessTree Build()
