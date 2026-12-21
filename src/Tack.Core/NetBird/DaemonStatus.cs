@@ -53,7 +53,7 @@ public sealed record DaemonStatus(string State, bool Detailed, NetBirdStatus? St
                 peers.Add(new Peer(peerIp, name, key));
             }
         }
-        return NetBirdStatus.ParseIpv4(ip) is { } me && fqdn.Length > 0 ? new NetBirdStatus(me, fqdn, peers) : null;
+        return NetBirdStatus.ParseOwnIpv4(ip) is { } me && fqdn.Length > 0 ? new NetBirdStatus(me, fqdn, peers) : null;
     }
 
     /// <summary>

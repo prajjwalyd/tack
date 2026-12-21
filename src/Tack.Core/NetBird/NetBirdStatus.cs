@@ -41,4 +41,21 @@ public sealed record NetBirdStatus(IPAddress Ip, string Fqdn, IReadOnlyList<Peer
         }
         return new IPAddress(bytes);
     }
+
+    /// <summary>
+    /// As <see cref="ParseIpv4"/>, for this PC's own address, which Tack listens
+    /// on. Null for one no NetBird network hands out (0.x, loopback, link-local,
+    /// multicast, reserved or broadcast), so a bad status can never have Tack
+    /// listen on every interface or on loopback.
+    /// </summary>
+    public static IPAddress? ParseOwnIpv4(string text)
+    {
+        if (ParseIpv4(text) is not { } ip)
+        {
+            return null;
+        }
+        var b = ip.GetAddressBytes();
+        var bad = b[0] is 0 or 127 or >= 224 || (b[0] == 169 && b[1] == 254);
+        return bad ? null : ip;
+    }
 }

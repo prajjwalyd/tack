@@ -36,4 +36,18 @@ public class NetBirdStatusTests
     [InlineData("fd00::1", false)]
     public void Only_a_plain_ipv4_address_counts(string text, bool valid) =>
         Assert.Equal(valid, NetBirdStatus.ParseIpv4(text) != null);
+
+    [Theory]
+    [InlineData("100.90.53.74/16", true)]
+    [InlineData("10.0.0.5", true)]
+    [InlineData("0.0.0.0", false)]
+    [InlineData("0.1.2.3", false)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("169.254.10.20", false)]
+    [InlineData("224.0.0.1", false)]
+    [InlineData("240.0.0.1", false)]
+    [InlineData("255.255.255.255", false)]
+    [InlineData("100.90.53", false)]
+    public void Only_an_address_a_network_hands_out_counts_as_mine(string text, bool valid) =>
+        Assert.Equal(valid, NetBirdStatus.ParseOwnIpv4(text) != null);
 }
