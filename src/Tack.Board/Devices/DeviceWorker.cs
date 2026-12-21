@@ -8,7 +8,7 @@ namespace Tack.Board.Devices;
 
 /// <summary>
 /// Makes the devices and decodes the board's pictures on a thread of its own,
-/// so the board can come down at once with its frame and blank cards. The
+/// so the board can come down at once, its prints fading in after. The
 /// result goes back to the UI thread with the generation it was made for;
 /// the thread ends there.
 /// </summary>

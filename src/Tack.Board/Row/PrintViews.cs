@@ -29,7 +29,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
     /// <summary>
     /// Every print near the view (<paramref name="share"/> of the board's width
     /// past it, and past where the row is <paramref name="heading"/> while it
-    /// glides) gets its visuals, blank or drawn.
+    /// glides) gets its visuals, drawn if the devices are ready.
     /// </summary>
     public void Wake(PrintRow row, double share, BoardTheme theme, Painting? painting, double? heading = null)
     {
@@ -63,7 +63,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         return view;
     }
 
-    /// <summary>Tucked: the visuals of prints out of view go, until the row comes near them again; the keyboard's (<paramref name="held"/>) stays.</summary>
+    /// <summary>Tucked: the visuals of prints out of view go, until the row comes near them again; the keyboard's (<paramref name="held"/>) stays. None is left half faded in.</summary>
     public void Rest(PrintRow row, PrintItem? held)
     {
         _glides.Settle();
@@ -71,6 +71,10 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         foreach (var item in row.Items.Where(item => item.View is not null && !near.Contains(item) && !item.Hidden && item != held))
         {
             Drop(item);
+        }
+        foreach (var item in row.Items)
+        {
+            item.View?.First.Settle();
         }
     }
 

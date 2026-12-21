@@ -28,6 +28,7 @@ sealed class BroomLook
     const float OnBoard = 0.75f;
 
     readonly ContainerVisual _visual;
+    readonly ContainerVisual _art;
     readonly CompositionSurfaceBrush _rim;
     readonly CompositionSurfaceBrush _face;
     readonly KeyboardRing _ring;
@@ -44,6 +45,8 @@ sealed class BroomLook
         _visual.Size = new Vector2(size);
         _visual.IsVisible = false;
         _visual.Opacity = Rest;
+        _art = compositor.CreateContainerVisual();
+        _visual.Children.InsertAtTop(_art);
         _rim = Sprite(compositor, new Vector2(size + 2 * RimMargin), new Vector3(-RimMargin, -RimMargin, 0));
         _face = Sprite(compositor, new Vector2(size), Vector3.Zero);
         _ring = new KeyboardRing(_visual, KeyboardRing.CardOutset, size / 2 + KeyboardRing.CardOutset);
@@ -56,6 +59,9 @@ sealed class BroomLook
     public static (double X, double Y) At(double width) =>
         (width - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize,
          BoardMetrics.ElementHeight - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize);
+
+    /// <summary>Its pictures, which come with the devices.</summary>
+    public Visual Art => _art;
 
     /// <summary>Whether it shows: there are unkept prints to clear.</summary>
     public bool Shown => _shown;
@@ -129,7 +135,7 @@ sealed class BroomLook
         sprite.Brush = brush;
         sprite.Size = size;
         sprite.Offset = offset;
-        _visual.Children.InsertAtTop(sprite);
+        _art.Children.InsertAtTop(sprite);
         return brush;
     }
 }

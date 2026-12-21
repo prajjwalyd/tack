@@ -19,8 +19,8 @@ namespace Tack.Board;
 /// The board's frame, everything made at once on a reveal without a GPU
 /// device: the compositor, the window and its composition target, and the
 /// visual tree with its colours and gradients (the felt, the frame, the
-/// shades, the veil, blank cards), with the hinge to swing it, and the input
-/// window over it. About a dozen ms, so the board starts to come down before
+/// shades, the veil), with the hinge to swing it, and the input window over
+/// it. About a dozen ms, so the board starts to come down before
 /// its devices exist. Released whole. UI thread only.
 /// </summary>
 sealed class BoardFrame : IDisposable

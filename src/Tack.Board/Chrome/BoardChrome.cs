@@ -62,6 +62,9 @@ sealed class BoardChrome
     /// <summary>The pictures it shows, once the devices are ready: the wool and the grain.</summary>
     public IEnumerable<string> ArtFiles => [.. _felt.Wool.Select(w => w.File), FrameRails.GrainFiles.Across, FrameRails.GrainFiles.Down];
 
+    /// <summary>The layers that show them.</summary>
+    public IEnumerable<Visual> ArtLayers => [.. _felt.Wool.Select(w => w.Visual), .. _rails.Grain];
+
     /// <summary>Shows the wool and the grain from <paramref name="art"/>, or none (the devices were let go).</summary>
     public void SetArt(ArtLibrary? art)
     {

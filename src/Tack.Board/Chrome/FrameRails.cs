@@ -60,6 +60,7 @@ sealed class FrameRails
         var rightGrain = Sprite(down, Vector2.Zero);
         var leftGrain = Sprite(down, Vector2.Zero);
         leftGrain.Size = rightGrain.Size = new Vector2(Rail, GrainLength);
+        Grain = [_bottomGrain, rightGrain, leftGrain];
         clip.Follow(width, 0, Height);
         width.Size(bottom, 0, Rail);
         width.Size(sheen, 0, Rail);
@@ -68,6 +69,9 @@ sealed class FrameRails
     }
 
     public ContainerVisual Visual { get; }
+
+    /// <summary>The layers that show the grain.</summary>
+    public IReadOnlyList<Visual> Grain { get; }
 
     /// <summary>The grain's pictures, under Assets: across the bottom rail and down the sides.</summary>
     public static (string Across, string Down) GrainFiles { get; } = ("Board/chrome/grain-bottom.png", "Board/chrome/grain-side.png");

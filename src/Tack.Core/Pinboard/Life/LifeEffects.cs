@@ -19,7 +19,7 @@ public enum LifeEffects
     /// <summary>Stop the grace period's timer.</summary>
     StopGrace = 1 << 2,
 
-    /// <summary>Make the compositor, the window and the colour-brush visuals: the felt, the frame and blank cards.</summary>
+    /// <summary>Make the compositor, the window and the colour-brush visuals: the felt and the frame, the prints out of sight.</summary>
     MakeFrame = 1 << 3,
 
     /// <summary>Make the devices on a worker thread, for <see cref="BoardLife.Generation"/>, and decode the prints in view.</summary>

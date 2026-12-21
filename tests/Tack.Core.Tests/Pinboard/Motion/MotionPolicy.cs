@@ -24,6 +24,7 @@ static class MotionPolicy
         A("reduced pin", 160, c => BoardMotions.ReducedPin(c).Duration),
         A("reduced pin delay", 120, c => BoardMotions.ReducedPin(c).Delay),
         A("reduced tock", BoardMotions.ReducedTockMs, c => c.Scaled(BoardMotions.ReducedTockMs)),
+        new("first fade", MotionClass.B, BoardMotions.FirstFadeMs, BoardMotions.FirstFade, Floor: BoardMotions.FirstFadeFloorMs),
         A("keep press", BoardMotions.KeepPressMs, c => BoardMotions.KeepPin(c).Duration),
         A("keep give", 320, c => BoardMotions.KeepDrop(c).Duration),
         A("keep flip", 108, c => BoardMotions.KeepPin(c).Duration * BoardMotions.KeepFlip),
