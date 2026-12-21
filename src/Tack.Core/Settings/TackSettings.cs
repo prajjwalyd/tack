@@ -43,13 +43,11 @@ public sealed record TackSettings
 
     static Chord? ChordOr(string text, string fallback)
     {
-        // Startup and registration rollback must follow the same rules as Settings.
-        var plan = ShortcutPlan.For(text, "");
-        if (plan.CanTry)
+        if (Chord.TryParse(text, out var chord, out _) && chord is not { IsReserved: true })
         {
-            return plan.Toggle;
+            return chord;
         }
-        Chord.TryParse(fallback, out var chord, out _);
+        Chord.TryParse(fallback, out chord, out _);
         return chord;
     }
 }

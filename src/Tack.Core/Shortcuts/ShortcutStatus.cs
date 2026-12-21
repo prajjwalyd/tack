@@ -15,6 +15,6 @@ public enum ShortcutStatus
     /// <summary>Not a chord Tack can use.</summary>
     Invalid,
 
-    /// <summary>Reserved for copying, so Tack must not register it.</summary>
+    /// <summary>Reserved for the active app, so Tack must not register it.</summary>
     Reserved,
 }

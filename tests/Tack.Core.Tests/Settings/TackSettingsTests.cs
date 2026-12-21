@@ -117,7 +117,9 @@ public class TackSettingsTests
     [InlineData("Ctrl+Alt+T", "Ctrl+C", "Ctrl+Alt+T", "Win+Alt+C")]
     [InlineData("", "Ctrl+C", "", "Win+Alt+C")]
     [InlineData("Ctrl+C", "", "Win+Alt+S", "")]
-    public void Saved_copy_shortcuts_use_defaults_without_changing_the_saved_text(
+    [InlineData("Ctrl+V", "Ctrl+S", "Win+Alt+S", "Win+Alt+C")]
+    [InlineData("Ctrl+S", "Ctrl+V", "Win+Alt+S", "Win+Alt+C")]
+    public void Saved_reserved_shortcuts_use_defaults_without_changing_the_saved_text(
         string toggle, string pin, string expectedToggle, string expectedPin)
     {
         var settings = Read($$""" "toggleShortcut": "{{toggle}}", "pinShortcut": "{{pin}}" """);

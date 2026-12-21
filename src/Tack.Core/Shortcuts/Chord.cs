@@ -15,6 +15,9 @@ public readonly record struct Chord(bool Win, bool Ctrl, bool Alt, bool Shift, u
     /// <summary>Pins the current selection.</summary>
     public const string DefaultPin = "Win+Alt+C";
 
+    /// <summary>Leave Ctrl with a single key to the active app.</summary>
+    internal bool IsReserved => Ctrl && !Win && !Alt && !Shift;
+
     /// <summary>
     /// Parses "Win+Alt+S": modifiers in any order and case, "Windows", "Control"
     /// and "Ctrl" accepted. An empty text parses as off (<paramref name="chord"/>

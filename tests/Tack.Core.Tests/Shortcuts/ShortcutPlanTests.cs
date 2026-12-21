@@ -6,30 +6,40 @@ namespace Tack.Core.Tests.Shortcuts;
 public class ShortcutPlanTests
 {
     [Theory]
-    [InlineData("Ctrl+C")]
-    [InlineData("ctrl+c")]
-    [InlineData("CTRL+c")]
-    [InlineData("Control+C")]
-    [InlineData(" c + CoNtRoL ")]
-    public void Copy_is_reserved_for_either_action(string chord)
+    [InlineData("Ctrl+C", "Ctrl+C")]
+    [InlineData("ctrl+c", "Ctrl+C")]
+    [InlineData("CTRL+c", "Ctrl+C")]
+    [InlineData("Control+C", "Ctrl+C")]
+    [InlineData(" c + CoNtRoL ", "Ctrl+C")]
+    [InlineData("Ctrl+V", "Ctrl+V")]
+    [InlineData("Ctrl+X", "Ctrl+X")]
+    [InlineData("Ctrl+Z", "Ctrl+Z")]
+    [InlineData("Ctrl+S", "Ctrl+S")]
+    [InlineData("Ctrl+A", "Ctrl+A")]
+    [InlineData("Ctrl+K", "Ctrl+K")]
+    [InlineData("Ctrl+1", "Ctrl+1")]
+    [InlineData("Ctrl+F1", "Ctrl+F1")]
+    [InlineData("Ctrl+Space", "Ctrl+Space")]
+    [InlineData(" left + CONTROL ", "Ctrl+Left")]
+    public void Ctrl_alone_with_a_key_is_reserved_for_either_action(string chord, string expected)
     {
         var pin = ShortcutPlan.For(Chord.DefaultToggle, chord);
         Assert.False(pin.CanTry);
-        Assert.Equal(new ShortcutState("Ctrl+C", ShortcutStatus.Reserved), pin.Answer.Pin);
+        Assert.Equal(new ShortcutState(expected, ShortcutStatus.Reserved), pin.Answer.Pin);
         Assert.Equal(ShortcutStatus.Ok, pin.Answer.Toggle.Status);
-        Assert.Equal("Ctrl+C is reserved for copying. Please choose a different shortcut.",
+        Assert.Equal("Add another modifier such as Shift or Alt to use Ctrl",
             ShortcutState.Describe(pin.Answer.Pin));
 
         var toggle = ShortcutPlan.For(chord, Chord.DefaultPin);
         Assert.False(toggle.CanTry);
-        Assert.Equal(new ShortcutState("Ctrl+C", ShortcutStatus.Reserved), toggle.Answer.Toggle);
+        Assert.Equal(new ShortcutState(expected, ShortcutStatus.Reserved), toggle.Answer.Toggle);
         Assert.Equal(ShortcutStatus.Ok, toggle.Answer.Pin.Status);
-        Assert.Equal("Ctrl+C is reserved for copying. Please choose a different shortcut.",
+        Assert.Equal("Add another modifier such as Shift or Alt to use Ctrl",
             ShortcutState.Describe(toggle.Answer.Toggle));
     }
 
     [Fact]
-    public void Both_on_copy_stay_reserved_instead_of_becoming_duplicates()
+    public void Both_on_a_reserved_chord_stay_reserved_instead_of_becoming_duplicates()
     {
         var plan = ShortcutPlan.For("Ctrl+C", "control+c");
         Assert.False(plan.CanTry);
@@ -42,7 +52,11 @@ public class ShortcutPlanTests
     [InlineData("Ctrl+Alt+C")]
     [InlineData("Win+Ctrl+C")]
     [InlineData("Win+Alt+C")]
-    [InlineData("Ctrl+V")]
+    [InlineData("Ctrl+Win+C")]
+    [InlineData("Ctrl+Shift+Alt+C")]
+    [InlineData("Alt+C")]
+    [InlineData("Win+Shift+C")]
+    [InlineData(" shift + control + v ")]
     public void Other_chords_are_allowed_for_either_action(string chord)
     {
         var pin = ShortcutPlan.For("", chord);

@@ -2,7 +2,7 @@ namespace Tack.Core.Shortcuts;
 
 /// <summary>
 /// A new pair of shortcuts, checked before anything is registered: both must
-/// parse and not be reserved for copying. Two that are on cannot share a chord
+/// parse and not be reserved. Two that are on cannot share a chord
 /// (the second counts as taken, by Tack itself). <see cref="Answer"/> holds the tidied texts with
 /// <see cref="ShortcutStatus.Ok"/> or <see cref="ShortcutStatus.Off"/> until
 /// registering says otherwise, or the reason the pair is refused.
@@ -31,6 +31,6 @@ public sealed record ShortcutPlan(ShortcutPair Answer, Chord? Toggle, Chord? Pin
         Chord.Tidy(text),
         !parsed ? ShortcutStatus.Invalid
         : chord is null ? ShortcutStatus.Off
-        : chord is { Ctrl: true, Win: false, Alt: false, Shift: false, Vk: 0x43 } ? ShortcutStatus.Reserved
+        : chord is { IsReserved: true } ? ShortcutStatus.Reserved
         : ShortcutStatus.Ok);
 }
