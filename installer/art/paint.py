@@ -2,10 +2,6 @@
 from PIL import Image, ImageDraw
 
 
-def hex_rgb(text):
-    return tuple(int(text[i:i + 2], 16) for i in (1, 3, 5))
-
-
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
