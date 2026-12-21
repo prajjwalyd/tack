@@ -2,6 +2,9 @@ using System.Numerics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Tack.App.Pinboard.Motion;
+using Tack.Core.Pinboard.Motion;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -25,7 +28,7 @@ sealed class NoticeLook
     const double Height = 6 + 16 + 7;
 
     readonly BoardTheme _theme;
-    readonly Grid _row = new() { IsHitTestVisible = false };
+    readonly Grid _row = new();
     readonly Grid _pill = new() { HorizontalAlignment = HorizontalAlignment.Center, Height = Height };
     readonly Canvas _shadowHost = new();
     readonly Rectangle _fill = new() { RadiusX = Height / 2, RadiusY = Height / 2 };
@@ -45,14 +48,51 @@ sealed class NoticeLook
         MaxLines = 1,
         VerticalAlignment = VerticalAlignment.Center,
     };
+    readonly Button _undo = new()
+    {
+        Content = "Undo",
+        Visibility = Visibility.Collapsed,
+        MinWidth = 0,
+        MinHeight = 0,
+        Padding = new Thickness(8, 0, 14, 0),
+        Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+        BorderThickness = new Thickness(0),
+        FontSize = 12.5,
+    };
+    readonly Grid _content = new()
+    {
+        ColumnDefinitions =
+        {
+            new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
+            new ColumnDefinition { Width = GridLength.Auto },
+        },
+    };
+    readonly Rectangle _progress = new()
+    {
+        Height = 2,
+        RadiusX = 1,
+        RadiusY = 1,
+        Margin = new Thickness(12, 0, 12, 1),
+        VerticalAlignment = VerticalAlignment.Bottom,
+        IsHitTestVisible = false,
+    };
     readonly NoticeShadow _shadow;
+    readonly Visual _progressVisual;
+    Playing? _countdown;
+    Action? _undoAction;
 
     public NoticeLook(BoardTheme theme, Canvas overlay)
     {
         _theme = theme;
         _pill.Children.Add(_shadowHost);
         _pill.Children.Add(_fill);
-        _pill.Children.Add(_text);
+        _content.Children.Add(_text);
+        Grid.SetColumn(_undo, 1);
+        _content.Children.Add(_undo);
+        _pill.Children.Add(_content);
+        _pill.Children.Add(_progress);
+        _progressVisual = ElementCompositionPreview.GetElementVisual(_progress);
+        _undo.Click += (_, _) => _undoAction?.Invoke();
         _row.Children.Add(_pill);
         Canvas.SetTop(_row, Top);
         overlay.Children.Add(_row);
@@ -77,13 +117,44 @@ sealed class NoticeLook
 
     public bool Shown => _row.Visibility == Visibility.Visible;
 
-    public void Show(string text)
+    public void Show(string text, Action? undo = null)
     {
-        _text.Text = text;
+        StopCountdown();
+        _text.Text = undo is null ? text : $"{text} ·";
+        _undoAction = undo;
+        _undo.Visibility = undo is null ? Visibility.Collapsed : Visibility.Visible;
+        _progress.Visibility = _undo.Visibility;
+        _row.IsHitTestVisible = undo is not null;
         _row.Visibility = Visibility.Visible;
     }
 
-    public void Hide() => _row.Visibility = Visibility.Collapsed;
+    public void StopCountdown()
+    {
+        _countdown?.Cancel();
+        _countdown = null;
+    }
+
+    public void Hide()
+    {
+        StopCountdown();
+        _undoAction = null;
+        _row.Visibility = Visibility.Collapsed;
+    }
+
+    public bool UndoFocused => _row.XamlRoot is { } root && ReferenceEquals(FocusManager.GetFocusedElement(root), _undo);
+
+    public bool FocusUndo() => _undo.Visibility == Visibility.Visible && _undo.Focus(FocusState.Keyboard);
+
+    public void Countdown(Keyframer keyframer, double duration, bool reduced)
+    {
+        _countdown?.Cancel();
+        keyframer.Set(_progressVisual, Channel.ScaleX, 1);
+        if (!reduced)
+        {
+            _countdown = keyframer.Play(new Timeline(duration, fill: Fill.Forwards)
+                .Key(0, new Pose { ScaleX = 1 }).Key(1, new Pose { ScaleX = 0 }).Sample(), _progressVisual);
+        }
+    }
 
     /// <summary>Spans the window, so the pill centres in it, and keeps the pill clear of its edges.</summary>
     void Fit(double windowWidth)
@@ -99,6 +170,9 @@ sealed class NoticeLook
     public void ApplyTheme()
     {
         var dark = _theme.IsDark;
+        _undo.Foreground = _theme.Brush(_theme.IsHighContrast ? _theme.CanvasText
+            : dark ? BoardTheme.Rgba(128, 190, 255, 1) : BoardTheme.Rgba(0, 102, 204, 1));
+        _progress.Fill = _undo.Foreground;
         if (_theme.IsHighContrast)
         {
             _fill.Fill = _theme.Brush(_theme.Canvas);

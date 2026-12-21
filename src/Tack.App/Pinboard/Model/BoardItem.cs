@@ -43,6 +43,9 @@ sealed class BoardItem(Print print)
     /// <summary>Unpinned, on its way off the board; no longer in the row's order.</summary>
     public bool Leaving { get; set; }
 
+    /// <summary>Visual stagger for a cleared print; its model has already left the board.</summary>
+    public double ClearDelayMs { get; set; }
+
     /// <summary>Where it stood in the row's order when it was unpinned; -1 until then.</summary>
     public int IndexWhenRemoved { get; set; } = -1;
 
