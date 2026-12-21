@@ -27,7 +27,8 @@ static class Samples
     };
 
     public static readonly SettingsView View = new(
-        Settings, Autostart: true, new ShortcutPair(new ShortcutState("Win+Alt+B", ShortcutStatus.Ok), new ShortcutState("", ShortcutStatus.Off)));
+        Settings, Autostart: false, new ShortcutPair(new ShortcutState("Win+Alt+B", ShortcutStatus.Ok), new ShortcutState("", ShortcutStatus.Off)),
+        AutostartBlock.User);
 
     public static readonly PhoneState Phone = new()
     {

@@ -93,7 +93,8 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         // Registered before the tray is built, as 0.2 did, so its menu can one
         // day say if another app has one of them.
         _shortcuts = new Shortcuts(_host, settings, reveal, pinning);
-        var autostart = Autostart.For(identity);
+        // Packaged, Windows starts the package's startup task, not the Run value.
+        IAutostart autostart = TackPackage.Packaged ? new PackagedAutostart() : Autostart.For(identity);
         var changes = new SettingsChanges(state, reveal, feed, _shortcuts, autostart, ui);
         _phone = new PhoneLink(changes, ui);
         // Quit is how a started installer ends Tack: the tray icon goes and board.json is written.
