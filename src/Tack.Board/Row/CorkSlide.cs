@@ -10,9 +10,10 @@ namespace Tack.Board.Row;
 /// between with its frame and corners true (<see cref="ChromeWidth"/>). So
 /// the layout itself is never animated, only the picture of it. Until it
 /// settles, the board's window draws as far as the chrome is drawn
-/// (<see cref="Widest"/>), and is told once it has settled. UI thread only.
+/// (<see cref="Widest"/>); <paramref name="gliding"/> hears when a slide
+/// starts (true) and when it has settled (false). UI thread only.
 /// </summary>
-sealed class CorkSlide(BoardChrome chrome, Action settled)
+sealed class CorkSlide(BoardChrome chrome, Action<bool> gliding)
 {
     double _width;
     double _widest;
@@ -37,6 +38,7 @@ sealed class CorkSlide(BoardChrome chrome, Action settled)
         _widest = Math.Max(Widest, from);
         chrome.Tile(_widest);
         chrome.Width.Glide(to, duration, Spring.Layout.Easing, Settle);
+        gliding(true);
     }
 
     /// <summary>The chrome at the board's own width now, if a slide may have left it otherwise (a tuck, an instant layout).</summary>
@@ -45,6 +47,6 @@ sealed class CorkSlide(BoardChrome chrome, Action settled)
         _widest = 0;
         chrome.Width.Set(_width);
         chrome.Tile(_width);
-        settled();
+        gliding(false);
     }
 }

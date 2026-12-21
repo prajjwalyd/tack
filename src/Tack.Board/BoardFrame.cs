@@ -59,7 +59,11 @@ sealed class BoardFrame : IDisposable
         Kit = new Prints.MotionKit(Keyframer, clock);
         Views = new PrintViews(Scene, Compositor, Kit);
         _fades = new RailFades(Scene, clock);
-        _cork = new CorkSlide(Scene.Chrome, DrawRegion);
+        _cork = new CorkSlide(Scene.Chrome, on =>
+        {
+            _fades.Glide(on);
+            DrawRegion();
+        });
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
         Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil);
         Place = place;

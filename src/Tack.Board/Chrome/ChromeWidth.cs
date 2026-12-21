@@ -78,6 +78,13 @@ sealed class ChromeWidth
     public void Right(Visual visual, double plus, double y) =>
         Bind(visual, "Offset", $"Vector3({Drawn}{Plus(plus)}, {Number(y)}, 0)");
 
+    /// <summary><paramref name="clip"/>'s sides are the drawn width's, about the board's middle, in the board's own space.</summary>
+    public void Sides(RectangleClip clip)
+    {
+        Bind(clip, nameof(RectangleClip.Left), $"(chrome.Width - {Drawn}) / 2");
+        Bind(clip, nameof(RectangleClip.Right), $"(chrome.Width + {Drawn}) / 2");
+    }
+
     void Bind(CompositionObject target, string property, string expression)
     {
         var animation = _compositor.CreateExpressionAnimation(expression);
