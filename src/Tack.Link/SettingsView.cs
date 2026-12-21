@@ -1,0 +1,9 @@
+using Tack.Core.Settings;
+using Tack.Core.Shortcuts;
+
+namespace Tack.Link;
+
+/// <summary>Everything Settings shows of the settings: the saved ones, Start with Windows, and how the shortcuts registered.</summary>
+/// <param name="Autostart">Whether the Run value is there: read from the registry, not from board.json.</param>
+/// <param name="Shortcuts">The shortcuts as they stand: each one's chord and whether it works.</param>
+public sealed record SettingsView(TackSettings Settings, bool Autostart, ShortcutPair Shortcuts);

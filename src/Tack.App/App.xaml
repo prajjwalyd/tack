@@ -8,8 +8,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- WinUI needs these even for a plain TextBlock: default fonts and styles live here. -->
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
-                <!-- The Settings window's cards, rows and keycaps, for every section's XAML. -->
-                <ResourceDictionary Source="ms-appx:///Settings/SettingsStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -60,6 +60,7 @@ jobs:
         shell: pwsh
         run: '"${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer" >> $env:GITHUB_PATH'
 
+      # Publishing Tack publishes Settings (Tack.Settings.exe) into the same folder.
       - name: Publish
         run: dotnet publish src/Tack.App -c Release -r ${{ matrix.rid }} -o artifacts/${{ matrix.rid }}
 
@@ -69,7 +70,8 @@ jobs:
           $files = Get-ChildItem artifacts/${{ matrix.rid }} -Recurse -File
           $total = ($files | Measure-Object Length -Sum).Sum / 1MB
           $exe = (Get-Item artifacts/${{ matrix.rid }}/Tack.exe).Length / 1MB
-          "${{ matrix.rid }}: {0:N1} MB in {1} files, Tack.exe {2:N1} MB" -f $total, $files.Count, $exe >> $env:GITHUB_STEP_SUMMARY
+          $settings = (Get-Item artifacts/${{ matrix.rid }}/Tack.Settings.exe).Length / 1MB
+          "${{ matrix.rid }}: {0:N1} MB in {1} files, Tack.exe {2:N1} MB, Tack.Settings.exe {3:N1} MB" -f $total, $files.Count, $exe, $settings >> $env:GITHUB_STEP_SUMMARY
 
       # An unsigned installer from the same publish, so a broken installer
       # script shows up the day it breaks. Inno Setup 6.7.3 comes from its
