@@ -89,18 +89,13 @@ rest of the screen:
   outside with `NtQuerySystemInformation`, so measuring never wakes Tack,
   and each build runs under `TACK_HOME` and a `TACK_DEV_INSTANCE` of its
   own, so it runs beside the installed Tack.
-- `compare-board.ps1 -XamlExe <Tack.exe> [-Felt navy] [-Theme dark]`:
-  pictures the XAML board of Tack 0.3 (a debug build of `src/Tack.App`
-  from before the switch-over) and the composition board (through its
-  development harness, `src/Tack.Board.Harness`) with the same synthetic
-  prints, one above the other. `board-shot.ps1 -Data <folder>` runs on that home.
 - `measure-board.ps1 -Exe <published Tack.Board.Harness.exe>`: the
   composition board's memory idle, shown and after it lets go, its
   reveals to their first commit, its wake-ups while shown and still, and
   its CPU while wheel notches are posted to it, read from outside without
   waking it. `-Hover` also rests the real pointer on a print for 3 s, and
   `-HarnessArgs` passes more options (`"--reduced"`, say).
-  The harness stands in for the app with logged fake actions, and tells
+  The harness (`src/Tack.Board.Harness`) stands in for the app with logged fake actions, and tells
   the board what happened through a real `BoardFeed`: a click, Keep,
   unpin, the menu, a drag out or a drop on the board is written to its
   `--log`, never done (the clipboard is never touched; a drag out carries
@@ -132,12 +127,10 @@ rest of the screen:
   `--size PERCENT` draws the board at a size of the Size setting; its
   pictures (F8, `--shot`) and stills lie over the curtain, and another
   program's window above it is blacked out.
-- `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
-  screen-reader tree of the XAML board and of the composition board with the same synthetic prints, one
-  after the other. The harness reads both as a UI Automation client
-  (`--uia PID tree`; also `focus`, `point X Y`, `select N`, `invoke NAME [N]`
-  and `listen SECONDS`, which logs focus, selection, structure, property and
-  notification events).
+  `--uia PID tree` draws no board: the harness is a UI Automation client
+  and dumps the screen-reader tree of that process's windows (also `focus`,
+  `point X Y`, `select N`, `invoke NAME [N]` and `listen SECONDS`, which
+  logs focus, selection, structure, property and notification events).
 
 A debug Tack also opens Settings, as its tray does, when its own window is
 posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script

@@ -7,7 +7,7 @@
 # -Felt, -Frame and -Paper picture another look (a felt preset's id, "accent"
 # or "#rrggbb"; a finish's id; a paper's id): they are written into the copy's
 # board.json only. -Data runs on a copy of another Tack home instead of the
-# development data (compare-board.ps1 makes one with the same prints for both boards).
+# development data (Tack.Board.Harness --make-home writes one of synthetic prints).
 param(
     # The newest debug build: a solution build lands under bin\x64, a project build under bin.
     [string]$Exe = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack\bin" -Recurse -Filter Tack.exe |
