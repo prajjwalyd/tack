@@ -8,8 +8,8 @@ namespace Tack;
 
 /// <summary>
 /// The composition board as the services' <see cref="IBoardHost"/>: showing
-/// the board at a place is revealing it there, and it hides itself once it
-/// has folded up, so a tuck asks nothing more of it. Its keyboard window is
+/// the board at a place is revealing it there; a tuck reaches it through the
+/// feed, and it hides itself once it has folded up. Its keyboard window is
 /// whatever window the board has now: it makes new ones each time it is made.
 /// Made before the board, which needs the services that need this; UI thread only.
 /// </summary>
@@ -37,11 +37,6 @@ sealed class BoardHost : IBoardHost, IDisposable
     public void ShowAt(Placement place) => _board?.Reveal(Place(place));
 
     public void MoveTo(Placement place) => _board?.MoveTo(Place(place));
-
-    /// <summary>Nothing: the board hides its windows itself once it has folded up.</summary>
-    public void Hide()
-    {
-    }
 
     public void Dispose() => _board?.Dispose();
 

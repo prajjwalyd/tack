@@ -16,10 +16,17 @@ static class Program
     /// <summary>A Settings that was just closed may still be on its way out; it lets go within this.</summary>
     static readonly TimeSpan s_outgoingWait = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// The Windows App SDK's resource loader, which WinUI looks for in a way the
+    /// restricted DLL search does not cover; without it no page loads. Tack.exe,
+    /// in the same folder, has no UI framework and leaves them alone.
+    /// </summary>
+    static readonly string[] s_resourceLoader = ["MRM.dll", "Microsoft.Windows.ApplicationModel.Resources.dll"];
+
     [STAThread]
     static int Main(string[] args)
     {
-        DllSearch.Secure();
+        DllSearch.Secure(s_resourceLoader);
         var identity = AppIdentity.For(SettingsBuild.IsDevelopment).Instance(DevInstance.Name);
         using var instance = SingleInstance.TryClaim(identity.SettingsMutexName, s_outgoingWait);
         if (instance is null)

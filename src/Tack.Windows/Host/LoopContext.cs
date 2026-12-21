@@ -20,7 +20,7 @@ public sealed class LoopContext(IUiQueue queue) : SynchronizationContext
         }
         using var done = new ManualResetEventSlim();
         Exception? failure = null;
-        queue.Post(() =>
+        var posted = queue.Post(() =>
         {
             try
             {
@@ -35,6 +35,11 @@ public sealed class LoopContext(IUiQueue queue) : SynchronizationContext
                 done.Set();
             }
         });
+        // A loop that has closed would never run it, and the wait would never end.
+        if (!posted)
+        {
+            throw new InvalidOperationException("the UI thread's loop has ended");
+        }
         done.Wait();
         if (failure is not null)
         {

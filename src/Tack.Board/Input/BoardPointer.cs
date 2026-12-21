@@ -57,6 +57,8 @@ sealed class BoardPointer : IBoardPointer
 
     public HoverLook Hover { get; }
 
+    public bool Holding => _machine.PressId is not null || _buttons.Armed;
+
     public void Moved(int px, int py)
     {
         var (x, y) = _sight.Logical(px, py);
@@ -271,7 +273,7 @@ sealed class BoardPointer : IBoardPointer
     /// <summary>Brings the sinking look up to the machine's, and waits for whatever falls due next.</summary>
     void Sync()
     {
-        Hover.Holding = _machine.PressId is not null || _buttons.Armed;
+        Hover.Holding = Holding;
         var sinking = _machine.Sinking && _machine.PressId is { } id ? _sight.Find(id) : null;
         if (sinking != _sinking)
         {
@@ -293,7 +295,6 @@ sealed class BoardPointer : IBoardPointer
             _due.Start();
         }
     }
-
 
     static long Now() => Environment.TickCount64;
 }

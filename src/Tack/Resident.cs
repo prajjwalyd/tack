@@ -51,8 +51,14 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         // Signing out or shutting down ends Tack without Quit: write board.json then, as 0.2 did on every exit.
         SessionEnd.Follow(_host, () =>
         {
-            _unpinning?.CommitPendingAsync().GetAwaiter().GetResult();
-            _storage.Flush();
+            try
+            {
+                _unpinning?.CommitPendingAsync().GetAwaiter().GetResult();
+            }
+            finally
+            {
+                _storage.Flush();
+            }
         });
         var ui = _ui = new LoopQueue(_host);
         SynchronizationContext.SetSynchronizationContext(new LoopContext(ui));
@@ -158,7 +164,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
     /// <summary>
     /// Stops looking for updates, taking in new prints and serving the phone board, writes whatever
     /// save is still waiting (board.json is written a moment after each change),
-    /// and ends Tack.
+    /// and ends Tack. Whatever fails on the way, board.json is still written and Tack still ends.
     /// </summary>
     async void Quit()
     {
@@ -167,22 +173,34 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
             return;
         }
         _quitting = true;
-        _settings?.Dispose();
-        _updater?.Dispose();
-        _phone?.Dispose();
-        _poller?.Dispose();
-        _captures?.Dispose();
-        _screenshots?.Dispose();
-        _shortcuts?.Dispose();
-        if (_unpinning is not null)
+        try
         {
-            await _unpinning.CommitPendingAsync();
+            _settings?.Dispose();
+            _updater?.Dispose();
+            _phone?.Dispose();
+            _poller?.Dispose();
+            _captures?.Dispose();
+            _screenshots?.Dispose();
+            _shortcuts?.Dispose();
+            if (_unpinning is not null)
+            {
+                await _unpinning.CommitPendingAsync();
+            }
         }
-        _storage?.Flush();
-        _tray?.Dispose();
-        _board?.Dispose();
-        _ui?.Close();
-        _host?.Dispose();
-        MessageLoop.Quit();
+        finally
+        {
+            try
+            {
+                _storage?.Flush();
+                _tray?.Dispose();
+                _board?.Dispose();
+                _ui?.Close();
+                _host?.Dispose();
+            }
+            finally
+            {
+                MessageLoop.Quit();
+            }
+        }
     }
 }

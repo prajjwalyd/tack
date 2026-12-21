@@ -46,12 +46,4 @@ public class MotionClockTests
         Assert.Equal(452 * 0.65, clock.LayoutMs, 9);
         Assert.Equal(190 * 0.65 + 30, clock.TuckCleanupMs, 9);
     }
-
-    [Fact]
-    public void The_tuck_is_one_length_on_the_board_and_in_the_app()
-    {
-        Assert.Equal(RevealSpeedTimes.TuckMs, BoardMetrics.TuckMs);
-        // The window hides only after the board's own clean-up has run.
-        Assert.True(BoardMetrics.TuckCleanupMarginMs < RevealSpeedTimes.TuckMargin.TotalMilliseconds);
-    }
 }

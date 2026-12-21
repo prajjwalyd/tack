@@ -9,8 +9,10 @@ namespace Tack.Board.Input;
 /// buttons taken first, as the XAML board's took their own clicks: the tip
 /// slip's close button, the broom in the felt's corner and the notice's
 /// Undo. Over one it lights; a left press there and a release on it press it,
-/// and neither reaches the prints. The broom also follows the pointer on the
-/// board, clearer while it is there. Everything else goes on to <see cref="BoardPointer"/>.
+/// and neither reaches the prints. A press held on a print or its buttons keeps
+/// the pointer, so a button it crosses neither lights nor takes its moves. The
+/// broom also follows the pointer on the board, clearer while it is there.
+/// Everything else goes on to <see cref="BoardPointer"/>.
 /// </summary>
 sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
 {
@@ -28,7 +30,7 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         {
             return;
         }
-        if (On(at) is not null)
+        if (!board.Holding && On(at) is not null)
         {
             // A button lies over the prints: the print under it is not hovered.
             board.Hover.Pointer = at;
@@ -92,7 +94,7 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
     /// <summary>Lights the button under the pointer (<paramref name="at"/>, logical px; null: gone), and the broom as the pointer is on the board or not.</summary>
     void Light((double X, double Y)? at)
     {
-        var on = at is { } point ? On(point) : null;
+        var on = at is { } point && !board.Holding ? On(point) : null;
         sight.Tip?.Hover(on == KeyStop.Tip);
         var overBoard = at is { } p && OnBoard(p);
         sight.Frame?.Broom.Pointer(overBoard, on == KeyStop.Clear);

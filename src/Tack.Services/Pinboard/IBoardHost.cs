@@ -1,10 +1,11 @@
 namespace Tack.Services.Pinboard;
 
 /// <summary>
-/// The board's windows, as revealing and tucking move them: shown at a place,
-/// moved, hidden. The board takes the pointer only where it is, so nothing
-/// here makes a window click-through. What the board does inside its windows,
-/// the app tells it through <see cref="BoardFeed"/>. UI thread only.
+/// The board's windows, as revealing moves them: shown at a place, and moved.
+/// The board hides them itself once a tuck has folded it up, and takes the
+/// pointer only where it is, so nothing here makes a window click-through.
+/// What the board does inside its windows, the app tells it through
+/// <see cref="BoardFeed"/>. UI thread only.
 /// </summary>
 public interface IBoardHost
 {
@@ -20,7 +21,4 @@ public interface IBoardHost
 
     /// <summary>Moves the shown board to <paramref name="place"/>, the board as it is.</summary>
     void MoveTo(Placement place);
-
-    /// <summary>The board has gone up: its windows may hide (a board that hides itself once folded does nothing).</summary>
-    void Hide();
 }

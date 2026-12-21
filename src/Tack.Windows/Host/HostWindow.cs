@@ -10,8 +10,8 @@ namespace Tack.Windows.Host;
 
 /// <summary>
 /// Tack's hidden window: where Windows sends Tack's own messages, such as the
-/// tray icon's clicks. It lives on the UI thread, whose message loop the UI
-/// framework already runs, and sleeps until a message comes: nothing polls.
+/// tray icon's clicks. It lives on the UI thread, whose message loop is Tack's
+/// own (<see cref="MessageLoop"/>), and sleeps until a message comes: nothing polls.
 /// </summary>
 public sealed unsafe class HostWindow : IDisposable
 {

@@ -192,16 +192,14 @@ public sealed class Reveal
     }
 
     /// <summary>
-    /// Sends the board up, and hides the window once the swing is over. Any tuck
-    /// ends the Settings hold: it is the user's own say or a full-screen app's.
+    /// Sends the board up; it hides its windows itself once it has folded. Any
+    /// tuck ends the Settings hold: it is the user's own say or a full-screen app's.
     /// </summary>
     public void Tuck()
     {
         ulong generation;
-        TimeSpan hideAfter;
         lock (_state.Gate)
         {
-            hideAfter = _state.Settings.Reveal.TuckHideDelay();
             if (_state.View.Tuck() is not { } tucked)
             {
                 return;
@@ -215,21 +213,6 @@ public sealed class Reveal
         {
             Focus.GiveBack();
             _feed.RaiseTucking();
-        });
-        Background.Run("hiding the board", async () =>
-        {
-            await Task.Delay(hideAfter).ConfigureAwait(false);
-            _ui.Post(() =>
-            {
-                lock (_state.Gate)
-                {
-                    if (_state.View.Generation != generation || _state.View.Shown)
-                    {
-                        return;
-                    }
-                }
-                _board.Hide();
-            });
         });
     }
 

@@ -39,6 +39,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
     Playing? _motion;
     Action? _undo;
     Action? _dismiss;
+    double _clearedWidth;
     bool _undoOver;
     bool _undoPressed;
     bool _undoFocused;
@@ -70,11 +71,12 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
     }
 
     /// <summary>
-    /// A clear of <paramref name="count"/> prints: the pill offers
-    /// <paramref name="undo"/> for five seconds, then calls <paramref name="dismiss"/>.
-    /// While the board is up nothing can be undone, so the clear is let go at once.
+    /// A clear of <paramref name="count"/> prints from a board
+    /// <paramref name="width"/> wide: the pill offers <paramref name="undo"/>
+    /// for five seconds, then calls <paramref name="dismiss"/>. While the
+    /// board is up nothing can be undone, so the clear is let go at once.
     /// </summary>
-    public void Offer(int count, Action undo, Action dismiss)
+    public void Offer(int count, double width, Action undo, Action dismiss)
     {
         if (!board.Revealed)
         {
@@ -82,6 +84,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
             return;
         }
         _held = null;
+        _clearedWidth = width;
         Show(ClearLabels.Shown(count), undo, dismiss, ClearLabels.Said(count));
     }
 
@@ -268,7 +271,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
     {
         var dismiss = _dismiss;
         (_undo, _dismiss) = (null, null);
-        if (board.Frame is { } frame && frame.Undoable)
+        if (board.Frame is { UndoWidth: not null } frame)
         {
             Hold(frame, false);
         }
@@ -278,7 +281,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
     /// <summary>The board takes the pointer down to the pill while Undo is offered, and the app hears where.</summary>
     void Hold(BoardFrame frame, bool on)
     {
-        frame.Undoable = on;
+        frame.UndoWidth = on ? Math.Max(_clearedWidth, frame.Width) : null;
         board.Input.Laid(frame);
         UndoChanged?.Invoke();
     }

@@ -124,9 +124,11 @@ public static class BoardMotions
     /// <summary>
     /// A photo's new thumbnail flashing in: a cover in the photo box's empty
     /// colour over it clears from 0.7, which looks as the picture alone fading
-    /// in from 0.3 over that colour does.
+    /// in from 0.3 over that colour does. The cover rests clear: unfilled, the
+    /// layer goes back to its own opacity, and an opaque one would hide the picture.
     /// </summary>
-    public static Timeline PictureFlash(MotionClock clock) => Fade(clock.Scaled(360), 0.7, 0, CubicBezier.EaseOut);
+    public static Timeline PictureFlash(MotionClock clock) =>
+        Fade(clock.Scaled(360), 0.7, 0, CubicBezier.EaseOut).Underlying(Channel.Opacity, 0);
 
     /// <summary>A note's new text flashing in, on the paper.</summary>
     public static Timeline PaperFlash(MotionClock clock) => Fade(clock.Scaled(360), 0.4, 1, CubicBezier.EaseOut);

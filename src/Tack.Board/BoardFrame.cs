@@ -38,13 +38,13 @@ sealed class BoardFrame : IDisposable
     readonly DesktopWindowTarget _target;
     readonly RailFades _fades;
     readonly CorkSlide _cork;
-    readonly BroomTip _broomTip;
+    BroomTip? _broomTip;
+    bool _darkTip;
     DropCue? _cue;
     int _unkept;
     Rect? _tip;
-    bool _undoable;
     bool _whole;
-    double _undoWidth;
+    double? _undoWidth;
 
     BoardFrame(BoardPlace place, MotionClock clock, Input.WindowInput input)
     {
@@ -62,7 +62,6 @@ sealed class BoardFrame : IDisposable
         _cork = new CorkSlide(Scene.Cork, Keyframer);
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
         Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil);
-        _broomTip = new BroomTip(Input.Handle);
         Place = place;
     }
 
@@ -114,18 +113,17 @@ sealed class BoardFrame : IDisposable
         : default;
 
     /// <summary>
-    /// The notice offers Undo: the board takes the pointer down past the pill,
-    /// so the pointer can go there without the board tucking, as the XAML
-    /// board's rect grew for it.
+    /// The notice offers Undo for a clear of a board this wide (null: no
+    /// Undo): the board takes the pointer down past the pill, and as wide as
+    /// it was before the clear, so the pointer can go there without the board
+    /// tucking while the row closes up, as the XAML board's rect grew for it.
     /// </summary>
-    public bool Undoable
+    public double? UndoWidth
     {
-        get => _undoable;
+        get => _undoWidth;
         set
         {
-            _undoable = value;
-            // As wide as the board was when Undo was offered: the row closing up must not leave the pointer outside.
-            _undoWidth = value ? Width : 0;
+            _undoWidth = value;
             Input.SetRegion(PointerRect, _tip);
         }
     }
@@ -160,7 +158,7 @@ sealed class BoardFrame : IDisposable
     public double StageX => Math.Round((Place.LogicalWidth - Width) / 2 * Place.Scale) / Place.Scale;
 
     /// <summary>Where the window takes the pointer, physical px relative to it (Core's <see cref="RowLayout.BoardRect"/>).</summary>
-    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Math.Max(Width, _undoWidth), Place.Scale) is var rect && _undoable
+    public Rect PointerRect => RowLayout.BoardRect(Place.LogicalWidth, Math.Max(Width, _undoWidth ?? 0), Place.Scale) is var rect && _undoWidth is not null
         ? rect with { H = (int)Math.Ceiling((BoardMetrics.BoardHeight + Feedback.NoticeLook.Reach) * Place.Scale) }
         : rect;
 
@@ -223,7 +221,8 @@ sealed class BoardFrame : IDisposable
     {
         Scene.Chrome.Paint(theme, frame);
         Scene.PaintVeil(theme);
-        _broomTip.Paint(theme.IsDark && !theme.IsHighContrast);
+        _darkTip = theme.IsDark && !theme.IsHighContrast;
+        _broomTip?.Paint(_darkTip);
     }
 
     /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down.</summary>
@@ -237,7 +236,7 @@ sealed class BoardFrame : IDisposable
     /// <summary>Hides the window, the board laid flat so the compositor keeps nothing for it.</summary>
     public void Hide()
     {
-        _broomTip.Pop();
+        _broomTip?.Pop();
         Input.Hide();
         Window.Hide();
         Keyframer.CancelAll();
@@ -247,9 +246,18 @@ sealed class BoardFrame : IDisposable
         Hinge.Flatten();
     }
 
-    /// <summary>The broom's tooltip over the broom while it shows, in the input window's pixels.</summary>
+    /// <summary>The broom's tooltip over the broom while it shows, in the input window's pixels; made the first time the broom shows, not with the frame.</summary>
     void TipBroom()
     {
+        if (_broomTip is null)
+        {
+            if (!Broom.Shown)
+            {
+                return;
+            }
+            _broomTip = new BroomTip(Input.Handle);
+            _broomTip.Paint(_darkTip);
+        }
         var at = BroomRect;
         var s = Place.Scale;
         _broomTip.Follow(Broom.Shown ? new Rect((int)Math.Floor(at.X * s), (int)Math.Floor(at.Y * s), (int)Math.Ceiling(at.W * s), (int)Math.Ceiling(at.H * s)) : null, _unkept);
@@ -261,7 +269,7 @@ sealed class BoardFrame : IDisposable
         Hint.Dispose();
         _target.Root = null;
         _target.Dispose();
-        _broomTip.Dispose();
+        _broomTip?.Dispose();
         Input.Dispose();
         Window.Dispose();
         Compositor.Dispose();
