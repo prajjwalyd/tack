@@ -49,7 +49,7 @@ public sealed class CompositionBoard : IDisposable
         _board.ReducedNow = () => _options.Reduced ?? !(_paint.Current?.AnimationsEnabled ?? true);
         input.Sight.Painting = _paint.Painting;
         input.Sight.Theme = () => _paint.Current;
-        _parts = new BoardParts(_board, ids => _changes!.ApplyOrder(ids));
+        _parts = new BoardParts(_board, ids => _changes!.ApplyOrder(ids), () => _layout!.Hint());
         _life = new BoardLifecycle(_board, _paint, _scroller, _options);
         _layout = new BoardLayout(_board, _life, _paint, _scroller);
         _life.Lay = _layout.Lay;
@@ -82,6 +82,9 @@ public sealed class CompositionBoard : IDisposable
     }
 
     public LifeState State => _life.State;
+
+    /// <summary>Whether the board moves with less motion now: Windows' animation effects are off, or the options ask for it.</summary>
+    public bool Reduced => _board.Reduced;
 
     /// <summary>The board's window while it is made, else 0.</summary>
     public nint Window => _board.Frame?.Window.Handle ?? 0;
@@ -190,6 +193,8 @@ public sealed class CompositionBoard : IDisposable
     }
 
     internal BoardChanges Changes => _changes;
+
+    internal void Preview(MotionPreview preview, bool wasDown) => _parts.Preview(preview, wasDown);
 
     internal void DragStarted(string id)
     {

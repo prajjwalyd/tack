@@ -11,7 +11,7 @@
             <StackPanel Style="{StaticResource SettingsBlock}" Spacing="10">
                 <TextBlock x:Name="GetNetBirdText" Style="{StaticResource BodyTextBlockStyle}" FontSize="13" TextWrapping="Wrap" />
                 <Button x:Name="GetNetBird" Content="Get NetBird" Style="{StaticResource AccentButtonStyle}" />
-                <TextBlock Text="Then turn this on." Style="{StaticResource SettingsRowDescription}" Margin="0,-2,0,0" />
+                <TextBlock Text="Then turn this on" Style="{StaticResource SettingsRowDescription}" Margin="0,-2,0,0" />
             </StackPanel>
         </Border>
 
@@ -43,8 +43,7 @@
                         <Button x:Name="Copy" Grid.Column="1" Content="Copy" MinWidth="72" />
                     </Grid>
                 </Border>
-                <TextBlock Text="Your phone needs the NetBird app, signed in to the same account." HorizontalAlignment="Center"
-                           TextAlignment="Center" Style="{StaticResource BodyTextBlockStyle}" FontSize="13" TextWrapping="Wrap"
+                <TextBlock Text="Your phone needs the NetBird app, signed in to the same account" Style="{StaticResource BodyTextBlockStyle}" FontSize="13" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
         </Border>

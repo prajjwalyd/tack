@@ -58,6 +58,10 @@ static unsafe class HarnessWindow
         StillDragCancel,
         StillDragOut,
         StillDragTuck,
+        FilmPreviewSlide,
+        FilmPreviewSwing,
+        FilmPreviewFlight,
+        FilmPreviewReplay,
         FilmClear,
     }
 

@@ -11,9 +11,11 @@ namespace Tack.Services.Link;
 /// What Settings asks, done by the service that does it, exactly as the
 /// Settings window did when it ran inside Tack: every change goes through
 /// <see cref="SettingsChanges"/>, which saves board.json and tells everyone.
-/// A question is answered through the reply it is handed. UI thread.
+/// A question is answered through the reply it is handed. A change of a
+/// motion setting shows on the board too (<see cref="Previews"/>), near
+/// <paramref name="window"/>: Settings' window, 0 if not known. UI thread.
 /// </summary>
-sealed class SettingsCommands(SettingsChanges settings, Reveal reveal, IPhoneLink phone, IUpdater updater)
+sealed class SettingsCommands(SettingsChanges settings, Reveal reveal, Previews previews, IPhoneLink phone, IUpdater updater, Func<nint> window)
 {
     public void Apply(LinkMessage message, Action<LinkMessage> reply)
     {
@@ -81,7 +83,20 @@ sealed class SettingsCommands(SettingsChanges settings, Reveal reveal, IPhoneLin
             SettingSwitch.Autostart => settings.SetAutostart,
             _ => _ => DevTrace.Write($"link: no switch {which}"),
         };
+        var before = settings.Current;
         set(on);
+        if (settings.Current == before)
+        {
+            return;
+        }
+        if (which == SettingSwitch.Slide)
+        {
+            previews.Slide(window());
+        }
+        else if (which == SettingSwitch.Flight)
+        {
+            previews.Flight(on, window());
+        }
     }
 
     /// <summary>Runs a check or an install and answers with the status it ends in; null if it could not run.</summary>

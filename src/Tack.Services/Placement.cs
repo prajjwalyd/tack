@@ -2,6 +2,7 @@ using Tack.Core.Geometry;
 using Tack.Core.Reveal;
 using Tack.Windows.Display;
 using Tack.Windows.Input;
+using Monitor = Tack.Windows.Display.Monitor;
 
 namespace Tack.Services;
 
@@ -29,9 +30,13 @@ public sealed record Placement((int X, int Y) Position, (int W, int H) Size, dou
     public Rect? Strip { get; init; }
 
     /// <summary>On the monitor holding the point, or the nearest one, for a board <paramref name="size"/> times its usual size.</summary>
-    public static Placement At(int x, int y, double size = 1)
+    public static Placement At(int x, int y, double size = 1) => On(Monitors.At(x, y), size);
+
+    /// <summary>On the monitor holding most of <paramref name="window"/>, or the nearest one.</summary>
+    public static Placement Over(nint window, double size = 1) => On(Monitors.Of(window), size);
+
+    static Placement On(Monitor monitor, double size)
     {
-        var monitor = Monitors.At(x, y);
         var work = monitor.Work;
         return new Placement((work.X, work.Y), (work.W, work.H), monitor.Scale * size);
     }

@@ -37,6 +37,13 @@ public sealed class BoardFeed(IUiQueue ui)
     /// <summary>The board goes up; the window hides once the fold is over.</summary>
     public event Action? Tucking;
 
+    /// <summary>
+    /// A motion setting was just changed in Settings: the board, down, shows
+    /// it (<see cref="MotionPreview"/>), having been down already (true) or
+    /// just brought down for it, its Revealed heard first.
+    /// </summary>
+    public event Action<MotionPreview, bool>? Preview;
+
     /// <summary>A short message under the board, also read out.</summary>
     public event Action<string>? Notice;
 
@@ -64,6 +71,8 @@ public sealed class BoardFeed(IUiQueue ui)
     public void RaiseRevealed(RevealReason reason, double motionScale) => Post(() => Revealed?.Invoke(reason, motionScale));
 
     public void RaiseTucking() => Post(() => Tucking?.Invoke());
+
+    public void RaisePreview(MotionPreview preview, bool wasDown) => Post(() => Preview?.Invoke(preview, wasDown));
 
     public void RaiseCleared(IReadOnlyList<Print> prints, Action undo, Action dismiss) => Post(() => Cleared?.Invoke(prints, undo, dismiss));
 

@@ -19,6 +19,8 @@ sealed class BoardHost : IBoardHost, IDisposable
 
     public nint KeyboardWindow => _board?.KeyboardWindow ?? 0;
 
+    public bool Reduced => _board?.Reduced ?? false;
+
     /// <summary>
     /// The board, once the services it acts through are made. The pointer
     /// reaching the board marks it visited, leaving it has the edge poller look

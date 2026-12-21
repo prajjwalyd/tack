@@ -8,7 +8,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
         <TextBlock Text="Shortcuts" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
-        <TextBlock x:Name="Intro" Text="Select a shortcut, then press the keys you want." Style="{StaticResource SettingsGroupDescription}" />
+        <TextBlock x:Name="Intro" Text="Select a shortcut, then press the keys you want" Style="{StaticResource SettingsGroupDescription}" />
         <StackPanel Spacing="4">
             <Border Style="{StaticResource SettingsCard}">
                 <Grid Style="{StaticResource SettingsRow}" Padding="16,8,14,8" RowSpacing="2">

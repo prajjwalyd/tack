@@ -34,18 +34,18 @@ public static class UpdateWords
             case UpdatePhase.UpToDate:
                 return new("Tack is up to date", checkedLine, s_check);
             case UpdatePhase.Available:
-                return new($"Version {version} is available", "Tack restarts to finish installing it.",
+                return new($"Version {version} is available", "Tack restarts to finish installing it",
                     new("Install", UpdateAction.Install, Accent: true));
             case UpdatePhase.Downloading:
                 var known = status.Progress is { } progress ? Math.Clamp(progress, 0, 1) : (double?)null;
                 return new($"Downloading version {version}…", known is { } done ? $"{Percent(done)}%" : string.Empty,
                     new("Downloading…", UpdateAction.None, Busy: true), new UpdateMeter(known));
             case UpdatePhase.Installing:
-                return new($"Installing version {version}…", "Tack restarts when it is done.",
+                return new($"Installing version {version}…", "Tack restarts when it is done",
                     new("Installing…", UpdateAction.None, Busy: true), new UpdateMeter(null));
             case UpdatePhase.Error:
                 return new("Couldn't check for updates",
-                    string.IsNullOrEmpty(status.Error) ? "Try again in a little while." : status.Error,
+                    string.IsNullOrEmpty(status.Error) ? "Try again in a little while" : status.Error,
                     new("Try again", UpdateAction.Check));
             default:
                 return new("Check for updates", checkedLine, s_check);
