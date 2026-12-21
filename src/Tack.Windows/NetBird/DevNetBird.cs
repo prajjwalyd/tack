@@ -43,7 +43,8 @@ static class DevNetBird
                 }
             }
             var fqdn = Text(root, "fqdn").TrimEnd('.');
-            if (NetBirdStatus.ParseOwnIpv4(Text(root, "netbirdIp")) is { } me && fqdn.Length > 0)
+            // Any address, loopback included: this file stands in for NetBird on one PC.
+            if (NetBirdStatus.ParseIpv4(Text(root, "netbirdIp")) is { } me && fqdn.Length > 0)
             {
                 return NetBirdLook.Connected(new NetBirdStatus(me, fqdn, peers));
             }
