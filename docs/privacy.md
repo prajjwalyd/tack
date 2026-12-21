@@ -4,8 +4,9 @@
 
 Tack makes one kind of outgoing connection: looking for a new version of
 itself, and downloading it when you choose to install it ([Updates](#updates),
-below, and you can turn the check at start off). It has no analytics and
-sends nothing about you or your board anywhere. Tack draws the board itself,
+below, and you can turn the check at start off). Installed from the Microsoft
+Store it makes none ([The Microsoft Store version](#the-microsoft-store-version)).
+It has no analytics and sends nothing about you or your board anywhere. Tack draws the board itself,
 with no web engine inside, so nothing on the board can reach the internet.
 Your board lives in `%APPDATA%\Tack\board.json` (the list of prints and your
 settings, including the devices you allowed to use the board from a phone:
@@ -61,6 +62,15 @@ like any Inno Setup installer it leaves a `Setup Log` text file in `%TEMP%`.
 It keeps your board, your captures and notes and your settings, including
 Start with Windows; it never touches your Screenshots folder. Tack follows
 Windows' proxy settings for these requests.
+
+## The Microsoft Store version
+
+Installed from the Microsoft Store, Tack never looks for a new version itself
+and Settings has no Updates section: the Store keeps it up to date, under
+Microsoft's own terms. Everything else on this page holds, except where the
+files live: board.json in
+`%LOCALAPPDATA%\Packages\PrajjwalYadav.Tack-Pinboard_1a8s7ftx7c020\LocalCache\Roaming\Tack`,
+captures and notes in `…\LocalCache\Local\Tack`. Uninstalling it deletes them.
 
 ## Your board on your phone
 
