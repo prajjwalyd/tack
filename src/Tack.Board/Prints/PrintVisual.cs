@@ -12,7 +12,7 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// One print's visuals, as the XAML board's print view, outermost first:
+/// One print's visuals, outermost first:
 /// <list type="bullet">
 /// <item>Slot: placed in the row (gliding there on its offset); holds the hang, the pin and the caption.</item>
 /// <item>The hang (<see cref="HangLayers"/>): Drop, Swing and the gusts, for the print motions.</item>

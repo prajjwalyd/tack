@@ -8,10 +8,10 @@ namespace Tack.Board.Motion;
 /// <summary>
 /// Where each layer moved on X or Y rests, and the X and Y it was last left
 /// at. The board's motions move a layer's offset, so a motion's X and Y are
-/// added to its rest place, as XAML's Translation added to the offset that
-/// placed the element (a raw composition visual has no Translation). A layer
-/// is first seen resting at the offset it was given; after that it is placed
-/// only through <see cref="Keyframer.Place"/>. Forgotten with its layer.
+/// added to its rest place (a raw composition visual has no translation of its
+/// own to move apart from its offset). A layer is first seen resting at the
+/// offset it was given; after that it is placed only through
+/// <see cref="Keyframer.Place"/>. Forgotten with its layer.
 /// </summary>
 sealed class LayerPlaces
 {

@@ -4,9 +4,9 @@ namespace Tack.Board.Motion;
 
 /// <summary>
 /// One-shot timers for the board's choreography (a pin-on after the room is
-/// made, a tock as the pin lands, a notice going away), on the UI thread, as
-/// the XAML board's. The board cancels them all as it tucks, so nothing wakes
-/// while it is away. UI thread only.
+/// made, a tock as the pin lands, a notice going away), on the UI thread. The
+/// board cancels them all as it tucks, so nothing wakes while it is away. UI
+/// thread only.
 /// </summary>
 sealed class BoardTimers(IUiQueue ui)
 {

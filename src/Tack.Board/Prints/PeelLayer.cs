@@ -8,10 +8,10 @@ namespace Tack.Board.Prints;
 
 /// <summary>
 /// Everything on a print's card, held so that a drag can peel it up from its
-/// free edge, as the XAML board's peel card: turned in depth about the pin's
-/// line, seen from in front of the pin, with the curl's shading over the
-/// paper. Flat at rest, and with no perspective then either: a card in
-/// perspective makes the compositor keep a buffer to draw it into.
+/// free edge: turned in depth about the pin's line, seen from in front of the
+/// pin, with the curl's shading over the paper. Flat at rest, and with no
+/// perspective then either: a card in perspective makes the compositor keep a
+/// buffer to draw it into.
 /// </summary>
 sealed class PeelLayer
 {

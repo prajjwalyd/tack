@@ -5,9 +5,9 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// The layers between a print's slot and its card, as the XAML board's,
-/// each the slot's size and turning and scaling about the pin's centre
-/// (50%, 7 px), each with one job so motions on them never fight:
+/// The layers between a print's slot and its card, each the slot's size and
+/// turning and scaling about the pin's centre (50%, 7 px), each with one job so
+/// motions on them never fight:
 /// <list type="bullet">
 /// <item>Drop: the arrival, the keep press, the reorder lift and the fall.</item>
 /// <item>Swing: the pendulum about the pin, from nudges (an arrival, a copy).</item>

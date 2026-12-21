@@ -6,8 +6,8 @@ namespace Tack.Board.Motion;
 
 /// <summary>
 /// Puts every layer the print motions move back at rest, once a tuck has
-/// cancelled the motions where they were, as the XAML board's: nothing is
-/// left half arrived, half pressed or mid-swing for the next reveal.
+/// cancelled the motions where they were: nothing is left half arrived, half
+/// pressed or mid-swing for the next reveal.
 /// </summary>
 static class MotionRest
 {

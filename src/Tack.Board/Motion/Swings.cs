@@ -5,10 +5,10 @@ using Tack.Core.Pinboard.Motion;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// Prints swinging on their pins, on their swing layers, as the XAML board's:
-/// a nudge adds to a swing already going, so nudges blend. Swings are fired
-/// on the compositor, and their ends are never heard. No swings under
-/// reduced motion, on a leaving print or while tucked. UI thread only.
+/// Prints swinging on their pins, on their swing layers: a nudge adds to a
+/// swing already going, so nudges blend. Swings are fired on the compositor,
+/// and their ends are never heard. No swings under reduced motion, on a leaving
+/// print or while tucked. UI thread only.
 /// </summary>
 sealed class Swings(BoardContext board)
 {
