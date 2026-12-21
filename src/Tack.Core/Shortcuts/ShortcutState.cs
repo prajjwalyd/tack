@@ -10,6 +10,7 @@ public sealed record ShortcutState(string Chord, ShortcutStatus Status)
         ShortcutStatus.InUse when shortcut.Chord.Length > 0 => $"{shortcut.Chord} is in use by another app",
         ShortcutStatus.InUse => "In use by another app",
         ShortcutStatus.Invalid => ChordCapture.Hint,
+        ShortcutStatus.Reserved => "Add another modifier such as Shift or Alt to use Ctrl",
         _ => string.Empty,
     };
 }

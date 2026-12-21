@@ -44,7 +44,7 @@ public sealed record TackSettings
     /// <summary>The board on the user's phone.</summary>
     public PhoneSettings Phone { get; init; } = new();
 
-    /// <summary>The toggle shortcut; one that no longer parses falls back to the default, and empty is off.</summary>
+    /// <summary>The toggle shortcut; an invalid or reserved one falls back to the default, and empty is off.</summary>
     public Chord? ToggleChord() => ChordOr(ToggleShortcut, Chord.DefaultToggle);
 
     /// <summary>The pin-selection shortcut, with the same fallback.</summary>
@@ -52,7 +52,7 @@ public sealed record TackSettings
 
     static Chord? ChordOr(string text, string fallback)
     {
-        if (Chord.TryParse(text, out var chord, out _))
+        if (Chord.TryParse(text, out var chord, out _) && chord is not { IsReserved: true })
         {
             return chord;
         }
