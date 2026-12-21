@@ -9,7 +9,8 @@ namespace Tack.Board.Input;
 
 /// <summary>
 /// Dropping onto the board to pin, as the XAML board's drop target: PNG and
-/// JPEG files as pictures, any other file or folder where it is, a link or
+/// JPEG files as pictures (a virtual file's too, an attachment dragged out of a
+/// mail app), any other file or folder where it is, a link or
 /// text (<see cref="DropRules"/>), with the "Drop to pin" cue and the copy
 /// cursor while something pinnable is carried over it. Only while the board
 /// is down, and never a print being dragged out of it. The drag's own
@@ -24,8 +25,11 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
     readonly DropHelper _helper = new();
     uint _effect;
 
-    /// <summary>A short message for under the board ("Can't pin that image"): the notice is a later part's, so it is only told.</summary>
+    /// <summary>A short message for under the board ("Can't pin that image"), for the notice.</summary>
     public event Action<string>? Said;
+
+    /// <summary>The cue covers the board (true), or no longer does, after a drop (the second true) or not.</summary>
+    public event Action<bool, bool>? Covered;
 
     bool Takes => sight.Revealed && sight.DraggingId is null && sight.Frame is not null;
 
@@ -54,15 +58,16 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
     public uint Dropped(nint data, long point, uint offered)
     {
         _helper.Drop(data, point, _effect);
-        Cue(false);
+        Cue(false, dropped: true);
         if (!Takes || _effect == None)
         {
             return None;
         }
         try
         {
-            // Read while the drop holds its data; the pictures' own files outlast it.
-            Pin(DropData.Read(data));
+            // Read while the drop holds its data: the pictures' own files outlast it, and a virtual file's contents are read now.
+            var (plan, contents) = DropData.Read(data);
+            Pin(plan, contents);
         }
         catch (Exception e)
         {
@@ -75,15 +80,16 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
     /// <summary>The board is going: no cue stays up.</summary>
     public void Tucking() => Cue(false);
 
-    void Cue(bool on)
+    void Cue(bool on, bool dropped = false)
     {
         if (sight.Frame is { } frame && sight.Theme() is { } theme)
         {
             frame.Cue.Show(on, frame.Width, theme, sight.Painting());
+            Covered?.Invoke(on, dropped);
         }
     }
 
-    void Pin(DropPlan plan)
+    void Pin(DropPlan plan, IReadOnlyDictionary<DroppedFile, byte[]> contents)
     {
         switch (plan.Outcome)
         {
@@ -103,6 +109,11 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
                 }
                 foreach (var image in plan.Images)
                 {
+                    if (contents.TryGetValue(image, out var bytes))
+                    {
+                        actions.PinImage(string.IsNullOrEmpty(image.Name) ? "Image.png" : image.Name, bytes);
+                        continue;
+                    }
                     _ = PinImage(image);
                 }
                 break;

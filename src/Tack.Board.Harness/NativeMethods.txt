@@ -10,3 +10,7 @@ TranslateMessage
 WM_APP
 WM_HOTKEY
 VIRTUAL_KEY
+CreateSolidBrush
+SetWindowPos
+ShowWindow
+DestroyWindow

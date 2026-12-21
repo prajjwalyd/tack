@@ -3,7 +3,9 @@ using Tack.Core.Appearance;
 using Tack.Core.Pinboard.Life;
 using Tack.Core.Prints;
 using Tack.Core.Settings;
+using Tack.Core.Reveal;
 using Tack.Core.Threading;
+using Tack.Services.Pinboard;
 
 namespace Tack.Board.Harness;
 
@@ -33,24 +35,32 @@ static class Program
         var (prints, settings) = Load(options);
         HarnessLog.Write($"ready: {prints.Count} prints, idle");
         var ui = new SystemUiQueue();
-        var actions = new FakeActions(ui);
-        using var board = new CompositionBoard(ui, actions, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
-        actions.Board = board;
-        board.Measured += line => HarnessLog.Write(line);
-        board.PointerLeft += () => HarnessLog.Write("pointer left");
-        board.Said += text => HarnessLog.Write($"said: {text}");
-        board.SetAppearance(Look(settings, options));
+        var feed = new BoardFeed(ui);
+        var look = Look(settings, options);
+        var actions = new FakeActions(feed, look);
         actions.Use(prints);
+        using var board = new CompositionBoard(ui, actions, feed, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
+        var scenes = new HarnessScenes(board, actions, look, ui);
+        board.Measured += line => HarnessLog.Write(line);
+        board.PointerLeft += () =>
+        {
+            HarnessLog.Write("pointer left");
+            // As the app's edge poller says it once the window goes click-through.
+            feed.RaisePointerLeft();
+        };
+        board.Said += text => HarnessLog.Write($"said: {text}");
+        board.Announced += text => HarnessLog.Write($"announced: {text}");
         IUiTimer? shot = options.Shot is { } file ? ui.CreateTimer(Settle, () => Picture(board, file, quit: true)) : null;
         if (options.Reveal)
         {
             ui.Post(() =>
             {
-                Reveal(board);
+                scenes.Reveal(RevealReason.Hotkey);
                 shot?.Start();
             });
         }
-        HarnessWindow.Run(command => Handle(board, command));
+        using var curtain = new Curtain();
+        HarnessWindow.Run(command => Handle(board, scenes, command, () => Stills(board, curtain, ui, scenes, command)));
         return 0;
     }
 
@@ -64,33 +74,57 @@ static class Program
     }
 
     /// <summary>The board's look: the home's settings, with the command line's felt, frame and paper over them.</summary>
-    static BoardAppearance Look(TackSettings settings, HarnessOptions options)
+    static BoardLook Look(TackSettings settings, HarnessOptions options)
     {
-        var look = BoardAppearance.Of(settings);
+        var look = BoardLook.Of(settings);
         return look with
         {
             Felt = options.Felt is { } felt ? Felt.Parse(felt) : look.Felt,
             Frame = options.Frame is { } frame ? Frame.Parse(frame) : look.Frame,
             Paper = options.Paper is { } paper ? NotePaper.Parse(paper) : look.Paper,
+            Sound = look.Sound && !options.Mute,
+            Flight = look.Flight && !options.NoFlight,
+            Speed = options.Speed ?? look.Speed,
         };
     }
 
-    static void Handle(CompositionBoard board, HarnessWindow.Command command)
+    static void Handle(CompositionBoard board, HarnessScenes scenes, HarnessWindow.Command command, Action stills)
     {
         HarnessLog.Write($"command: {command}");
         switch (command)
         {
             case HarnessWindow.Command.Reveal:
-                Reveal(board);
+                scenes.Reveal(RevealReason.Hotkey);
                 break;
             case HarnessWindow.Command.Tuck:
-                board.Tuck();
+                scenes.Tuck();
                 break;
             case HarnessWindow.Command.Toggle when board.State is LifeState.FrameFirst or LifeState.Shown:
-                board.Tuck();
+                scenes.Tuck();
                 break;
             case HarnessWindow.Command.Toggle:
-                Reveal(board);
+                scenes.Reveal(RevealReason.Hotkey);
+                break;
+            case HarnessWindow.Command.Snip or HarnessWindow.Command.SnipWithTip:
+                _ = scenes.SnipAsync(tip: command == HarnessWindow.Command.SnipWithTip);
+                break;
+            case HarnessWindow.Command.Fall or HarnessWindow.Command.Quiet:
+                scenes.Remove(command == HarnessWindow.Command.Fall ? Removal.Fall : Removal.Quiet);
+                break;
+            case HarnessWindow.Command.Notice:
+                scenes.Notice();
+                break;
+            case HarnessWindow.Command.Keep:
+                scenes.Keep();
+                break;
+            case HarnessWindow.Command.Copy:
+                scenes.Copy();
+                break;
+            case HarnessWindow.Command.Empty:
+                scenes.Empty();
+                break;
+            case >= HarnessWindow.Command.StillSnip:
+                stills();
                 break;
             case HarnessWindow.Command.EndGrace:
                 board.EndGrace();
@@ -108,8 +142,28 @@ static class Program
         }
     }
 
-    static void Reveal(CompositionBoard board) => board.Reveal(BoardPlace.UnderPointer());
-
+    /// <summary>Stills of the board beyond its rectangle: a snip flying in (and its tip), the notice, or the board as it is.</summary>
+    static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, HarnessWindow.Command command)
+    {
+        switch (command)
+        {
+            case HarnessWindow.Command.StillSnip:
+                Harness.Stills.Take(board, curtain, ui, "flight", 200, 350, 500, 650, 800, 1000, 1600);
+                _ = scenes.SnipAsync(tip: false);
+                break;
+            case HarnessWindow.Command.StillTip:
+                Harness.Stills.Take(board, curtain, ui, "tip", 2400, 3200);
+                _ = scenes.SnipAsync(tip: true);
+                break;
+            case HarnessWindow.Command.StillNotice:
+                Harness.Stills.Take(board, curtain, ui, "notice", 700);
+                scenes.Notice();
+                break;
+            default:
+                Harness.Stills.Take(board, curtain, ui, "board", 150);
+                break;
+        }
+    }
     static void Picture(CompositionBoard board, string file, bool quit)
     {
         HarnessLog.Write(BoardPicture.Save(board, file) ? $"picture: {file}" : "picture: the board is not down");

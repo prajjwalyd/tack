@@ -7,6 +7,7 @@ using Tack.Core.Geometry;
 using Tack.Core.Pinboard.Input;
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.HiDpi;
 using Windows.Win32.UI.Input;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
@@ -35,6 +36,7 @@ sealed unsafe class InputWindow : IDisposable
     readonly IBoardPointer _pointer;
     bool _tracking;
     Rect? _region;
+    Rect? _also;
 
     public InputWindow(nint owner, BoardPlace place, IBoardPointer pointer)
     {
@@ -85,17 +87,27 @@ sealed unsafe class InputWindow : IDisposable
         _tracking = false;
     }
 
-    /// <summary>Only <paramref name="area"/> (physical px, relative to the window) takes the pointer.</summary>
-    public void SetRegion(Rect area)
+    /// <summary>Only <paramref name="area"/> (physical px, relative to the window), and <paramref name="also"/> if given, take the pointer.</summary>
+    public void SetRegion(Rect area, Rect? also = null)
     {
-        if (area == _region)
+        if (area == _region && also == _also)
         {
             return;
         }
-        _region = area;
+        (_region, _also) = (area, also);
+        var region = PInvoke.CreateRectRgn(area.X, area.Y, area.X + area.W, area.Y + area.H);
+        if (also is { } more)
+        {
+            var extra = PInvoke.CreateRectRgn(more.X, more.Y, more.X + more.W, more.Y + more.H);
+            PInvoke.CombineRgn(region, region, extra, RGN_COMBINE_MODE.RGN_OR);
+            PInvoke.DeleteObject(extra);
+        }
         // The window owns the region from here on.
-        PInvoke.SetWindowRgn(Hwnd, PInvoke.CreateRectRgn(area.X, area.Y, area.X + area.W, area.Y + area.H), false);
+        PInvoke.SetWindowRgn(Hwnd, region, false);
     }
+
+    /// <summary>Whether the pointer is over the part of the board that takes it now.</summary>
+    public bool HasPointer() => PInvoke.GetCursorPos(out var at) && PInvoke.WindowFromPoint(at) == Hwnd;
 
     /// <summary>Keeps the pointer for a press until <see cref="Release"/>, wherever it goes.</summary>
     public void Capture() => PInvoke.SetCapture(Hwnd);

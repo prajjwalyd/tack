@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Tack.Core.Pinboard.Motion;
@@ -8,9 +9,9 @@ namespace Tack.Board.Motion;
 /// <summary>
 /// Plays the board's motions on the compositor, off the UI thread, as the
 /// XAML board's keyframer does: an easing from Core becomes keyframes played
-/// straight between them, so every easing is exactly Core's. So far only
-/// transitions (from wherever a channel is) and sampled motions (the copied
-/// badge, the glint) are needed. Channels map to a
+/// straight between them, so every easing is exactly Core's. Transitions go
+/// from wherever a channel is; sampled motions play Core's timelines, and can
+/// be fired without hearing their end. Channels map to a
 /// layer's properties: opacity, Translation.X and .Y (the layer needs a
 /// Translation property, see <see cref="EnableTranslation"/>), Scale
 /// (uniform) or Scale.X and .Y (not both on one layer), and
@@ -45,14 +46,7 @@ sealed class Keyframer(Compositor compositor)
     public Playing Play(SampledMotion motion, Visual visual, Action? done = null, double extraDelayMs = 0)
     {
         var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        var started = new List<(string, KeyFrameAnimation)>();
-        foreach (var channel in motion.Channels)
-        {
-            KeyFrameAnimation animation = channel == Channel.Scale ? ScaleFrames(motion) : ScalarFrames(motion, channel);
-            Time(animation, motion.Duration, motion.Delay + extraDelayMs, motion.Fill is Fill.Backwards or Fill.Both);
-            started.Add((PropertyOf(channel), animation));
-        }
-        var playing = Start(visual, started);
+        var playing = Start(visual, Animations(motion, extraDelayMs));
         batch.End();
         batch.Completed += (_, _) =>
         {
@@ -70,6 +64,24 @@ sealed class Keyframer(Compositor compositor)
             }
             done?.Invoke();
         };
+        return playing;
+    }
+
+    /// <summary>
+    /// Plays <paramref name="motion"/> after <paramref name="delayMs"/> without
+    /// hearing its end: no batch, so neither its delay nor its end ever wakes
+    /// Tack (the breeze, planned ahead). It holds its last frame. It is over
+    /// by the clock, and forgotten once it is.
+    /// </summary>
+    public Playing Fire(SampledMotion motion, Visual visual, double delayMs)
+    {
+        var now = Stopwatch.GetTimestamp();
+        foreach (var ended in _playing.Where(p => p.EndsAt != 0 && p.EndsAt < now).ToArray())
+        {
+            ended.Expire();
+        }
+        var playing = Start(visual, Animations(motion, delayMs));
+        playing.EndsAt = now + (long)((motion.Delay + delayMs + motion.Duration) * Stopwatch.Frequency / 1000);
         return playing;
     }
 
@@ -174,6 +186,18 @@ sealed class Keyframer(Compositor compositor)
         }
         _playing.Add(playing);
         return playing;
+    }
+
+    List<(string, KeyFrameAnimation)> Animations(SampledMotion motion, double extraDelayMs)
+    {
+        var animations = new List<(string, KeyFrameAnimation)>();
+        foreach (var channel in motion.Channels)
+        {
+            KeyFrameAnimation animation = channel == Channel.Scale ? ScaleFrames(motion) : ScalarFrames(motion, channel);
+            Time(animation, motion.Duration, motion.Delay + extraDelayMs, motion.Fill is Fill.Backwards or Fill.Both);
+            animations.Add((PropertyOf(channel), animation));
+        }
+        return animations;
     }
 
     ScalarKeyFrameAnimation ScalarFrames(SampledMotion motion, Channel channel)

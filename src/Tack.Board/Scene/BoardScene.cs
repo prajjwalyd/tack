@@ -18,6 +18,7 @@ namespace Tack.Board.Scene;
 /// <item>Track: the row itself, at the board's centre, moved left by the scroll (its translation): prints sit at x relative to it.</item>
 /// <item>Strips: the edge fades, just above the rail.</item>
 /// <item>Veil: the unlit veil over everything on the board, shown while folded.</item>
+/// <item>Overlay: over the whole window, in its logical px, never turning with the board: flights, the notice and the tip.</item>
 /// </list>
 /// </summary>
 sealed class BoardScene
@@ -51,6 +52,8 @@ sealed class BoardScene
         Rail.Children.InsertAtTop(Track);
         Board.Children.InsertAtTop(Strips);
         Board.Children.InsertAtTop(Veil);
+        Overlay = compositor.CreateContainerVisual();
+        Root.Children.InsertAtTop(Overlay);
     }
 
     public ContainerVisual Root { get; }
@@ -68,6 +71,8 @@ sealed class BoardScene
     public ContainerVisual Strips { get; }
 
     public SpriteVisual Veil { get; }
+
+    public ContainerVisual Overlay { get; }
 
     /// <summary>The cork's visual, which the edge fades show a picture of.</summary>
     public Visual Cork => Chrome.Visual;

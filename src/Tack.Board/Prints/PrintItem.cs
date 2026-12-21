@@ -1,11 +1,13 @@
 using Tack.Core.Pinboard;
 using Tack.Core.Prints;
+using Tack.Services.Pinboard;
 
 namespace Tack.Board.Prints;
 
 /// <summary>
 /// One print on the board: the print, how it hangs (its resting tilt and pin
-/// colour, chosen once), its size and place in the row, and its visuals while
+/// colour, chosen once), its size and place in the row, what it is doing
+/// (waiting hidden for its pin-on, flying in, leaving), and its visuals while
 /// it has them (only near the view, and only while the board is made).
 /// </summary>
 sealed class PrintItem(Print print)
@@ -31,6 +33,18 @@ sealed class PrintItem(Print print)
     public double X { get; set; }
 
     public double Y { get; set; }
+
+    /// <summary>Kept out of sight, still in its place, until its pin-on or flight shows it.</summary>
+    public bool Hidden { get; set; }
+
+    /// <summary>Unpinned, on its way off the board; no longer in the row.</summary>
+    public bool Leaving { get; set; }
+
+    /// <summary>A new capture's flight onto the board, until it has flown or been dropped.</summary>
+    public Flight? Flight { get; set; }
+
+    /// <summary>When the board got it, ms on the monotonic clock: the newest of a backlog when the pinning times tie.</summary>
+    public long AddedAt { get; } = Environment.TickCount64;
 
     public PrintVisual? View { get; set; }
 }

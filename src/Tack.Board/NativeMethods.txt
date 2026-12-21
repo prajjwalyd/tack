@@ -90,3 +90,6 @@ DROPEFFECT
 CLR_NONE
 GlobalSize
 DVASPECT
+CombineRgn
+GetCursorPos
+WindowFromPoint

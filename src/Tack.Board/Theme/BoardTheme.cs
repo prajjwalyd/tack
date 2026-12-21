@@ -45,6 +45,9 @@ sealed class BoardTheme
     /// <summary>The note paper and the link colours on it, in this theme.</summary>
     public PaperTones Note { get; private set; } = PaperTones.For(PaperSetting.Default, dark: false);
 
+    /// <summary>The tip slip's paper and ink, from the note paper, in this theme.</summary>
+    public HintTones Hint { get; private set; } = HintTones.For(PaperSetting.Default, dark: false);
+
     /// <summary>Photo paper.</summary>
     public Rgb Paper => IsDark ? new Rgb(0xeb, 0xe8, 0xe2) : new Rgb(0xfb, 0xfa, 0xf7);
 
@@ -98,8 +101,8 @@ sealed class BoardTheme
         return true;
     }
 
-    (bool, bool, Rgba, Rgba, Rgba, (Rgba, Rgba, Rgba, Rgba), FeltTones, PaperTones) Snapshot() =>
-        (IsDark, IsHighContrast, Canvas, CanvasText, LinkText, (Highlight, HighlightText, ButtonFace, ButtonText), FeltTones, Note);
+    (bool, bool, Rgba, Rgba, Rgba, (Rgba, Rgba, Rgba, Rgba), FeltTones, PaperTones, HintTones) Snapshot() =>
+        (IsDark, IsHighContrast, Canvas, CanvasText, LinkText, (Highlight, HighlightText, ButtonFace, ButtonText), FeltTones, Note, Hint);
 
     void Read()
     {
@@ -122,6 +125,7 @@ sealed class BoardTheme
         var accent = _settings.GetColorValue(UIColorType.Accent).ToRgb();
         FeltTones = FeltTones.For(_felt, accent, IsDark);
         Note = PaperTones.For(_paper, IsDark);
+        Hint = HintTones.For(_paper, IsDark);
     }
 
     /// <summary>A pin's baked art for this theme: "pin-sage" is "pin-sage-light" or "pin-sage-dark".</summary>

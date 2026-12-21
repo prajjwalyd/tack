@@ -13,7 +13,10 @@ namespace Tack.Board.Input;
 /// carried (its data is the source's until the drop), then at the drop its
 /// files and folders (paths, from the shell's file list), a link list
 /// (<c>UniformResourceLocatorW</c>) and text, as the XAML board's drop reader
-/// reads them from WinRT. Nothing is ever fetched from the web.
+/// reads them from WinRT. Files with no place on disk (an attachment dragged
+/// out of a mail app) come as virtual files (<see cref="VirtualFiles"/>), as
+/// WinRT hands them to XAML: their pictures are read whole at the drop.
+/// Nothing is ever fetched from the web.
 /// </summary>
 static unsafe class DropData
 {
@@ -26,18 +29,23 @@ static unsafe class DropData
 
     /// <summary>Whether a drag carrying <paramref name="data"/> could be pinned: files, a link or text.</summary>
     public static bool Pinnable(nint data) =>
-        DropRules.Pinnable(Has(data, FileList), Has(data, Link), Has(data, Text));
+        DropRules.Pinnable(Has(data, FileList) || VirtualFiles.Carried(data), Has(data, Link), Has(data, Text));
 
-    /// <summary>The plan for a drop of <paramref name="data"/>.</summary>
-    public static DropPlan Read(nint data)
+    /// <summary>The plan for a drop of <paramref name="data"/>, and the contents of the virtual pictures it pins.</summary>
+    public static (DropPlan Plan, IReadOnlyDictionary<DroppedFile, byte[]> Contents) Read(nint data)
     {
         var files = Files(data);
+        var contents = new Dictionary<DroppedFile, byte[]>(ReferenceEqualityComparer.Instance);
+        if (files.Count == 0)
+        {
+            files = VirtualFiles.Read(data, contents);
+        }
         var links = files.Count == 0 ? String(data, Link) : null;
         var text = files.Count == 0 && DropRules.FirstAddress(links) is null ? String(data, Text) : null;
-        return DropRules.Plan(files, links, text);
+        return (DropRules.Plan(files, links, text), contents);
     }
 
-    static bool Has(nint data, ushort format)
+    internal static bool Has(nint data, ushort format)
     {
         var request = Format(format);
         return ((IDataObject*)data)->QueryGetData(&request).Value == 0;

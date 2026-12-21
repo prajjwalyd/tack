@@ -31,6 +31,7 @@ sealed unsafe class BoardInput : IDisposable
         _actions = actions;
         Sight = new BoardSight(row, scroller);
         Pointer = new BoardPointer(Sight, actions, ui, new PrintDragOut(Sight, actions, ui));
+        Taker = new TipPointer(Pointer, Sight);
         _drop = new BoardDrop(Sight, actions, ui);
         scroller.MovingChanged += Pointer.ScrollChanged;
         // OLE's drag and drop needs OLE on this thread, beyond the apartment the compositor made; already set up is fine.
@@ -42,11 +43,21 @@ sealed unsafe class BoardInput : IDisposable
 
     public BoardPointer Pointer { get; }
 
+    /// <summary>What the input window hands the pointer to: the tip's close button first, then the board.</summary>
+    public IBoardPointer Taker { get; }
+
     /// <summary>A short message from the board itself ("Can't pin that image").</summary>
     public event Action<string>? Said
     {
         add => _drop.Said += value;
         remove => _drop.Said -= value;
+    }
+
+    /// <summary>The drop cue covers the board, or no longer does (and whether something was dropped).</summary>
+    public event Action<bool, bool>? Covered
+    {
+        add => _drop.Covered += value;
+        remove => _drop.Covered -= value;
     }
 
     /// <summary>A new frame: the pointer and drops come through its input window.</summary>
@@ -107,9 +118,6 @@ sealed unsafe class BoardInput : IDisposable
             _actions.SetBoardRect(_sentRect);
         }
     }
-
-    /// <summary>The app put the print on the clipboard: its check stamps on.</summary>
-    public void Copied(string id) => Sight.Find(id)?.View?.StampCopied();
 
     /// <summary>The app marked the print's file as dragged out.</summary>
     public void DragStarted(string id)

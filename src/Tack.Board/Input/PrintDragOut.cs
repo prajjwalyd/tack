@@ -1,3 +1,4 @@
+using Tack.Board.Devices;
 using Tack.Board.Prints;
 using Tack.Core.Diagnostics;
 using Tack.Core.Threading;
@@ -17,9 +18,16 @@ namespace Tack.Board.Input;
 /// </summary>
 sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
 {
+    /// <summary>A drag out is asked for or under way: its loop holds the pointer.</summary>
+    public bool Active { get; private set; }
+
+    /// <summary>The drag is over (or never started), after the app heard so.</summary>
+    public event Action? Ended;
+
     /// <summary>Asks the app for <paramref name="item"/>'s file, then drags it out; returns at once.</summary>
     public void Start(PrintItem item)
     {
+        Active = true;
         Task<string?> asked;
         try
         {
@@ -28,7 +36,7 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         catch (Exception e)
         {
             DevTrace.Write($"drag: {item.Id} cannot be dragged out: {e.Message}");
-            actions.DragOutEnded(item.Id, null);
+            End(item, null);
             return;
         }
         // The drag loop runs on the UI thread, with the button still held: it starts as soon as the file is known.
@@ -40,7 +48,7 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         var path = asked.IsCompletedSuccessfully ? asked.Result : null;
         if (path is null || sight.Frame is not { } frame)
         {
-            actions.DragOutEnded(item.Id, path);
+            End(item, path);
             return;
         }
         // The drag loop runs no dispatcher work, so the compositor commits nothing while it runs:
@@ -52,7 +60,8 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
     {
         try
         {
-            var effect = DragOutData.Drag(frame.Input.Handle, path, item.Print, sight.Painting()?.Devices);
+            using var card = Card(item);
+            var effect = DragOutData.Drag(frame.Input.Handle, path, item.Print, sight.Painting()?.Devices, card);
             DevTrace.Write($"drag: {item.Id} dropped with effect {effect}");
         }
         catch (Exception e)
@@ -61,7 +70,33 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         }
         finally
         {
-            actions.DragOutEnded(item.Id, path);
+            End(item, path);
+        }
+    }
+
+    void End(PrintItem item, string? path)
+    {
+        Active = false;
+        actions.DragOutEnded(item.Id, path);
+        Ended?.Invoke();
+    }
+
+    /// <summary>A note has no picture of its own: the card itself follows the pointer, as XAML drew it, at the screen's pixels.</summary>
+    Decoded? Card(PrintItem item)
+    {
+        if (!item.Print.IsNote || sight.Painting() is not { } painting)
+        {
+            return null;
+        }
+        var pixels = (Math.Max(1, (int)Math.Ceiling(item.W * painting.Scale)), Math.Max(1, (int)Math.Ceiling(item.H * painting.Scale)));
+        try
+        {
+            return FaceArt.Draw(item.Print, painting, item.W, item.H, pixels);
+        }
+        catch (Exception e)
+        {
+            DevTrace.Write($"drag: no card for the drag: {e.Message}");
+            return null;
         }
     }
 }

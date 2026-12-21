@@ -9,14 +9,16 @@ namespace Tack.Board.Row;
 /// colour (chosen once, when it arrives), its size, and its place from Core's
 /// <see cref="RowLayout"/>: one row, kept prints first, the board as wide as
 /// the row up to the window less its sides, prints placed from the board's
-/// centre. Where it is scrolled to is the scroller's to say. No visuals:
-/// see <see cref="PrintViews"/>.
+/// centre. It changes as the app's feed says (a print added, gone, changed,
+/// a new order); a print leaving is out of the row at once, though its
+/// visuals stay until it has gone. Where it is scrolled to is the scroller's
+/// to say. No visuals: see <see cref="PrintViews"/>.
 /// </summary>
 sealed class PrintRow(Random random)
 {
-    List<PrintItem> _items = [];
+    readonly List<PrintItem> _items = [];
 
-    /// <summary>The prints in row order.</summary>
+    /// <summary>The prints in row order, none leaving.</summary>
     public IReadOnlyList<PrintItem> Items => _items;
 
     /// <summary>The row as last laid out.</summary>
@@ -25,27 +27,60 @@ sealed class PrintRow(Random random)
     /// <summary>Where the row is scrolled to, logical px from its start.</summary>
     public double Scroll { get; set; }
 
+    /// <summary>How many prints at the row's start are kept: where a new unkept print goes.</summary>
+    public int KeptCount => _items.Count(item => item.Print.Kept);
+
     /// <summary>
-    /// The app's prints, in row order. Prints already on the board keep their
-    /// tilt and pin; the items of prints that went are handed back, so their
-    /// visuals can go too.
+    /// A new print's item, with a resting tilt either way and a pin colour
+    /// from its id: at the row's end (<paramref name="append"/>, the prints
+    /// the app already had), else after the kept prints, as a new print goes.
     /// </summary>
-    public List<PrintItem> Set(IReadOnlyList<Print> prints)
+    public PrintItem Add(Print print, bool append)
     {
-        var old = _items.ToDictionary(item => item.Id);
-        var next = new List<PrintItem>(prints.Count);
-        foreach (var print in prints)
+        var item = new PrintItem(print) { Tilt = Tilt.Next(random), PinColor = PinPalette.ColorFor(print.Id) };
+        Measure(item);
+        _items.Insert(append ? _items.Count : KeptCount, item);
+        return item;
+    }
+
+    /// <summary>Takes the print out of the row, as leaving; null if it is not in it.</summary>
+    public PrintItem? Remove(string id)
+    {
+        if (Find(id) is not { } item)
         {
-            if (!old.Remove(print.Id, out var item))
-            {
-                item = new PrintItem(print) { Tilt = Tilt.Next(random), PinColor = PinPalette.ColorFor(print.Id) };
-            }
-            item.Print = print;
-            (item.W, item.H) = PrintSize.Of(print.Kind, print.Width, print.Height);
-            next.Add(item);
+            return null;
         }
-        _items = next;
-        return [.. old.Values];
+        _items.Remove(item);
+        item.Leaving = true;
+        return item;
+    }
+
+    /// <summary>The print's new copy; true if its size changed, so the row is laid out again.</summary>
+    public bool Update(PrintItem item, Print print)
+    {
+        var old = item.Print;
+        item.Print = print;
+        if (old.Kind == print.Kind && old.Width == print.Width && old.Height == print.Height)
+        {
+            return false;
+        }
+        Measure(item);
+        return true;
+    }
+
+    /// <summary>The app's new order (<see cref="RowOrder.Merge"/>): false if nothing moved.</summary>
+    public bool Order(IReadOnlyList<string> ids)
+    {
+        var current = _items.Select(item => item.Id).ToList();
+        var next = RowOrder.Merge(current, ids, id => Find(id) is not null);
+        if (next.SequenceEqual(current))
+        {
+            return false;
+        }
+        var byId = _items.ToDictionary(item => item.Id);
+        _items.Clear();
+        _items.AddRange(next.Select(id => byId[id]));
+        return true;
     }
 
     /// <summary>Lays the row out in a window <paramref name="window"/> wide (logical px).</summary>
@@ -76,13 +111,24 @@ sealed class PrintRow(Random random)
     /// <summary>The place of <paramref name="item"/> in the row, or -1.</summary>
     public int IndexOf(PrintItem item) => _items.IndexOf(item);
 
+    /// <summary>The print with id <paramref name="id"/>, if it is in the row.</summary>
+    public PrintItem? Find(string id) => _items.FirstOrDefault(item => item.Id == id);
+
+    /// <summary>A print's size: a note is one size, and a file's card; a photo fits 160 by 100, plus its paper border.</summary>
+    static void Measure(PrintItem item) =>
+        (item.W, item.H) = PrintSize.Of(item.Print.Kind, item.Print.Width, item.Print.Height);
+
     /// <summary>Neighbouring unkept pins never share a colour; on a clash the newer print changes.</summary>
     void FixPinColors()
     {
         var colors = PinPalette.Fix([.. _items.Select(item => new PinSlot(item.PinColor, item.Print.Kept, item.Settled))]);
         for (var i = 0; i < _items.Count; i++)
         {
-            _items[i].PinColor = colors[i];
+            if (_items[i].PinColor != colors[i])
+            {
+                _items[i].PinColor = colors[i];
+                _items[i].View?.SetPinColor(colors[i]);
+            }
             _items[i].Settled = true;
         }
     }

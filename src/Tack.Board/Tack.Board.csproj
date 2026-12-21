@@ -33,6 +33,8 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\Tack.App\Assets\Board\**\*.png" Link="Assets\Board\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The tock and the pop, the same files as the XAML board's, in the board itself. -->
+    <EmbeddedResource Include="..\Tack.App\Assets\Sounds\*.wav" LogicalName="Tack.Board.Sounds.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
