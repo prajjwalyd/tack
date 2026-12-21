@@ -21,12 +21,12 @@ sealed class Leaving(BoardContext board, Sounds sounds)
     /// <summary>
     /// Takes <paramref name="item"/> (already out of the row) off the board as
     /// <paramref name="how"/> says; a clear's print starts to fall after
-    /// <paramref name="delayMs"/> (at Slow).
+    /// <paramref name="delayMs"/> (at Slow), unless it was out of view (not <paramref name="seen"/>).
     /// </summary>
-    public void Leave(PrintItem item, Removal how, double delayMs = 0)
+    public void Leave(PrintItem item, Removal how, double delayMs = 0, bool seen = true)
     {
         // Out of view, or tucked, it simply goes; a clear under reduced motion too.
-        if (item.View is not { } view || !board.Revealed || board.Keyframer is null || item.Hidden
+        if (!seen || item.View is not { } view || !board.Revealed || board.Keyframer is null || item.Hidden
             || (how == Removal.Clear && board.Reduced))
         {
             Gone(item);

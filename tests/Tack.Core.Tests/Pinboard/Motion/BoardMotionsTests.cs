@@ -84,7 +84,9 @@ public class BoardMotionsTests
         var eased = new CubicBezier(0.5, 0, 0.9, 0.55).At((0.5 - 0.12) / 0.88);
         Assert.Equal(-2 + 66 * eased, motion.ValueAt(Channel.Y, 0.5), Precision);
         Assert.Equal((6.0, 64.0, 8.0, 0.0), (motion.ValueAt(Channel.X, 1), motion.ValueAt(Channel.Y, 1), motion.ValueAt(Channel.Rotation, 1), motion.ValueAt(Channel.Opacity, 1)));
-        Assert.Equal(500, LeaveMotions.LongestMs(Slow));
+        // Three quarters of the way through, it is less than half there and dropping fast.
+        Assert.Equal(387.5, LeaveMotions.MostlyGoneMs(Slow));
+        Assert.True(motion.ValueAt(Channel.Opacity, 0.75) < 0.5);
     }
 
     [Fact]

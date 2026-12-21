@@ -10,6 +10,9 @@ public static class LeaveMotions
     /// <summary>After the pin pops, when the print starts to fall.</summary>
     public const double FallDelayMs = 50;
 
+    /// <summary>The fall itself, the drop layer's, after its delay.</summary>
+    public const double FallMs = 450;
+
     /// <summary>The fall's spin, degrees, either way: from this to <see cref="MaxSpin"/>.</summary>
     public const double MinSpin = 6;
 
@@ -24,7 +27,7 @@ public static class LeaveMotions
 
     /// <summary>The fall, the drop layer: a little hop, then down into the overhang turning <paramref name="spin"/> degrees toward <paramref name="direction"/>.</summary>
     public static Timeline FallDrop(MotionClock clock, int direction, double spin) =>
-        new Timeline(clock.Scaled(450), clock.Scaled(FallDelayMs), fill: Fill.Forwards)
+        new Timeline(clock.Scaled(FallMs), clock.Scaled(FallDelayMs), fill: Fill.Forwards)
             .Key(0, Pose.None with { Opacity = 1 })
             .Key(0.12, new Pose { Opacity = 1, Y = -2, Rotation = 0.6 * direction }, new CubicBezier(0.5, 0, 0.9, 0.55))
             .Key(0.5, new Pose { Opacity = 0.85 })
@@ -45,6 +48,10 @@ public static class LeaveMotions
     /// <summary>The pin layer fading out, for a quiet removal and a reduced fall.</summary>
     public static Timeline PinFade(MotionClock clock) => BoardMotions.Fade(clock.Scaled(140), 1, 0, fill: Fill.Forwards);
 
-    /// <summary>The longest any leaving motion runs, delay included: when the print may be forgotten.</summary>
-    public static double LongestMs(MotionClock clock) => clock.Scaled(FallDelayMs + 450);
+    /// <summary>
+    /// When a falling print is three quarters of the way through its fall,
+    /// delay included: dropping fast, less than half there, and gone a moment
+    /// later. What follows a fall may start then and carry on from it.
+    /// </summary>
+    public static double MostlyGoneMs(MotionClock clock) => clock.Scaled(FallDelayMs + 0.75 * FallMs);
 }
