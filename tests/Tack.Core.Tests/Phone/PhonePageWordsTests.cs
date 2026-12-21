@@ -19,7 +19,7 @@ public class PhonePageWordsTests
         Assert.StartsWith("Tack reaches your phone through NetBird, a free, open-source private network.", missing.Text, StringComparison.Ordinal);
         Assert.EndsWith("sign in to the same account on both.", missing.Text, StringComparison.Ordinal);
 
-        Assert.Equal(new PhoneBody(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in."),
+        Assert.Equal(new PhoneBody(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in"),
             PhoneWords.Body(s_off));
         Assert.Equal(new PhoneBody(PhoneBodyKind.Disconnected, "NetBird isn't connected on this PC. Connect it, and Tack picks it up."),
             PhoneWords.Body(new PhoneState { On = true, NetBird = NetBirdState.Disconnected }));

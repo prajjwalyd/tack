@@ -9,7 +9,7 @@ namespace Tack.Core.Shortcuts;
 public static class ChordCapture
 {
     /// <summary>Said under a field when a press is not a usable chord.</summary>
-    public const string Hint = "Use Win, Ctrl or Alt with a letter, number or F-key.";
+    public const string Hint = "Use Win, Ctrl or Alt with a letter, number or F-key";
 
     const ushort Back = 0x08, Tab = 0x09, Escape = 0x1B, Delete = 0x2E;
 

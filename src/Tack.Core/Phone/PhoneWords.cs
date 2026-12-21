@@ -11,7 +11,7 @@ namespace Tack.Core.Phone;
 public static class PhoneWords
 {
     /// <summary>What the card says until the state is known.</summary>
-    public const string Tagline = "See your board on your phone, over NetBird.";
+    public const string Tagline = "See your board on your phone, over NetBird";
 
     public const string SetUp = "Set up";
     public const string Manage = "Manage";
@@ -78,7 +78,7 @@ public static class PhoneWords
         }
         if (!state.On)
         {
-            return new(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in.");
+            return new(PhoneBodyKind.Off, "Only devices on your NetBird network can ask, and only ones you allow get in");
         }
         if (NotReady(state.NetBird) is (_, var why))
         {

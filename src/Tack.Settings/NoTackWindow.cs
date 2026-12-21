@@ -75,7 +75,7 @@ sealed partial class NoTackWindow : Window
     async Task StartTackAsync()
     {
         _start.IsEnabled = false;
-        Say("Starting Tack…", "Settings opens as soon as Tack is ready.");
+        Say("Starting Tack…", "Settings opens as soon as Tack is ready");
         if (!StartTack())
         {
             Failed();
@@ -112,7 +112,7 @@ sealed partial class NoTackWindow : Window
 
     void Failed()
     {
-        Say("Tack didn't start", "Start Tack from the Start menu, then open Settings from its icon in the tray.");
+        Say("Tack didn't start", "Start Tack from the Start menu, then open Settings from its icon in the tray");
         _start.IsEnabled = true;
     }
 

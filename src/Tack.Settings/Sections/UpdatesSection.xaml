@@ -28,7 +28,7 @@
                 </Grid>
             </Border>
             <controls:SwitchRow x:Name="CheckSwitch" Glyph="&#xE823;" Title="Check for updates when Tack starts"
-                                Description="Tack looks for a new version once each time it starts." />
+                                Description="Tack looks for a new version once each time it starts" />
             <Border Style="{StaticResource SettingsCard}">
                 <Grid x:Name="StatusRow" Style="{StaticResource SettingsRow}">
                     <Grid.ColumnDefinitions>

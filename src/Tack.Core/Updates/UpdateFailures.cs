@@ -12,9 +12,9 @@ public static class UpdateFailures
 {
     public const string Network = "Couldn't reach the update server. Check your internet connection.";
     public const string Server = "The update server didn't give a usable answer. Try again later.";
-    public const string Signature = "The update's signature could not be verified, so it was not installed.";
-    public const string Local = "Couldn't prepare the update on this PC.";
-    public const string Other = "The update could not be completed.";
+    public const string Signature = "The update's signature could not be verified, so it was not installed";
+    public const string Local = "Couldn't prepare the update on this PC";
+    public const string Other = "The update could not be completed";
 
     /// <summary>The message for <paramref name="kind"/>.</summary>
     public static string Words(UpdateFailure kind) => kind switch

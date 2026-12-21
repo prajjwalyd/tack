@@ -9,8 +9,8 @@
         <TextBlock Text="Snips" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
         <StackPanel Spacing="4">
             <controls:SwitchRow x:Name="Flight" Glyph="&#xE724;" Title="Fly snips onto the board"
-                                Description="A snip flies from where you took it to its place." />
-            <controls:SwitchRow x:Name="Sound" Glyph="&#xE767;" Title="Sound" Description="A soft sound when a snip is pinned." />
+                                Description="A snip flies from where you took it to its place" />
+            <controls:SwitchRow x:Name="Sound" Glyph="&#xE767;" Title="Sound" Description="A soft sound when a snip is pinned" />
         </StackPanel>
     </StackPanel>
 </UserControl>
