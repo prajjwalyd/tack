@@ -76,7 +76,7 @@ sealed class BoardTheme
     public Rgba ButtonText { get; private set; }
 
     /// <summary>The small print under a hovered print, embossed on the felt.</summary>
-    public Rgba CaptionInk => IsDark ? new Rgba(226, 240, 231, 0.80) : new Rgba(236, 246, 239, 0.86);
+    public Rgba CaptionInk => IsDark ? new Rgba(232, 243, 236, 0.92) : new Rgba(240, 248, 243, 0.95);
 
     /// <summary>
     /// Takes the user's felt and note paper; raises <see cref="Changed"/> if

@@ -3,18 +3,21 @@ using System.Globalization;
 namespace Tack.Core.Pinboard.Words;
 
 /// <summary>
-/// How long ago a moment was, as the board's captions and screen-reader
-/// labels say it: "just now", "5 minutes ago", "3 hours ago" (anything under
-/// a day), "yesterday", the weekday within the week, then the date, with the
-/// year only when it is not this year. The relative phrases are fixed English,
-/// as the rest of Tack's words are; day and month names and the date's order
-/// follow the culture. Days are counted in midnights in the local time zone.
-/// Moments are ms since the Unix epoch.
+/// How long ago a moment was, as Settings and screen-reader labels say it:
+/// "just now", "5 minutes ago", "3 hours ago" (anything under a day),
+/// "yesterday", the weekday within the week, then the date, with the year only
+/// when it is not this year; and short, as the board's captions do
+/// (<see cref="Caption"/>). The relative phrases are fixed English, as the
+/// rest of Tack's words are; day and month names and the date's order follow
+/// the culture. Days are counted in midnights in the local time zone. Moments
+/// are ms since the Unix epoch.
 /// </summary>
 public static class Age
 {
     const long MinuteMs = 60_000;
     const long HourMs = 60 * MinuteMs;
+    const long HourMinutes = 60;
+    const long DayMinutes = 24 * HourMinutes;
 
     /// <summary>
     /// How long before <paramref name="nowMs"/> <paramref name="thenMs"/> was.
@@ -26,19 +29,18 @@ public static class Age
     public static string Ago(
         long thenMs, long nowMs, string on = "", bool longMonth = false, CultureInfo? culture = null, TimeZoneInfo? zone = null)
     {
-        var seconds = Math.Max(0, nowMs - thenMs) / 1000.0;
-        if (seconds < 45)
+        var minutes = Minutes(thenMs, nowMs);
+        if (minutes == 0)
         {
             return "just now";
         }
-        var minutes = Math.Max(1, (long)Math.Floor(seconds / 60 + 0.5));
-        if (minutes < 60)
+        if (minutes < HourMinutes)
         {
             return minutes == 1 ? "1 minute ago" : $"{minutes} minutes ago";
         }
-        if (minutes < 24 * 60)
+        if (minutes < DayMinutes)
         {
-            var hours = minutes / 60;
+            var hours = minutes / HourMinutes;
             return hours == 1 ? "1 hour ago" : $"{hours} hours ago";
         }
         zone ??= TimeZoneInfo.Local;
@@ -57,9 +59,20 @@ public static class Age
         return on + then.ToString(DatePattern(culture, longMonth, then.Year != now.Year), culture);
     }
 
-    /// <summary>The caption under a hovered print: <see cref="Ago"/> with a capital ("Just now", "Yesterday", "12 Sep").</summary>
+    /// <summary>
+    /// The caption under a hovered print, short: "Just now", "5m ago", "12h
+    /// ago", "3d ago" (whole days, not midnights), and from a week on the date,
+    /// "12 Sep".
+    /// </summary>
     public static string Caption(long thenMs, long nowMs, CultureInfo? culture = null, TimeZoneInfo? zone = null)
     {
+        var minutes = Minutes(thenMs, nowMs);
+        if (minutes is > 0 and < 7 * DayMinutes)
+        {
+            return minutes < HourMinutes ? $"{minutes}m ago"
+                : minutes < DayMinutes ? $"{minutes / HourMinutes}h ago"
+                : $"{minutes / DayMinutes}d ago";
+        }
         culture ??= CultureInfo.CurrentCulture;
         var text = Ago(thenMs, nowMs, culture: culture, zone: zone);
         return text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
@@ -78,6 +91,13 @@ public static class Age
     {
         var age = nowMs - thenMs;
         return age < HourMs ? MinuteMs - age % MinuteMs + 50 : 5 * MinuteMs;
+    }
+
+    /// <summary>Whole minutes between the two, to the nearest; 0 for "just now", under 45 seconds.</summary>
+    static long Minutes(long thenMs, long nowMs)
+    {
+        var seconds = Math.Max(0, nowMs - thenMs) / 1000.0;
+        return seconds < 45 ? 0 : Math.Max(1, (long)Math.Floor(seconds / 60 + 0.5));
     }
 
     static DateTime Local(long ms, TimeZoneInfo zone) =>
