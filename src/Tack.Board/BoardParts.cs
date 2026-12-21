@@ -16,8 +16,11 @@ namespace Tack.Board;
 /// </summary>
 sealed class BoardParts
 {
+    readonly BoardContext _board;
+
     public BoardParts(BoardContext board, Action<IReadOnlyList<string>> applyOrder)
     {
+        _board = board;
         Sounds = new Sounds(board);
         Announcer = new Announcer(board);
         Notice = new NoticePill(board, Announcer);
@@ -73,4 +76,29 @@ sealed class BoardParts
 
     /// <summary>Clear board: the prints falling, and Undo hanging them back.</summary>
     public Clearing Clearing { get; }
+
+    /// <summary>
+    /// Windows' "Animation effects" changed, as the XAML board followed them:
+    /// with less motion every swing, breeze and fall stops where it is, each
+    /// moved layer is put at rest and the notice simply shows; with full
+    /// motion the breeze may blow again.
+    /// </summary>
+    public void ReducedChanged()
+    {
+        if (_board.Frame is not { } frame || frame.Kit.Reduced == _board.Reduced)
+        {
+            return;
+        }
+        frame.Kit.Reduced = _board.Reduced;
+        if (!_board.Reduced)
+        {
+            Gusts.Start();
+            return;
+        }
+        Gusts.Stop();
+        Swings.Clear();
+        Leaving.ForgetAll();
+        Motions.Rest();
+        Notice.ReducedChanged();
+    }
 }

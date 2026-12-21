@@ -9,9 +9,9 @@ namespace Tack.Board.Feedback;
 /// notice), timed as the XAML board's announcer: a burst settles on its last
 /// words, the same words twice are said twice, the status line keeps them a
 /// few seconds, and while the board is tucked the latest is held and said at
-/// the next reveal if still fresh. The board has no screen-reader tree of its
-/// own yet: <see cref="Spoken"/> is the seam its provider will raise its
-/// notification from, and <see cref="Line"/> what its status line will hold. UI thread only.
+/// the next reveal if still fresh. <see cref="Spoken"/> is what the board's
+/// tree raises its notification from, and <see cref="Line"/> what its status
+/// line holds. UI thread only.
 /// </summary>
 sealed class Announcer(BoardContext board)
 {
@@ -26,12 +26,28 @@ sealed class Announcer(BoardContext board)
 
     IUiTimer? _timer;
     (string Text, long At)? _held;
+    string _line = string.Empty;
 
     /// <summary>Words to say now, politely, as a notification that replaces any still being said.</summary>
     public event Action<string>? Spoken;
 
     /// <summary>The status line's words: the last said, for a few seconds; empty otherwise.</summary>
-    public string Line { get; private set; } = string.Empty;
+    public string Line
+    {
+        get => _line;
+        private set
+        {
+            var was = _line;
+            _line = value;
+            if (was != value)
+            {
+                LineChanged?.Invoke(was, value);
+            }
+        }
+    }
+
+    /// <summary>The status line's words changed (from, to), as a XAML TextBlock's name changed with its text.</summary>
+    public event Action<string, string>? LineChanged;
 
     /// <summary>Says <paramref name="text"/> 40 ms from now; while tucked, at the next reveal.</summary>
     public void Say(string text)

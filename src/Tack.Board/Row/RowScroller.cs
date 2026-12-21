@@ -13,7 +13,8 @@ namespace Tack.Board.Row;
 /// to where it heads, along the model's own curve (<see cref="ApproachEasing"/>),
 /// so no frame callback runs in Tack. Where the row shows is worked out from
 /// the time when asked. The edge fades turn on as a glide leaves an end and
-/// off once it settles at one. UI thread only.
+/// off as it comes within half a pixel of one, as the XAML board's frames
+/// saw it: the compositor waits for that. UI thread only.
 /// </summary>
 sealed class RowScroller(PrintRow row, MotionClock clock)
 {
@@ -139,8 +140,7 @@ sealed class RowScroller(PrintRow row, MotionClock clock)
             return;
         }
         Heading?.Invoke(_model.Target);
-        var (from, to) = (_model.EdgesAt(_model.Position), _model.EdgesAt(_model.Target));
-        frame.Fades(_model.Overflows, new ScrollEdges(from.Left || to.Left, from.Right || to.Right));
+        frame.Fades(_model.Overflows, _model.EdgesAt(_model.Target), _model.EdgesMs);
         var ms = _model.SettleMs;
         _glide = frame.Keyframer.Transition(track, Channel.X, -_model.Target, ms, new ApproachEasing(ms, _model.TauMs), done: Settled);
     }

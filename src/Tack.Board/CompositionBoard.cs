@@ -233,6 +233,7 @@ public sealed class CompositionBoard : IDisposable
             _paint.Paint(_board.Frame, _life.OnScreen);
             _board.Frame?.PaintCards(_paint.Painting());
         };
+        _paint.AnimationsChanged += _parts.ReducedChanged;
         _scroller.Heading += heading => _board.Frame?.Views.Wake(_board.Row, PrintViews.AheadShare, _paint.Theme(), _paint.Painting(), heading);
         _parts.Tip.Moved += () =>
         {

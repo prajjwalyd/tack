@@ -39,6 +39,7 @@ static class MotionRest
         keyframer.Set(view.Shade, Channel.Y, 0);
         keyframer.Set(view.Shade, Channel.Scale, 1);
         keyframer.Set(view.Paper, Channel.Opacity, 1);
+        keyframer.Set(view.Sheen.Cover, Channel.Opacity, 0);
         // A keep press cut short flips its look now.
         view.SetKept(item.Print.Kept);
     }

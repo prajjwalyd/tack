@@ -8,10 +8,11 @@ namespace Tack.Board.Harness;
 
 /// <summary>
 /// Still pictures of the board for development, beyond its own rectangle:
-/// the way a snip flies in from the middle of the screen, the notice and the
-/// tip. The harness's own curtain lies under the board meanwhile, so only the
-/// harness's windows are grabbed, never the rest of the screen. Each still is
-/// grabbed on a thread of its own at its time, so the UI thread is never held up.
+/// the way a snip flies in from the middle of the screen, the notice, the
+/// tip and the board's other motions. The harness's own curtain lies under
+/// the board meanwhile, so only the harness's windows are grabbed, never the
+/// rest of the screen. Each still is grabbed on a thread of its own at its
+/// time, so the UI thread is never held up.
 /// </summary>
 static class Stills
 {
@@ -40,6 +41,8 @@ static class Stills
                 var file = Path.Combine(Path.GetTempPath(), $"tack-board-{name}-{ms:0000}ms-{DateTime.Now:HHmmss}.png");
                 if (ScreenGrab.GrabPicture(rect) is { } picture)
                 {
+                    // When it was grabbed, for timing a motion against it (encoding takes a while).
+                    HarnessLog.Write($"grabbed: {name} {ms}");
                     File.WriteAllBytes(file, PictureEncoder.PngAsync(picture).GetAwaiter().GetResult());
                     HarnessLog.Write($"still: {file}");
                 }
@@ -50,5 +53,20 @@ static class Stills
             }) { IsBackground = true, Name = "still" };
             thread.Start();
         }
+    }
+
+    /// <summary>Runs <paramref name="action"/> on the UI thread <paramref name="ms"/> ms from now, logged as <paramref name="what"/>: a motion started after a still of the board before it.</summary>
+    public static void After(IUiQueue ui, int ms, string what, Action action)
+    {
+        var thread = new Thread(() =>
+        {
+            Thread.Sleep(ms);
+            ui.Post(() =>
+            {
+                HarnessLog.Write($"motion: {what}");
+                action();
+            });
+        }) { IsBackground = true, Name = "still motion" };
+        thread.Start();
     }
 }

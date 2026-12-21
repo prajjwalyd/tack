@@ -115,7 +115,7 @@ sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
         }
         else if (item.Print.Thumb is { } thumb && !ReferenceEquals(thumb.Jpeg, old.Thumb?.Jpeg) && old.Thumb is not null)
         {
-            Play(item, BoardMotions.PictureFlash(Clock), view.Paper);
+            Play(item, BoardMotions.PictureFlash(Clock), view.Sheen.Cover);
         }
     }
 

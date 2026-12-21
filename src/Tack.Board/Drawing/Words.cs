@@ -10,10 +10,8 @@ namespace Tack.Board.Drawing;
 /// </summary>
 sealed unsafe class Words : IDisposable
 {
-    /// <summary>Where the baseline sits on each fixed line, as a share of its height (Segoe UI's ascent over its ascent and descent).</summary>
-    const float Baseline = 0.8f;
-
     static readonly Guid Layout1 = IDWriteTextLayout1.IID_Guid;
+    static readonly Guid Format3 = IDWriteTextFormat3.IID_Guid;
 
     IDWriteTextLayout* _layout;
 
@@ -39,7 +37,13 @@ sealed unsafe class Words : IDisposable
         {
             format->SetWordWrapping(wrap ? DWRITE_WORD_WRAPPING.DWRITE_WORD_WRAPPING_WRAP : DWRITE_WORD_WRAPPING.DWRITE_WORD_WRAPPING_NO_WRAP);
             format->SetTextAlignment(centred ? DWRITE_TEXT_ALIGNMENT.DWRITE_TEXT_ALIGNMENT_CENTER : DWRITE_TEXT_ALIGNMENT.DWRITE_TEXT_ALIGNMENT_LEADING);
-            format->SetLineSpacing(DWRITE_LINE_SPACING_METHOD.DWRITE_LINE_SPACING_METHOD_UNIFORM, style.LineHeight, style.LineHeight * Baseline);
+            // The weight itself on Segoe UI Variable's weight axis, as XAML draws it, not the nearest
+            // named cut: without it, 500 came out Semibold, heavier and wider than XAML's.
+            var three = (IDWriteTextFormat3*)Native.Query(format, Format3);
+            var weight = new DWRITE_FONT_AXIS_VALUE { axisTag = DWRITE_FONT_AXIS_TAG.DWRITE_FONT_AXIS_TAG_WEIGHT, value = style.Weight };
+            three->SetFontAxisValues(&weight, 1);
+            Native.Release(three);
+            format->SetLineSpacing(DWRITE_LINE_SPACING_METHOD.DWRITE_LINE_SPACING_METHOD_UNIFORM, style.LineHeight, style.LineHeight * style.Baseline);
             write->CreateEllipsisTrimmingSign(format, &ellipsis);
             // Cut at a character, as XAML's CharacterEllipsis does: the last line that fits ends in an ellipsis.
             var trimming = new DWRITE_TRIMMING { granularity = DWRITE_TRIMMING_GRANULARITY.DWRITE_TRIMMING_GRANULARITY_CHARACTER };

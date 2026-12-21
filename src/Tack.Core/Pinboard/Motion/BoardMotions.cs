@@ -121,8 +121,12 @@ public static class BoardMotions
     /// <summary>How long the copied check stays before it goes (class B).</summary>
     public static double BadgeHold(MotionClock clock) => clock.ScaledMin(BadgeHoldMs, BadgeFloorMs);
 
-    /// <summary>A photo's new thumbnail flashing in, on the picture.</summary>
-    public static Timeline PictureFlash(MotionClock clock) => Fade(clock.Scaled(360), 0.3, 1, CubicBezier.EaseOut);
+    /// <summary>
+    /// A photo's new thumbnail flashing in: a cover in the photo box's empty
+    /// colour over it clears from 0.7, which looks as the picture alone fading
+    /// in from 0.3 over that colour does.
+    /// </summary>
+    public static Timeline PictureFlash(MotionClock clock) => Fade(clock.Scaled(360), 0.7, 0, CubicBezier.EaseOut);
 
     /// <summary>A note's new text flashing in, on the paper.</summary>
     public static Timeline PaperFlash(MotionClock clock) => Fade(clock.Scaled(360), 0.4, 1, CubicBezier.EaseOut);

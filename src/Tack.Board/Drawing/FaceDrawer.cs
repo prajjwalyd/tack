@@ -64,12 +64,15 @@ static unsafe class FaceDrawer
         }
     }
 
+    /// <summary>The photo box's colour under its picture: white for a linked file's, shown whole.</summary>
+    public static Rgba Empty(FaceInk ink, bool file) => ink.Contrast ? ink.Canvas : file ? White : ink.PhotoEmpty.At(1);
+
     /// <summary>The photo's box: the empty colour (white for a file), the picture over it, and a hairline where photo meets paper.</summary>
     static void Picture(Painter painter, Print print, double w, double h, FaceInk ink, Decoded? picture, bool whole)
     {
         var box = PhotoFit.Box(print.Kind, w, h);
         var radius = (float)BoardMetrics.PhotoRadius;
-        painter.Fill(box, radius, ink.Contrast ? ink.Canvas : whole ? White : ink.PhotoEmpty.At(1));
+        painter.Fill(box, radius, Empty(ink, whole));
         if (picture is not null && print.Thumb is { } thumb)
         {
             var (dw, dh) = PhotoFit.Drawn(box, thumb, whole);

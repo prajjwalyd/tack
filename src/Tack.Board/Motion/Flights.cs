@@ -143,6 +143,7 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
         flying.StandIn = stand;
         flying.Surface = surface;
         frame.Scene.Overlay.Children.InsertAtTop(stand.Visual);
+        frame.DrawWhole(true);
 
         var keyframer = frame.Keyframer;
         flying.Motions.Add(keyframer.Play(path.StandIn().Sample(), stand.Visual));
@@ -173,6 +174,10 @@ sealed class Flights(BoardContext board, PrintMotions motions, Action<PrintItem>
     void Land(Flying flying)
     {
         Drop(flying);
+        if (!_flying.Values.Any(other => other.StandIn is not null))
+        {
+            board.Frame?.DrawWhole(false);
+        }
         if (flying.StandIn is { } stand)
         {
             stand.Visual.Parent?.Children.Remove(stand.Visual);

@@ -103,10 +103,12 @@ rest of the screen:
   a throwaway copy from `%TEMP%\tack-board-harness-drags`). Ctrl+Alt+Shift
   with F7 flies a fake snip in, F4 with the one-time tip, F6 drops a print
   and F5 shows a notice; the messages in `HarnessWindow.Command` do these
-  and more (a keep, a copy, an empty board, and stills of a flight, the tip
-  or the notice over a curtain of the harness's own). With `--keyboard` a
-  reveal by the hotkey takes the keyboard as the app gives it; without, the
-  keyboard is never moved.
+  and more (a keep, a copy, an empty board, and stills of each motion: a
+  flight, the tip, the notice, a clear, a fall, a quiet unpin, a keep, a
+  reorder and a reveal, over a curtain of the harness's own; but for the
+  flight and the tip, the first still shows the board before it). With
+  `--keyboard` a reveal by the hotkey takes the keyboard as the app gives
+  it; without, the keyboard is never moved.
 - `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
   screen-reader tree of the XAML board and of the composition board with the same synthetic prints, one
   after the other. The harness reads both as a UI Automation client

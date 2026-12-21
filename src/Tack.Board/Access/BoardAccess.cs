@@ -27,17 +27,20 @@ sealed unsafe class BoardAccess : IAccessServer
 {
     readonly BoardContext _board;
     readonly AccessEvents _events = new();
+    readonly AccessNames _names;
     readonly Dictionary<string, AccessElement> _elements = [];
     readonly Dictionary<string, int> _ids = [];
     AccessRoot? _root;
     AccessTree? _tree;
     int _lastId;
+    int _clear;
     bool _empty = true;
     bool _rowPending;
 
     public BoardAccess(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticePill notice, Announcer announcer)
     {
         _board = board;
+        _names = new AccessNames(_events, Known);
         Scene = new AccessScene(board, keys, tip, notice, announcer);
         Actions = new AccessActions(board, keys, Scene);
         keys.Focus.SelectionMoved += SelectionMoved;
@@ -50,6 +53,7 @@ sealed unsafe class BoardAccess : IAccessServer
             }
         };
         announcer.Spoken += Said;
+        announcer.LineChanged += _names.Line;
         tip.Moved += () => TopChanged(BoardTree.TipKey);
         notice.UndoChanged += () => TopChanged(BoardTree.UndoKey);
     }
@@ -108,6 +112,7 @@ sealed unsafe class BoardAccess : IAccessServer
         _root ??= new AccessRoot(this, window);
         _events.Served = true;
         _empty = Scene.Count == 0;
+        _clear = Tree.Find(BoardTree.ClearKey)?.Count ?? 0;
         var pointer = ComInterfaceMarshaller<IRawElementProviderSimple>.ConvertToUnmanaged(_root);
         try
         {
@@ -153,27 +158,16 @@ sealed unsafe class BoardAccess : IAccessServer
     public void Updated(PrintItem item, Print old)
     {
         _tree = null;
-        if (!_events.Served || !_events.Listening)
-        {
-            return;
-        }
-        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var (was, name) = (Labels.For(old, now), Labels.For(item.Print, now));
-        if (was != name && Known(BoardTree.PrintKey(item.Id)) is { } print)
-        {
-            _events.Property(print, UIA_PROPERTY_ID.UIA_NamePropertyId, Variants.Text(was), Variants.Text(name));
-        }
-        if (old.Kept != item.Print.Kept && Known(BoardTree.KeepKey(item.Id)) is { } keep)
-        {
-            _events.Property(keep, UIA_PROPERTY_ID.UIA_NamePropertyId,
-                Variants.Text(Labels.KeepButton(old.Kept)), Variants.Text(Labels.KeepButton(item.Print.Kept)));
-        }
+        _names.Updated(item, old);
     }
 
     void RaiseRowChanged()
     {
         _rowPending = false;
         Prune();
+        var clear = Tree.Find(BoardTree.ClearKey)?.Count ?? 0;
+        _names.Clear(_clear, clear);
+        _clear = clear;
         var empty = Scene.Count == 0;
         var was = _empty;
         _empty = empty;

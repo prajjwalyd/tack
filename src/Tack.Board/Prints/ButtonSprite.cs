@@ -32,7 +32,6 @@ sealed class ButtonSprite
         Visual = compositor.CreateContainerVisual();
         Visual.Size = new Vector2(size);
         Visual.CenterPoint = new Vector3(size / 2, size / 2, 0);
-        Motion.Keyframer.EnableTranslation(Visual);
         _rim = Brush(compositor, out var rim);
         rim.Size = new Vector2(size + 2 * RimMargin);
         rim.Offset = new Vector3(-RimMargin, -RimMargin, 0);

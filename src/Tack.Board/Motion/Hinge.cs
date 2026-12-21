@@ -26,7 +26,7 @@ sealed class Hinge
     double _width = BoardMetrics.MinWidth;
 
     /// <param name="stage">The board's parent, which carries the perspective.</param>
-    /// <param name="board">The hinged board, with a Translation property.</param>
+    /// <param name="board">The hinged board.</param>
     /// <param name="veil">The unlit veil over the board.</param>
     public Hinge(Keyframer keyframer, Visual stage, Visual board, Visual veil)
     {

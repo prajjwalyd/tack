@@ -26,7 +26,6 @@ sealed class FlightStandIn : IDisposable
         Visual.Size = new Vector2(w, h);
         Visual.Offset = new Vector3((float)rest.X, (float)rest.Y, 0);
         Visual.CenterPoint = new Vector3(w / 2, (float)BoardMetrics.PinY, 0);
-        Keyframer.EnableTranslation(Visual);
 
         Shade = compositor.CreateContainerVisual();
         var lift = new NineGridShadow(compositor);

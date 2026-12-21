@@ -43,7 +43,6 @@ sealed class PinVisual
         Visual.Size = new Vector2(Pin);
         // The pin-on drives it in and the fall pops it out: it moves, turns and scales about its own centre.
         Visual.CenterPoint = new Vector3(Pin / 2, Pin / 2, 0);
-        Motion.Keyframer.EnableTranslation(Visual);
         Body = compositor.CreateContainerVisual();
         Body.Size = new Vector2(Pin);
         Body.CenterPoint = new Vector3(Pin / 2, Pin / 2, 0);
@@ -96,7 +95,7 @@ sealed class PinVisual
         return brush;
     }
 
-    /// <summary>The glint's band, a bright line at 115 degrees, in a circle the head's size; hidden and resting left.</summary>
+    /// <summary>The glint's band, a bright line at 115 degrees, in a circle the head's size; hidden, its glint sweeping it across.</summary>
     static SpriteVisual GlintBand(Compositor compositor, ContainerVisual brass)
     {
         var clip = compositor.CreateContainerVisual();
@@ -112,8 +111,6 @@ sealed class PinVisual
         band.Size = new Vector2(size);
         band.Offset = new Vector3(-(size - Pin) / 2, -(size - Pin) / 2, 0);
         band.Opacity = 0;
-        Motion.Keyframer.EnableTranslation(band);
-        band.Properties.InsertVector3("Translation", new Vector3((float)-GlintTravel, 0, 0));
         clip.Children.InsertAtTop(band);
         brass.Children.InsertAtTop(clip);
         return band;

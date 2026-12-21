@@ -14,6 +14,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- No dynamic code, as in Tack.exe (Native AOT): CsWinRT then needs the COM wrappers its
+         generator made, as it does in Tack.exe, instead of making them at run time. -->
+    <RuntimeHostConfigurationOption Include="System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported" Value="false" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Tack.Windows\Tack.Windows.csproj" />
   </ItemGroup>
 

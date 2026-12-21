@@ -31,11 +31,12 @@ sealed unsafe class DropLabel
     readonly (SpriteVisual Sprite, DropShadow Shadow, float Alpha, float Inset)[] _shadows;
     CompositionDrawingSurface? _surface;
     string? _drawn;
+    readonly Motion.Keyframer _keyframer;
 
-    public DropLabel(Compositor compositor)
+    public DropLabel(Compositor compositor, Motion.Keyframer keyframer)
     {
         Visual = compositor.CreateContainerVisual();
-        Motion.Keyframer.EnableTranslation(Visual);
+        _keyframer = keyframer;
         _pill = compositor.CreateSurfaceBrush();
         _pill.Stretch = CompositionStretch.Fill;
         _shadows = [Shadow(compositor, 6, 18, 0.26f, 4), Shadow(compositor, 1, 2, 0.12f, 0)];
@@ -49,7 +50,7 @@ sealed unsafe class DropLabel
 
     /// <summary>Centres it in an area <paramref name="size"/> big.</summary>
     public void Centre(Vector2 size) =>
-        Visual.Offset = new Vector3(MathF.Round((size.X - Visual.Size.X) / 2), MathF.Round((size.Y - PillHeight) / 2), 0);
+        _keyframer.Place(Visual, MathF.Round((size.X - Visual.Size.X) / 2), MathF.Round((size.Y - PillHeight) / 2));
 
     /// <summary>Draws it for <paramref name="theme"/>, unless it already is; nothing without <paramref name="painting"/>.</summary>
     public void Paint(BoardTheme theme, Painting? painting)

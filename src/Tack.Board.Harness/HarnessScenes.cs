@@ -89,6 +89,15 @@ sealed class HarnessScenes(CompositionBoard board, FakeActions app, BoardLook lo
         }
     }
 
+    /// <summary>The last unkept print is kept: it moves up to the kept ones, lifting on the way.</summary>
+    public void Reorder()
+    {
+        if (app.Prints.LastOrDefault(print => !print.Kept) is { } unkept)
+        {
+            app.SetKept(unkept.Id, true);
+        }
+    }
+
     /// <summary>The first print is copied: the check stamps on (the clipboard is never touched).</summary>
     public void Copy()
     {

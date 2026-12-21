@@ -29,6 +29,7 @@ sealed class DropCue
     const double Height = BoardMetrics.BoardHeight - BoardMetrics.FrameWidth;
     const double Glow = 22;
     const double Radius = BoardMetrics.BoardRadius - Inset;
+    const float Rim = 1.5f;
 
     readonly BoardScene _scene;
     readonly MotionKit _kit;
@@ -39,6 +40,9 @@ sealed class DropCue
     readonly CompositionSpriteShape _rim;
     readonly CompositionSpriteShape _dashes;
     readonly CompositionRoundedRectangleGeometry _rimShape;
+
+    /// <summary>The rim's top edge, straight between square corners: the rounded rim's own top is out of sight above the clip.</summary>
+    readonly SpriteVisual _rimTop;
     readonly CompositionRoundedRectangleGeometry _dashShape;
     readonly ShapeVisual _lines;
     readonly SpriteVisual _washSprite;
@@ -67,12 +71,14 @@ sealed class DropCue
             Area.Children.InsertAtTop(_glows[i]);
         }
         _lines = _compositor.CreateShapeVisual();
-        (_rim, _rimShape) = Line(1.5);
+        (_rim, _rimShape) = Line(Rim);
         (_dashes, _dashShape) = Line(2);
         _dashes.StrokeDashArray.Add(3);
         _dashes.StrokeDashArray.Add(2);
         Area.Children.InsertAtTop(_lines);
-        _label = new DropLabel(_compositor);
+        _rimTop = _compositor.CreateSpriteVisual();
+        Area.Children.InsertAtTop(_rimTop);
+        _label = new DropLabel(_compositor, _kit.Keyframer);
         Area.Children.InsertAtTop(_label.Visual);
         scene.Board.Children.InsertBelow(Area, scene.Veil);
         Settle();
@@ -135,8 +141,11 @@ sealed class DropCue
         var size = new Vector2((float)Math.Max(0, width - 2 * Inset), (float)Height);
         Area.Size = _washSprite.Size = _lines.Size = size;
         _clip.Resize(size.X, size.Y);
-        Outline(_rimShape, size, 0.75f);
-        Outline(_dashShape, size, 5);
+        // As XAML's: the rim's corners round only at the foot, and the dashes keep square corners inside the clip.
+        Outline(_rimShape, size, 0.75f, (float)Radius - 0.75f, above: (float)Radius);
+        Outline(_dashShape, size, 5, 0, above: 0);
+        _rimTop.Offset = new Vector3(Rim, 0, 0);
+        _rimTop.Size = new Vector2(Math.Max(0, size.X - 2 * Rim), Rim);
         var glow = (float)Glow;
         var sides = new (Vector2 Offset, Vector2 Size)[]
         {
@@ -159,8 +168,9 @@ sealed class DropCue
         var wash = theme.IsDark ? new Rgba(255, 255, 255, 0.09) : new Rgba(255, 255, 255, 0.16);
         Gradients.SetStops(_wash, [(0, wash.ToColor()), (0.85, wash.Faded.ToColor())]);
         _washSprite.IsVisible = !contrast;
-        _rim.StrokeBrush = _compositor.CreateColorBrush((theme.IsDark ? new Rgba(225, 255, 238, 0.36) : new Rgba(255, 255, 255, 0.62)).ToColor());
-        _rim.StrokeThickness = contrast ? 0 : 1.5f;
+        _rim.StrokeBrush = _rimTop.Brush = _compositor.CreateColorBrush((theme.IsDark ? new Rgba(225, 255, 238, 0.36) : new Rgba(255, 255, 255, 0.62)).ToColor());
+        _rim.StrokeThickness = contrast ? 0 : Rim;
+        _rimTop.IsVisible = !contrast;
         _dashes.StrokeBrush = _compositor.CreateColorBrush(theme.Highlight.ToColor());
         _dashes.StrokeThickness = contrast ? 2 : 0;
         // The inner glow: a 22 px blur of the wash inside each edge, half the wash at the edge, a sixth at 11 px, none at 22.
@@ -185,10 +195,11 @@ sealed class DropCue
         return (shape, geometry);
     }
 
-    static void Outline(CompositionRoundedRectangleGeometry shape, Vector2 size, float inset)
+    /// <summary>A line <paramref name="inset"/> in from the area's edges, reaching <paramref name="above"/> past its top, out of sight.</summary>
+    static void Outline(CompositionRoundedRectangleGeometry shape, Vector2 size, float inset, float radius, float above)
     {
-        shape.Offset = new Vector2(inset);
-        shape.Size = new Vector2(Math.Max(0, size.X - 2 * inset), Math.Max(0, size.Y - 2 * inset));
-        shape.CornerRadius = new Vector2((float)Math.Max(0, Radius - inset));
+        shape.Offset = new Vector2(inset, inset - above);
+        shape.Size = new Vector2(Math.Max(0, size.X - 2 * inset), Math.Max(0, size.Y - 2 * inset + above));
+        shape.CornerRadius = new Vector2(Math.Max(0, radius));
     }
 }

@@ -2,7 +2,7 @@ namespace Tack.Core.Pinboard.Words;
 
 /// <summary>
 /// The words of Clear board, as the XAML board says them: the broom's name
-/// for screen readers, the notice that offers Undo, what is said with it,
+/// for screen readers and its tooltip, the notice that offers Undo, what is said with it,
 /// and what Undo says once the prints are back.
 /// </summary>
 public static class ClearLabels
@@ -12,6 +12,9 @@ public static class ClearLabels
 
     /// <summary>The broom's name: how many unkept prints it would clear.</summary>
     public static string Button(int count) => $"Clear {count} unkept {Items(count)}";
+
+    /// <summary>The broom's tooltip.</summary>
+    public static string Tip(int count) => $"Clear {count} {Items(count)}";
 
     /// <summary>The notice after a clear, before its Undo.</summary>
     public static string Cleared(int count) => $"Cleared {count} {Items(count)}";

@@ -37,12 +37,14 @@ sealed unsafe class NoticeLook : IDisposable
     readonly SpriteVisual _sprite;
     readonly (SpriteVisual Sprite, DropShadow Shadow, float Alpha, float Inset)[] _shadows;
     readonly CompositionColorBrush _barBrush;
+    readonly CompositionRoundedRectangleGeometry _barShape;
+    readonly Motion.Keyframer _keyframer;
     CompositionDrawingSurface? _surface;
 
-    public NoticeLook(Compositor compositor)
+    public NoticeLook(Compositor compositor, Motion.Keyframer keyframer)
     {
         Visual = compositor.CreateContainerVisual();
-        Motion.Keyframer.EnableTranslation(Visual);
+        _keyframer = keyframer;
         _pill = compositor.CreateSurfaceBrush();
         _pill.Stretch = CompositionStretch.Fill;
         _shadows = [Shadow(compositor, 6, 18, 0.26f, 4), Shadow(compositor, 1, 2, 0.12f, 0)];
@@ -54,11 +56,15 @@ sealed unsafe class NoticeLook : IDisposable
         _barBrush = compositor.CreateColorBrush();
         Bar = compositor.CreateSpriteVisual();
         Bar.Brush = _barBrush;
+        // Round ends of 1 px, as XAML's Rectangle (RadiusX 1): they shrink with the bar, as XAML's did.
+        _barShape = compositor.CreateRoundedRectangleGeometry();
+        _barShape.CornerRadius = Vector2.One;
+        Bar.Clip = compositor.CreateGeometricClip(_barShape);
         Visual.Children.InsertAtTop(Bar);
         Visual.IsVisible = false;
     }
 
-    /// <summary>The pill and its shadows, for its motions: opacity, Translation.Y and a scale about its middle.</summary>
+    /// <summary>The pill and its shadows, for its motions: opacity, Y and a scale about its middle.</summary>
     public ContainerVisual Visual { get; }
 
     /// <summary>Undo, shown only while it is offered.</summary>
@@ -101,7 +107,8 @@ sealed unsafe class NoticeLook : IDisposable
         Visual.Size = _sprite.Size = size;
         // It grows in about its centre.
         Visual.CenterPoint = new Vector3(size / 2, 0);
-        Visual.Offset = new Vector3(MathF.Round(((float)window - width) / 2), Top, 0);
+        var left = MathF.Round(((float)window - width) / 2);
+        _keyframer.Place(Visual, left, Top);
         foreach (var (sprite, shadow, alpha, inset) in _shadows)
         {
             sprite.Offset = new Vector3(inset, inset, 0);
@@ -118,9 +125,9 @@ sealed unsafe class NoticeLook : IDisposable
             Undo.Draw(painting);
             var at = new Vector2(width - undoWidth, MathF.Round((Height - UndoLook.Height) / 2));
             Undo.Visual.Offset = new Vector3(at, 0);
-            UndoRect = new Core.Geometry.LogicalRect(Visual.Offset.X + at.X, Top + at.Y, undoWidth, UndoLook.Height);
+            UndoRect = new Core.Geometry.LogicalRect(left + at.X, Top + at.Y, undoWidth, UndoLook.Height);
             _barBrush.Color = UndoLook.Ink(theme).ToColor();
-            Bar.Size = new Vector2(Math.Max(0, width - 24), 2);
+            Bar.Size = _barShape.Size = new Vector2(Math.Max(0, width - 24), 2);
             Bar.Offset = new Vector3(12, Height - 1 - 2, 0);
             Bar.Scale = Vector3.One;
         }

@@ -7,10 +7,10 @@ namespace Tack.Board.Row;
 
 /// <summary>
 /// Puts each print's slot in its place in the row, gliding it there on the
-/// layout spring, as the XAML board's slot glides: the slot moves to its new
+/// layout spring, as the XAML board's slot glides: the slot rests at its new
 /// place at once, so the pointer finds it exactly where it will rest, and its
-/// translation starts at the distance back to where it was seen and glides
-/// to 0. A glide that is retargeted carries on from where it is. UI thread only.
+/// offset starts the distance back to where it was seen and glides to the
+/// new place. A glide that is retargeted carries on from where it is. UI thread only.
 /// </summary>
 sealed class SlotGlides(Keyframer keyframer)
 {
@@ -42,13 +42,9 @@ sealed class SlotGlides(Keyframer keyframer)
             return;
         }
         // Still seen where it was: its old place plus whatever is left of a glide on the way there.
-        var offset = Offset(item) + fromX - item.X;
-        var motion = new Timeline(ms)
-            .Key(0, new Pose { X = offset }, Spring.Layout.Easing)
-            .Key(1, new Pose { X = 0 })
-            .Sample();
+        var offset = RowMotions.Start(Offset(item), fromX, item.X);
         _glides[item] = new Glide(offset, Stopwatch.GetTimestamp(), ms);
-        keyframer.Play(motion, view.Slot, () => _glides.Remove(item));
+        keyframer.Play(RowMotions.Glide(offset, ms).Sample(), view.Slot, () => _glides.Remove(item));
     }
 
     /// <summary>Puts every slot still gliding straight in its place (the motions were cancelled).</summary>
@@ -74,11 +70,8 @@ sealed class SlotGlides(Keyframer keyframer)
     /// <summary>How far from its place the slot is now, by the glide's own curve.</summary>
     double Offset(PrintItem item)
     {
-        if (!_glides.TryGetValue(item, out var glide))
-        {
-            return 0;
-        }
-        var t = Stopwatch.GetElapsedTime(glide.Started).TotalMilliseconds / glide.Ms;
-        return t >= 1 ? 0 : glide.From * (1 - Spring.Layout.Easing.At(Math.Max(0, t)));
+        return _glides.TryGetValue(item, out var glide)
+            ? RowMotions.Left(glide.From, Stopwatch.GetElapsedTime(glide.Started).TotalMilliseconds, glide.Ms)
+            : 0;
     }
 }

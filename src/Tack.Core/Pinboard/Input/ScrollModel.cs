@@ -67,6 +67,30 @@ public sealed class ScrollModel(MotionClock clock)
         }
     }
 
+    /// <summary>
+    /// How long until a side the row heads to the end of has nothing more to
+    /// show, ms: once it is within <see cref="EdgePx"/> of that end, a little
+    /// before it settles, as a frame-by-frame scroll sees it. 0 when no side
+    /// goes, or it is not moving.
+    /// </summary>
+    public double EdgesMs
+    {
+        get
+        {
+            var (from, to) = (Edges, EdgesAt(Target));
+            var ms = 0.0;
+            if (Moving && from.Left && !to.Left)
+            {
+                ms = Crossing(EdgePx);
+            }
+            if (Moving && from.Right && !to.Right)
+            {
+                ms = Math.Max(ms, Crossing(Max - EdgePx));
+            }
+            return Math.Min(ms, SettleMs);
+        }
+    }
+
     /// <summary>The sides with more prints out of sight with the row at <paramref name="x"/>.</summary>
     public ScrollEdges EdgesAt(double x) => Overflows ? new ScrollEdges(x > EdgePx, x < Max - EdgePx) : default;
 
@@ -158,6 +182,10 @@ public sealed class ScrollModel(MotionClock clock)
         }
         Moving = Position != Target;
     }
+
+    /// <summary>When the approach passes <paramref name="x"/> on its way to the target, ms from now; a target on <paramref name="x"/> is reached only as it settles.</summary>
+    double Crossing(double x) =>
+        x == Target ? double.PositiveInfinity : TauMs * Math.Log((Position - Target) / (x - Target));
 
     /// <summary>One frame, <paramref name="dtMs"/> after the last (or after it started moving).</summary>
     public void Step(double dtMs)

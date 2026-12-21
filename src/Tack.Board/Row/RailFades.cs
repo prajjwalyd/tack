@@ -63,11 +63,12 @@ sealed class RailFades
 
     /// <summary>
     /// The board is <paramref name="width"/> wide and the row overflows or
-    /// not, with more to see on these <paramref name="edges"/>. The width is
-    /// the board's own, never the rail's layout size: that lags a layout
-    /// behind, and the strips kept a narrower board's place.
+    /// not, with more to see on these <paramref name="edges"/>; a side going
+    /// off fades out <paramref name="offInMs"/> from now, as a glide reaches
+    /// its end. The width is the board's own, never the rail's layout size:
+    /// that lags a layout behind, and the strips kept a narrower board's place.
     /// </summary>
-    public void Follow(double width, bool overflows, ScrollEdges edges)
+    public void Follow(double width, bool overflows, ScrollEdges edges, double offInMs = 0)
     {
         if (width != _width)
         {
@@ -83,8 +84,8 @@ sealed class RailFades
             return;
         }
         _edges = edges;
-        Fade(_left, edges.Left);
-        Fade(_right, edges.Right);
+        Fade(_left, edges.Left, offInMs);
+        Fade(_right, edges.Right, offInMs);
     }
 
     /// <summary>On: the rail is clipped and the strips show, their fades starting from nothing. Off: neither.</summary>
@@ -193,14 +194,19 @@ sealed class RailFades
     }
 
     /// <summary>
-    /// Slides the strip's inner stop in (or back out) and shows (or clears)
-    /// the strip with it: off is a clear strip, never two stops that share an offset.
+    /// Slides the strip's inner stop in (or back out, after <paramref name="offInMs"/>)
+    /// and shows (or clears) the strip with it: off is a clear strip, never
+    /// two stops that share an offset. The compositor waits out the delay.
     /// </summary>
-    void Fade(Strip strip, bool on)
+    void Fade(Strip strip, bool on, double offInMs)
     {
         var animation = _compositor.CreateScalarKeyFrameAnimation();
         animation.InsertKeyFrame(1, on ? 1 : 0, _ease);
         animation.Duration = TimeSpan.FromMilliseconds(Math.Max(1, _clock.Scaled(FadeMs)));
+        if (!on && offInMs > 0)
+        {
+            animation.DelayTime = TimeSpan.FromMilliseconds(offInMs);
+        }
         strip.Inner.StartAnimation(nameof(CompositionColorGradientStop.Offset), animation);
         strip.Sprite.StartAnimation(nameof(Visual.Opacity), animation);
     }
