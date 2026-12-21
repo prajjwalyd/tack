@@ -8,7 +8,7 @@
     xmlns:appearance="using:Tack.Settings.Sections.Appearance">
     <StackPanel>
         <TextBlock Text="Appearance" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="4">
             <appearance:SwatchCard x:Name="FeltCard" Heading="Board colour" />
             <appearance:SwatchCard x:Name="FrameCard" Heading="Frame" />
             <appearance:SwatchCard x:Name="PaperCard" Heading="Note paper" />
