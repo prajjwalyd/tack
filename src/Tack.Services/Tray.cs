@@ -5,6 +5,7 @@ using Tack.Core.Updates;
 using Tack.Windows.Host;
 using Tack.Windows.Screenshots;
 using Tack.Windows.Shell;
+using Tack.Windows.Startup;
 
 namespace Tack.Services;
 
@@ -69,10 +70,13 @@ public sealed class Tray : IDisposable
                 ? new MenuItem("Start with Windows", () => _settings.SetAutostart(!autostart), Checked: autostart)
                 : new MenuItem("Start with Windows", () => _openSettings("startup")),
             new MenuItem("Shortcuts…", () => _openSettings("shortcuts")),
-            new MenuItem(UpdateWords.TrayLabel(_updater.Status), OpenUpdates),
-            MenuItem.Separator,
-            new MenuItem("Quit Tack", _quit),
         ]);
+        // The Store updates the Store build.
+        if (!TackPackage.Packaged)
+        {
+            items.Add(new MenuItem(UpdateWords.TrayLabel(_updater.Status), OpenUpdates));
+        }
+        items.AddRange([MenuItem.Separator, new MenuItem("Quit Tack", _quit)]);
         PopupMenu.ShowAtPointer(_host.Handle, items);
     }
 

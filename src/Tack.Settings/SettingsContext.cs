@@ -18,10 +18,10 @@ sealed class SettingsContext
     readonly Action<string> _announce;
 
     public SettingsContext(
-        RemoteSettings settings, string version, FrameworkElement root, DispatcherQueue ui,
+        RemoteSettings settings, string version, bool fromStore, FrameworkElement root, DispatcherQueue ui,
         Action<string> go, Func<bool> onPhonePage, Action focusTop, Action<string> announce)
     {
-        (Settings, Version, Root, Ui) = (settings, version, root, ui);
+        (Settings, Version, FromStore, Root, Ui) = (settings, version, fromStore, root, ui);
         (_go, _onPhonePage, _focusTop, _announce) = (go, onPhonePage, focusTop, announce);
     }
 
@@ -36,6 +36,9 @@ sealed class SettingsContext
 
     /// <summary>The running Tack's version, as "0.3.0".</summary>
     public string Version { get; }
+
+    /// <summary>Tack is the Store build, which the Store updates: no updates of its own to show.</summary>
+    public bool FromStore { get; }
 
     /// <summary>Whether the phone page is showing rather than the list.</summary>
     public bool OnPhonePage => _onPhonePage();

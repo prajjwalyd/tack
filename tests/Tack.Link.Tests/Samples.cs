@@ -61,7 +61,7 @@ static class Samples
         new CheckForUpdate(9),
         new InstallUpdate(10),
         new Mismatch(LinkProtocol.Version + 1),
-        new Snapshot(LinkProtocol.Version, "0.3.1", View, Phone, Update, Monitor),
+        new Snapshot(LinkProtocol.Version, "0.3.1", View, Phone, Update, Monitor, FromStore: true),
         new SettingsChanged(View, Phone),
         new PhoneChanged(Phone),
         new UpdateChanged(Update),

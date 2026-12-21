@@ -12,7 +12,7 @@ namespace Tack.Settings.Sections;
 /// button that fits: check, install, or nothing while it works. The release
 /// notes are the update server's text, so they are only ever shown as text.
 /// Until an updater is handed over (<see cref="Use"/>) the row shows "Check
-/// for updates" with its button off.
+/// for updates" with its button off. The Store build shows only its version.
 /// </summary>
 public sealed partial class UpdatesSection : UserControl, ISettingsSection
 {
@@ -33,6 +33,13 @@ public sealed partial class UpdatesSection : UserControl, ISettingsSection
     {
         _context = context;
         VersionText.Text = $"Version {context.Version}";
+        if (context.FromStore)
+        {
+            // The Store updates its build: only the version stays.
+            GroupTitle.Text = "About";
+            CheckSwitch.Visibility = Visibility.Collapsed;
+            StatusCard.Visibility = Visibility.Collapsed;
+        }
         CheckSwitch.Toggled += context.Settings.SetUpdatesCheck;
         Show(_status);
     }

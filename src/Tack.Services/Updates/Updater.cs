@@ -21,7 +21,8 @@ namespace Tack.Services.Updates;
 /// downloads wait on the thread pool, and <see cref="StatusChanged"/> is
 /// raised on the UI thread. A development build, and any build run against
 /// other folders (TACK_HOME), never checks or installs: it would replace the
-/// installed Tack. It says so in the trace and stays Idle.
+/// installed Tack. Nor does the Store build, which the Store updates. It says
+/// so in the trace and stays Idle.
 /// </remarks>
 public sealed class Updater : IUpdater, IDisposable
 {
@@ -39,7 +40,7 @@ public sealed class Updater : IUpdater, IDisposable
     IUiTimer? _timer;
 
     /// <param name="quit">The app's own Quit, which ends Tack once the installer has started.</param>
-    /// <param name="disabled">A development build, or one run against other folders: never check or install.</param>
+    /// <param name="disabled">A development build, one run against other folders, or the Store build: never check or install.</param>
     public Updater(SettingsChanges settings, Storage storage, IUiQueue ui, Action quit, bool disabled) =>
         (_settings, _storage, _ui, _quit, _disabled) = (settings, storage, ui, quit, disabled);
 
@@ -78,7 +79,7 @@ public sealed class Updater : IUpdater, IDisposable
     {
         if (_disabled)
         {
-            DevTrace.Write("updates: this build does not install updates (a development build, or TACK_HOME is set)");
+            DevTrace.Write("updates: this build does not install updates (a development build, TACK_HOME is set, or the Store updates it)");
             return Status;
         }
         UpdateOffer? offer;
@@ -132,7 +133,7 @@ public sealed class Updater : IUpdater, IDisposable
     {
         if (_disabled)
         {
-            DevTrace.Write("updates: this build does not look for updates (a development build, or TACK_HOME is set)");
+            DevTrace.Write("updates: this build does not look for updates (a development build, TACK_HOME is set, or the Store updates it)");
             return Status;
         }
         var settingOn = _settings.Current.Updates.Check;

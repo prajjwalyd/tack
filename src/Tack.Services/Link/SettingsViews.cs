@@ -2,6 +2,7 @@ using Tack.Core.Phone;
 using Tack.Core.Updates;
 using Tack.Link;
 using Tack.Link.FromTack;
+using Tack.Windows.Startup;
 
 namespace Tack.Services.Link;
 
@@ -12,7 +13,7 @@ static class SettingsViews
         new(settings.Current, settings.Autostart, settings.Shortcuts, settings.AutostartBlock);
 
     public static Snapshot Snapshot(SettingsChanges settings, IPhoneLink phone, IUpdater updater, AppState state) =>
-        new(LinkProtocol.Version, BuildInfo.Version, View(settings), phone.State(settings.Current.Phone), updater.Status, Monitor(state));
+        new(LinkProtocol.Version, BuildInfo.Version, View(settings), phone.State(settings.Current.Phone), updater.Status, Monitor(state), TackPackage.Packaged);
 
     /// <summary>The monitor the board is down on, or will come down on: under the pointer, as a reveal picks it.</summary>
     public static BoardMonitor Monitor(AppState state)

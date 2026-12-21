@@ -13,7 +13,7 @@
         <Thickness x:Key="ExpanderHeaderBorderThickness">0</Thickness>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="About &amp; updates" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
+        <TextBlock x:Name="GroupTitle" Text="About &amp; updates" Style="{StaticResource SettingsGroupTitle}" AutomationProperties.HeadingLevel="Level2" />
         <StackPanel Spacing="4">
             <Border Style="{StaticResource SettingsCard}">
                 <Grid Style="{StaticResource SettingsRow}">
@@ -29,7 +29,7 @@
             </Border>
             <controls:SwitchRow x:Name="CheckSwitch" Glyph="&#xE823;" Title="Check for updates when Tack starts"
                                 Description="Tack looks for a new version once each time it starts" />
-            <Border Style="{StaticResource SettingsCard}">
+            <Border x:Name="StatusCard" Style="{StaticResource SettingsCard}">
                 <Grid x:Name="StatusRow" Style="{StaticResource SettingsRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
