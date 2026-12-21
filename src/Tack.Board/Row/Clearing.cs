@@ -7,16 +7,16 @@ namespace Tack.Board.Row;
 
 /// <summary>
 /// Clear board, on the board, as the XAML board's: the unkept prints in view
-/// fall one after another (the rest simply go), the notice pill offers Undo,
+/// fall one after another (the rest simply go), the notice slip offers Undo,
 /// and Undo hangs each one back with the tilt and pin colour it had, the row
 /// laid out at once and scrolled back where it was. UI thread only.
 /// </summary>
-sealed class Clearing(BoardContext board, NoticePill notice, Announcer announcer, OrderHold order)
+sealed class Clearing(BoardContext board, NoticeSlip notice, Announcer announcer, OrderHold order)
 {
     /// <summary>Between one cleared print's fall and the next, ms at Slow. Class A.</summary>
     const double StaggerMs = 70;
 
-    /// <summary>The last clear's tilts and pin colours, by print id, kept for Undo until the pill goes.</summary>
+    /// <summary>The last clear's tilts and pin colours, by print id, kept for Undo until the slip goes.</summary>
     Dictionary<string, (double Tilt, PinColor Color)> _looks = [];
 
     /// <summary>Lays the board out, gliding or not: the board's own.</summary>
@@ -25,7 +25,7 @@ sealed class Clearing(BoardContext board, NoticePill notice, Announcer announcer
     /// <summary>
     /// The app cleared <paramref name="prints"/>: <paramref name="remove"/> takes
     /// each off the board after its stagger (ms at Slow), falling if it is in
-    /// view, and the pill offers <paramref name="undo"/> until it goes, then
+    /// view, and the slip offers <paramref name="undo"/> until it goes, then
     /// calls <paramref name="dismiss"/>.
     /// </summary>
     public void Clear(IReadOnlyList<Print> prints, Action undo, Action dismiss, Action<string, double, bool> remove)

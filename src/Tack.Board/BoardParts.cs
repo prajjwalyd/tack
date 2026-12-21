@@ -25,8 +25,9 @@ sealed class BoardParts
         _board = board;
         Sounds = new Sounds(board);
         Announcer = new Announcer(board);
-        Notice = new NoticePill(board, Announcer);
         Tip = new TipSlip(board);
+        Notice = new NoticeSlip(board, Announcer, Tip);
+        Tip.Moved += Notice.Rehang;
         Swings = new Swings(board);
         Gusts = new Gusts(board);
         Leaving = new Leaving(board, Sounds);
@@ -60,7 +61,7 @@ sealed class BoardParts
     /// <summary>What screen readers are told; the seam the board's provider will speak from.</summary>
     public Announcer Announcer { get; }
 
-    public NoticePill Notice { get; }
+    public NoticeSlip Notice { get; }
 
     public TipSlip Tip { get; }
 

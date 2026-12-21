@@ -111,6 +111,18 @@ public class BoardMotionsTests
     }
 
     [Fact]
+    public void A_notice_eases_in_from_a_little_higher_and_only_fades_under_reduced_motion()
+    {
+        var notice = NoticeMotions.In(Slow, reduced: false).Sample();
+        Assert.Equal((0.0, -4.0, 0.98), (notice.ValueAt(Channel.Opacity, 0), notice.ValueAt(Channel.Y, 0), notice.ValueAt(Channel.Scale, 0)));
+        Assert.Equal((1.0, 0.0, 1.0), (notice.ValueAt(Channel.Opacity, 1), notice.ValueAt(Channel.Y, 1), notice.ValueAt(Channel.Scale, 1)));
+        Assert.Equal([Channel.Opacity], NoticeMotions.In(Slow, reduced: true).Sample().Channels);
+        Assert.Equal([Channel.Opacity], NoticeMotions.Out(Slow, reduced: false).Sample().Channels);
+        var countdown = NoticeMotions.Countdown(5000).Sample();
+        Assert.Equal((5000.0, 1.0, 0.0), (countdown.Duration, countdown.ValueAt(Channel.ScaleX, 0), countdown.ValueAt(Channel.ScaleX, 1)));
+    }
+
+    [Fact]
     public void A_new_picture_shows_through_its_cover_as_the_picture_fading_in_from_three_tenths_did()
     {
         var cover = BoardMotions.PictureFlash(Slow).Sample();

@@ -6,19 +6,28 @@ using Tack.Core.Threading;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The short notice under the board ("Already pinned"...), also said aloud,
-/// as the XAML board's: it eases in, stays up for its reading time, and
-/// fades out. A notice that arrives while the board is tucked is held and
-/// shown once the next reveal is at rest, unless it is older than two seconds
-/// by then; one that arrives before the board can draw waits for its devices;
-/// the tuck takes a shown one away at once. After a clear it offers Undo for
-/// five seconds, its bar counting them down (<see cref="Offer"/>); other
-/// notices wait meanwhile, and the board takes the pointer down to it. When
-/// it goes without Undo, by its time or a tuck, the clear is let go
-/// (<c>dismiss</c>). UI thread only.
+/// The short notice under the board ("Already pinned"...), a paper slip
+/// pinned to its bottom edge (<see cref="NoticeLook"/>), also said aloud: it
+/// eases in, stays up for its reading time, and fades out (it only fades
+/// under reduced motion). While the tip shows, the slip hangs under it,
+/// never over it. A notice that arrives while the board is tucked is held
+/// and shown once the next reveal is at rest, unless it is older than two
+/// seconds by then; one that arrives before the board can draw waits for
+/// its devices; the tuck takes a shown one away at once. After a clear it
+/// offers Undo for five seconds, its line counting them down
+/// (<see cref="Offer"/>); other notices wait meanwhile, and the board takes
+/// the pointer down to it. When it goes without Undo, by its time or a tuck,
+/// the clear is let go (<c>dismiss</c>). UI thread only.
 /// </summary>
-sealed class NoticePill(BoardContext board, Announcer announcer)
+/// <param name="tip">The one-time tip: the slip hangs under it while it shows.</param>
+sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
 {
+    /// <summary>The slip hangs this far over the board's bottom edge, as the tip does.</summary>
+    const double Overlap = 12;
+
+    /// <summary>Room between the tip's foot and a slip hung under it.</summary>
+    const double UnderTip = 8;
+
     /// <summary>Reading time for the words on it. Class D.</summary>
     const double ShowMs = 1800;
 
@@ -27,9 +36,6 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
 
     /// <summary>A held notice older than this at the reveal is dropped. Class C.</summary>
     const double StaleMs = 2000;
-
-    const double InMs = 200;
-    const double OutMs = 240;
 
     NoticeLook? _look;
     (string Text, long At)? _held;
@@ -44,13 +50,13 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
     bool _undoPressed;
     bool _undoFocused;
 
-    /// <summary>The words on the pill now, or null when it is not up.</summary>
+    /// <summary>The words on the slip now, or null when it is not up.</summary>
     public string? Showing { get; private set; }
 
-    /// <summary>The pill offers Undo.</summary>
+    /// <summary>The slip offers Undo.</summary>
     public bool OffersUndo => _undo is not null;
 
-    /// <summary>Undo on the window, logical px, while it shows on the pill.</summary>
+    /// <summary>Undo on the window, logical px, while it shows on the slip.</summary>
     public Core.Geometry.LogicalRect? UndoRect => _undo is null ? null : _look?.UndoRect;
 
     /// <summary>Undo came or went: the keyboard and the screen readers follow.</summary>
@@ -72,7 +78,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
 
     /// <summary>
     /// A clear of <paramref name="count"/> prints from a board
-    /// <paramref name="width"/> wide: the pill offers <paramref name="undo"/>
+    /// <paramref name="width"/> wide: the slip offers <paramref name="undo"/>
     /// for five seconds, then calls <paramref name="dismiss"/>. While the
     /// board is up nothing can be undone, so the clear is let go at once.
     /// </summary>
@@ -85,10 +91,10 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         }
         _held = null;
         _clearedWidth = width;
-        Show(ClearLabels.Shown(count), undo, dismiss, ClearLabels.Said(count));
+        Show(ClearLabels.Shown, undo, dismiss, ClearLabels.Said(count));
     }
 
-    /// <summary>Undoes the clear the pill offers; false if it offers none.</summary>
+    /// <summary>Undoes the clear the slip offers; false if it offers none.</summary>
     public bool TryUndo()
     {
         if (_undo is not { } undo)
@@ -166,11 +172,10 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         (_showTimer, _hideTimer) = (null, null);
         _motion?.Cancel();
         _motion = null;
-        _look?.Hide();
-        Showing = null;
+        Hide();
     }
 
-    /// <summary>Less motion was asked for, as the XAML board's: a pill going out is gone, one coming in or up is simply there, its bar full.</summary>
+    /// <summary>Less motion was asked for, as the XAML board's: a slip going out is gone, one coming in or up is simply there, its line full.</summary>
     public void ReducedChanged()
     {
         if (!board.Reduced || _look is null || Showing is null || board.Frame is not { } frame)
@@ -184,13 +189,13 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         }
         _motion?.Cancel();
         _motion = null;
-        frame.Keyframer.Set(_look.Bar, Channel.ScaleX, 1);
+        frame.Keyframer.Set(_look.Countdown, Channel.ScaleX, 1);
         frame.Keyframer.Set(_look.Visual, Channel.Opacity, 1);
         frame.Keyframer.Set(_look.Visual, Channel.Y, 0);
         frame.Keyframer.Set(_look.Visual, Channel.Scale, 1);
     }
 
-    /// <summary>The frame is let go of: the pill goes with it.</summary>
+    /// <summary>The frame is let go of: the slip goes with it.</summary>
     public void Release()
     {
         Tucking();
@@ -217,53 +222,59 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         _showTimer = null;
         _motion?.Cancel();
         (_undo, _dismiss) = (undo, dismiss);
-        look.Show(text, frame.Place.LogicalWidth, painting, undo is not null);
+        look.Show(text, frame.Place.LogicalWidth, Top, painting, undo is not null);
+        frame.NoticeFoot = look.Foot;
         (_undoOver, _undoPressed) = (false, false);
         PaintUndo();
         Showing = text;
-        var reduced = board.Reduced;
         if (undo is not null)
         {
             Hold(frame, true);
-            // The bar counts Undo's time down; under reduced motion it stays full.
-            frame.Keyframer.Set(look.Bar, Channel.ScaleX, 1);
-            if (!reduced)
+            // The line counts Undo's time down; under reduced motion it stays full.
+            frame.Keyframer.Set(look.Countdown, Channel.ScaleX, 1);
+            if (!board.Reduced)
             {
-                frame.Keyframer.Play(new Timeline(UndoShowMs, fill: Fill.Forwards)
-                    .Key(0, new Pose { ScaleX = 1 }).Key(1, new Pose { ScaleX = 0 }).Sample(), look.Bar);
+                frame.Keyframer.Play(NoticeMotions.Countdown(UndoShowMs).Sample(), look.Countdown);
             }
         }
-        // Under reduced motion it is simply there, and simply goes, as the XAML board's since Clear board.
-        if (reduced)
-        {
-            frame.Keyframer.Set(look.Visual, Channel.Opacity, 1);
-            frame.Keyframer.Set(look.Visual, Channel.Y, 0);
-            frame.Keyframer.Set(look.Visual, Channel.Scale, 1);
-        }
-        else
-        {
-            _motion = frame.Keyframer.Play(In(), look.Visual);
-        }
+        _motion = frame.Keyframer.Play(NoticeMotions.In(board.Clock, board.Reduced).Sample(), look.Visual);
         var stay = undo is null ? ShowMs : UndoShowMs;
         _hideTimer = board.Timers.Later(MotionClock.Fixed(stay, "reading time for the text on it"), () =>
         {
             _hideTimer = null;
-            void Finish()
+            _motion = frame.Keyframer.Play(NoticeMotions.Out(board.Clock, board.Reduced).Sample(), look.Visual, () =>
             {
                 _motion = null;
-                look.Hide();
-                Showing = null;
+                Hide();
                 Dismiss();
-            }
-            if (board.Reduced)
-            {
-                Finish();
-            }
-            else
-            {
-                _motion = frame.Keyframer.Play(Out(), look.Visual, Finish);
-            }
+            });
         });
+    }
+
+    /// <summary>Where the slip's top hangs: over the board's bottom edge, or under the tip while it shows.</summary>
+    double Top => tip.Foot is { } foot ? foot + UnderTip : Core.Pinboard.BoardMetrics.BoardHeight - Overlap;
+
+    /// <summary>The tip came or went: a slip up hangs where it now should, and Undo is where it now is.</summary>
+    public void Rehang()
+    {
+        if (_look is not { } look || Showing is null || board.Frame is not { } frame)
+        {
+            return;
+        }
+        look.Move(Top);
+        frame.NoticeFoot = look.Foot;
+        if (_undo is not null)
+        {
+            board.Input.Laid(frame);
+            UndoChanged?.Invoke();
+        }
+    }
+
+    void Hide()
+    {
+        _look?.Hide();
+        Showing = null;
+        board.Frame?.NoticeFoot = null;
     }
 
     /// <summary>A clear still offered is let go: its prints' files may now be recycled.</summary>
@@ -278,7 +289,7 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         dismiss?.Invoke();
     }
 
-    /// <summary>The board takes the pointer down to the pill while Undo is offered, and the app hears where and keeps it down.</summary>
+    /// <summary>The board takes the pointer down to the slip while Undo is offered, and the app hears where and keeps it down.</summary>
     void Hold(BoardFrame frame, bool on)
     {
         frame.UndoWidth = on ? Math.Max(_clearedWidth, frame.Width) : null;
@@ -286,15 +297,4 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         board.Actions.OfferingUndo(on);
         UndoChanged?.Invoke();
     }
-
-    /// <summary>Eases in from a little higher and smaller.</summary>
-    SampledMotion In() =>
-        new Timeline(board.Clock.Scaled(InMs), easing: CubicBezier.QuickOut, fill: Fill.Forwards)
-            .Key(0, new Pose { Opacity = 0, Y = -4, Scale = 0.98 }).Key(1, Pose.None with { Opacity = 1 }).Sample();
-
-    SampledMotion Out() =>
-        new Timeline(board.Clock.Scaled(OutMs), easing: CubicBezier.EaseIn, fill: Fill.Forwards)
-            .Key(0, new Pose { Opacity = 1 })
-            .Key(1, new Pose { Opacity = 0 })
-            .Sample();
 }
