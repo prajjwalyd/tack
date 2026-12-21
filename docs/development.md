@@ -75,8 +75,14 @@ rest of the screen:
   harness, `src/Tack.Board.Harness`) with the same synthetic prints, one
   above the other. `board-shot.ps1 -Data <folder>` runs on that home.
 - `measure-board.ps1 -Exe <published Tack.Board.Harness.exe>`: the
-  composition board's memory idle, shown and after it lets go, and its
-  reveals to their first commit, read from outside without waking it.
+  composition board's memory idle, shown and after it lets go, its
+  reveals to their first commit, its wake-ups while shown and still, and
+  its CPU while wheel notches are posted to it, read from outside without
+  waking it. `-Hover` also rests the real pointer on a print for 3 s.
+  The harness stands in for the app with logged fake actions: a click,
+  Keep, unpin, the menu, a drag out or a drop on the board is written to
+  its `--log`, never done (the clipboard is never touched; a drag out
+  carries a throwaway copy from `%TEMP%\tack-board-harness-drags`).
 
 A debug Tack also opens Settings, as its tray does, when its own window is
 posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script

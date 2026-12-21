@@ -9,7 +9,8 @@ namespace Tack.Board.Motion;
 /// Plays the board's motions on the compositor, off the UI thread, as the
 /// XAML board's keyframer does: an easing from Core becomes keyframes played
 /// straight between them, so every easing is exactly Core's. So far only
-/// transitions (from wherever a channel is) are needed. Channels map to a
+/// transitions (from wherever a channel is) and sampled motions (the copied
+/// badge, the glint) are needed. Channels map to a
 /// layer's properties: opacity, Translation.X and .Y (the layer needs a
 /// Translation property, see <see cref="EnableTranslation"/>), Scale
 /// (uniform) or Scale.X and .Y (not both on one layer), and
@@ -33,6 +34,44 @@ sealed class Keyframer(Compositor compositor)
     public int Running => _playing.Count;
 
     CompositionEasingFunction Linear => _linear ??= compositor.CreateLinearEasingFunction();
+
+    /// <summary>
+    /// Plays <paramref name="motion"/> on <paramref name="visual"/>, after
+    /// <paramref name="extraDelayMs"/> more than its own delay. A fill
+    /// backwards shows the first frame during the delay; without a fill
+    /// forwards the layer goes back to the underlying values at the end.
+    /// <paramref name="done"/> runs when it ends, not when it is cancelled.
+    /// </summary>
+    public Playing Play(SampledMotion motion, Visual visual, Action? done = null, double extraDelayMs = 0)
+    {
+        var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        var started = new List<(string, KeyFrameAnimation)>();
+        foreach (var channel in motion.Channels)
+        {
+            KeyFrameAnimation animation = channel == Channel.Scale ? ScaleFrames(motion) : ScalarFrames(motion, channel);
+            Time(animation, motion.Duration, motion.Delay + extraDelayMs, motion.Fill is Fill.Backwards or Fill.Both);
+            started.Add((PropertyOf(channel), animation));
+        }
+        var playing = Start(visual, started);
+        batch.End();
+        batch.Completed += (_, _) =>
+        {
+            if (!playing.Finish())
+            {
+                return;
+            }
+            if (motion.Fill is Fill.None or Fill.Backwards)
+            {
+                // Only what no later motion has taken over.
+                foreach (var channel in motion.Channels.Where(c => playing.Properties.Contains(PropertyOf(c))))
+                {
+                    Hold(visual, channel, motion.Underlying(channel));
+                }
+            }
+            done?.Invoke();
+        };
+        return playing;
+    }
 
     /// <summary>
     /// Glides one channel from wherever it is now, mid-motion or not, to
@@ -135,6 +174,29 @@ sealed class Keyframer(Compositor compositor)
         }
         _playing.Add(playing);
         return playing;
+    }
+
+    ScalarKeyFrameAnimation ScalarFrames(SampledMotion motion, Channel channel)
+    {
+        var animation = compositor.CreateScalarKeyFrameAnimation();
+        var values = motion[channel];
+        for (var i = 0; i < motion.Times.Count; i++)
+        {
+            animation.InsertKeyFrame((float)motion.Times[i], (float)values[i], Linear);
+        }
+        return animation;
+    }
+
+    Vector3KeyFrameAnimation ScaleFrames(SampledMotion motion)
+    {
+        var animation = compositor.CreateVector3KeyFrameAnimation();
+        var values = motion[Channel.Scale];
+        for (var i = 0; i < motion.Times.Count; i++)
+        {
+            var s = (float)values[i];
+            animation.InsertKeyFrame((float)motion.Times[i], new Vector3(s, s, 1), Linear);
+        }
+        return animation;
     }
 
     /// <summary>Puts a channel at <paramref name="value"/> and keeps it there, sub-properties included.</summary>

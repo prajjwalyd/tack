@@ -15,7 +15,7 @@ namespace Tack.Board.Scene;
 /// <item>Board: the hinged board, 174 tall at y -24, turning about (50%, 24) to fold up under the edge.</item>
 /// <item>Cork: the chrome, the board's whole size.</item>
 /// <item>Rail: the row's viewport, from the screen edge 360 down into the overhang; clipped at the board's sides when the row overflows.</item>
-/// <item>Track: the row itself, at the board's centre less the scroll: prints sit at x relative to it.</item>
+/// <item>Track: the row itself, at the board's centre, moved left by the scroll (its translation): prints sit at x relative to it.</item>
 /// <item>Strips: the edge fades, just above the rail.</item>
 /// <item>Veil: the unlit veil over everything on the board, shown while folded.</item>
 /// </list>
@@ -36,6 +36,7 @@ sealed class BoardScene
         Rail = compositor.CreateContainerVisual();
         Rail.Offset = new Vector3(0, (float)BoardMetrics.TopHidden, 0);
         Track = compositor.CreateContainerVisual();
+        Keyframer.EnableTranslation(Track);
         Strips = compositor.CreateContainerVisual();
         Strips.Offset = Rail.Offset;
         _veilBrush = compositor.CreateColorBrush();
@@ -74,9 +75,9 @@ sealed class BoardScene
     /// <summary>
     /// Lays the tree out for a board <paramref name="width"/> wide in a window
     /// <paramref name="window"/> wide (logical px) on a monitor at <paramref name="scale"/>,
-    /// with the row scrolled to <paramref name="scroll"/>.
+    /// The scroll is the track's translation, the scroller's to move.
     /// </summary>
-    public void Layout(double window, double width, double scale, double scroll)
+    public void Layout(double window, double width, double scale)
     {
         var w = (float)width;
         Root.Scale = new Vector3((float)scale, (float)scale, 1);
@@ -86,7 +87,7 @@ sealed class BoardScene
         Board.Size = new Vector2(w, (float)BoardMetrics.ElementHeight);
         Chrome.Resize(width);
         Rail.Size = new Vector2(w, (float)BoardMetrics.RailHeight);
-        Track.Offset = new Vector3((float)(width / 2 - scroll), 0, 0);
+        Track.Offset = new Vector3((float)(width / 2), 0, 0);
         Veil.Size = Board.Size;
         _veilClip.Resize(width, BoardMetrics.ElementHeight);
     }

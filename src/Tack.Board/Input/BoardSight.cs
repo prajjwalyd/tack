@@ -1,0 +1,60 @@
+using Tack.Board.Prints;
+using Tack.Board.Row;
+using Tack.Core.Pinboard.Input;
+
+namespace Tack.Board.Input;
+
+/// <summary>
+/// What the pointer can see of the board: whether it is down, the row and
+/// where it is scrolled, the frame's place and scale, which print is hovered
+/// or dragged out, and what is under a point (<see cref="BoardHits"/> on the
+/// row as it shows now, the hovered print's buttons where its card is
+/// headed). The board keeps it current. UI thread only.
+/// </summary>
+sealed class BoardSight(PrintRow row, RowScroller scroller)
+{
+    public PrintRow Row { get; } = row;
+
+    public RowScroller Scroller { get; } = scroller;
+
+    /// <summary>The board's frame while it is made.</summary>
+    public BoardFrame? Frame { get; set; }
+
+    /// <summary>The board is down (or coming down): it takes presses and the wheel.</summary>
+    public bool Revealed { get; set; }
+
+    /// <summary>The print whose file is being dragged out, if any: it is never hovered, and the board takes no drop.</summary>
+    public string? DraggingId { get; set; }
+
+    /// <summary>The print with the hover look, if any.</summary>
+    public PrintItem? Hovered { get; set; }
+
+    /// <summary>What the board draws with now, for captions; null until the devices are ready.</summary>
+    public Func<Painting?> Painting { get; set; } = () => null;
+
+    /// <summary>The board's colours, once it has them.</summary>
+    public Func<Theme.BoardTheme?> Theme { get; set; } = () => null;
+
+    public bool Reduced => Frame?.Kit.Reduced ?? false;
+
+    /// <summary>A point on the window in physical px, in logical px.</summary>
+    public (double X, double Y) Logical(int x, int y) => Frame is { } frame ? (x / frame.Place.Scale, y / frame.Place.Scale) : (x, y);
+
+    /// <summary>What is under (<paramref name="x"/>, <paramref name="y"/>), logical px on the window.</summary>
+    public BoardHit Hit(double x, double y)
+    {
+        if (Frame is not { } frame)
+        {
+            return BoardHit.Outside;
+        }
+        var buttons = Hovered is { View: { ButtonsShown: true } } hovered ? Row.IndexOf(hovered) : -1;
+        var pose = Hovered?.View?.Pose ?? default;
+        return BoardHits.At(Row.Current, frame.StageX, Scroller.Position, x, y, buttons, pose);
+    }
+
+    /// <summary>The print a hit is on, if any.</summary>
+    public PrintItem? ItemOf(BoardHit hit) => hit.OnPrint && hit.Index < Row.Items.Count ? Row.Items[hit.Index] : null;
+
+    /// <summary>The print with id <paramref name="id"/>, if it is on the board.</summary>
+    public PrintItem? Find(string id) => Row.Items.FirstOrDefault(item => item.Id == id);
+}

@@ -1,0 +1,67 @@
+using Tack.Board.Prints;
+using Tack.Core.Diagnostics;
+using Tack.Core.Threading;
+using Tack.Services.Pinboard;
+
+namespace Tack.Board.Input;
+
+/// <summary>
+/// Dragging a print out of the board to another app, as the XAML board's
+/// print drag, with OLE's drag loop: started from the press that moved past
+/// the drag distance, once the app has the print's file (it may still be
+/// writing a capture, and marks the drag so the board never tucks under it).
+/// It carries the print's file or folder as Explorer would, so it can be
+/// dropped wherever Windows takes a file, and a note's text too; the file's
+/// picture follows the pointer (<see cref="DragOutData"/>). The app hears
+/// when it is over, and unpins the print if the drop moved its file away. UI thread only.
+/// </summary>
+sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
+{
+    /// <summary>Asks the app for <paramref name="item"/>'s file, then drags it out; returns at once.</summary>
+    public void Start(PrintItem item)
+    {
+        Task<string?> asked;
+        try
+        {
+            asked = actions.DragOutAsync(item.Id);
+        }
+        catch (Exception e)
+        {
+            DevTrace.Write($"drag: {item.Id} cannot be dragged out: {e.Message}");
+            actions.DragOutEnded(item.Id, null);
+            return;
+        }
+        // The drag loop runs on the UI thread, with the button still held: it starts as soon as the file is known.
+        asked.ContinueWith(task => ui.Post(() => Drag(item, task)), TaskScheduler.Default);
+    }
+
+    void Drag(PrintItem item, Task<string?> asked)
+    {
+        var path = asked.IsCompletedSuccessfully ? asked.Result : null;
+        if (path is null || sight.Frame is not { } frame)
+        {
+            actions.DragOutEnded(item.Id, path);
+            return;
+        }
+        // The drag loop runs no dispatcher work, so the compositor commits nothing while it runs:
+        // the peel the app just asked for is committed first.
+        frame.Compositor.RequestCommitAsync().Completed = (_, _) => ui.Post(() => Loop(item, path, frame));
+    }
+
+    void Loop(PrintItem item, string path, BoardFrame frame)
+    {
+        try
+        {
+            var effect = DragOutData.Drag(frame.Input.Handle, path, item.Print, sight.Painting()?.Devices);
+            DevTrace.Write($"drag: {item.Id} dropped with effect {effect}");
+        }
+        catch (Exception e)
+        {
+            DevTrace.Write($"drag: {item.Id} did not start: {e.Message}");
+        }
+        finally
+        {
+            actions.DragOutEnded(item.Id, path);
+        }
+    }
+}

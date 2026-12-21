@@ -6,7 +6,6 @@ using Tack.Core.Geometry;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.HiDpi;
-using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Tack.Board.Hosting;
@@ -15,10 +14,11 @@ namespace Tack.Board.Hosting;
 /// The board's window: a plain popup over one monitor's work area, topmost,
 /// never activated, kept out of Alt+Tab and the taskbar, aware of each
 /// monitor's DPI, and with no redirection bitmap: its only content is the
-/// compositor's. A window region the size of what the board draws makes the
-/// rest of it see-through to the pointer, so clicks outside the board reach
-/// the apps below and <see cref="PointerLeft"/> says the pointer left, with
-/// no polling. UI thread only.
+/// compositor's, clipped by a window region to what the board draws (the
+/// board and its shadow). It never takes the pointer, not even over the
+/// board: layered and transparent to it, every click falls through to the
+/// window under it. The board's input window, over it, takes the pointer
+/// where the board does. UI thread only.
 /// </summary>
 sealed unsafe class BoardWindow : IDisposable
 {
@@ -27,7 +27,6 @@ sealed unsafe class BoardWindow : IDisposable
     static readonly Dictionary<nint, BoardWindow> s_windows = [];
     static bool s_registered;
 
-    bool _tracking;
     Rect? _region;
 
     public BoardWindow(BoardPlace place)
@@ -43,7 +42,8 @@ sealed unsafe class BoardWindow : IDisposable
             {
                 hwnd = PInvoke.CreateWindowEx(
                     WINDOW_EX_STYLE.WS_EX_NOREDIRECTIONBITMAP | WINDOW_EX_STYLE.WS_EX_TOPMOST
-                        | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE,
+                        | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE
+                        | WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT,
                     name, name, WINDOW_STYLE.WS_POPUP,
                     place.Position.X, place.Position.Y, place.Size.W, place.Size.H,
                     HWND.Null, HMENU.Null, instance, null);
@@ -57,14 +57,13 @@ sealed unsafe class BoardWindow : IDisposable
         {
             throw new Win32Exception();
         }
+        // Layered only to be transparent to the pointer: fully opaque, the compositor's content shows as it is.
+        PInvoke.SetLayeredWindowAttributes(hwnd, default, 255, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
         Handle = (nint)hwnd.Value;
         s_windows[Handle] = this;
     }
 
     public nint Handle { get; }
-
-    /// <summary>The pointer left the window's region (it had been over it).</summary>
-    public event Action? PointerLeft;
 
     HWND Hwnd => (HWND)Handle;
 
@@ -78,7 +77,7 @@ sealed unsafe class BoardWindow : IDisposable
 
     public void Hide() => PInvoke.ShowWindow(Hwnd, SHOW_WINDOW_CMD.SW_HIDE);
 
-    /// <summary>Only <paramref name="area"/> (physical px, relative to the window) is the window's: drawn, and taking the pointer.</summary>
+    /// <summary>Only <paramref name="area"/> (physical px, relative to the window) is drawn.</summary>
     public void SetRegion(Rect area)
     {
         if (area == _region)
@@ -123,23 +122,6 @@ sealed unsafe class BoardWindow : IDisposable
         s_registered = true;
     }
 
-    void Moved()
-    {
-        if (_tracking)
-        {
-            return;
-        }
-        // One request per visit: Windows says once when the pointer leaves the region.
-        var track = new TRACKMOUSEEVENT { cbSize = (uint)sizeof(TRACKMOUSEEVENT), dwFlags = TRACKMOUSEEVENT_FLAGS.TME_LEAVE, hwndTrack = Hwnd };
-        _tracking = PInvoke.TrackMouseEvent(ref track);
-    }
-
-    void Left()
-    {
-        _tracking = false;
-        PointerLeft?.Invoke();
-    }
-
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     static LRESULT WndProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam)
     {
@@ -151,12 +133,6 @@ sealed unsafe class BoardWindow : IDisposable
                     return (LRESULT)(nint)PInvoke.MA_NOACTIVATE;
                 case PInvoke.WM_DPICHANGED:
                     // The board places its window itself, at each reveal, in the new monitor's pixels.
-                    return default;
-                case PInvoke.WM_MOUSEMOVE when s_windows.TryGetValue((nint)hwnd.Value, out var window):
-                    window.Moved();
-                    return default;
-                case PInvoke.WM_MOUSELEAVE when s_windows.TryGetValue((nint)hwnd.Value, out var window):
-                    window.Left();
                     return default;
             }
         }

@@ -15,21 +15,25 @@ namespace Tack.Board.Row;
 /// get theirs too, and none are dropped; once it has tucked, exactly the
 /// prints in view keep theirs, so a warm reveal draws at once. UI thread only.
 /// </summary>
-sealed class PrintViews(BoardScene scene, Compositor compositor)
+sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
 {
     /// <summary>While the board is down, prints this share of the board's width past either side get their visuals.</summary>
     public const double AheadShare = 0.5;
 
-    /// <summary>Every print near the view (<paramref name="share"/> of the board's width past it) gets its visuals, blank or drawn.</summary>
-    public void Wake(PrintRow row, double share, BoardTheme theme, Painting? painting)
+    /// <summary>
+    /// Every print near the view (<paramref name="share"/> of the board's width
+    /// past it, and past where the row is <paramref name="heading"/> while it
+    /// glides) gets its visuals, blank or drawn.
+    /// </summary>
+    public void Wake(PrintRow row, double share, BoardTheme theme, Painting? painting, double? heading = null)
     {
-        foreach (var item in row.Near(share))
+        foreach (var item in row.Near(share, heading))
         {
             if (item.View is not null)
             {
                 continue;
             }
-            var view = new PrintVisual(compositor);
+            var view = new PrintVisual(compositor, kit);
             item.View = view;
             view.Resize(item.W, item.H);
             view.PlaceAt(item.X, item.Y);
@@ -59,7 +63,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor)
             {
                 view.Resize(item.W, item.H);
                 view.PlaceAt(item.X, item.Y);
-                view.SetKept(item.Print.Kept);
+                view.SetKept(item.Print.Kept, animate: true);
             }
         }
     }
