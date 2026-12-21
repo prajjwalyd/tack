@@ -1,7 +1,7 @@
 using Tack.Core.Threading;
 using Windows.System;
 
-namespace Tack.Board.Hosting;
+namespace Tack.Board.Harness;
 
 /// <summary>A one-shot <see cref="IUiTimer"/> over a Windows.System <see cref="DispatcherQueueTimer"/>.</summary>
 sealed class SystemUiTimer : IUiTimer

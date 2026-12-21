@@ -4,14 +4,13 @@ using Tack.Core.Pinboard.Words;
 namespace Tack.Core.Pinboard.Access;
 
 /// <summary>
-/// The board as screen readers see it, as the XAML board's automation peers
-/// showed it: under the board's window, a horizontal list named "Tack board"
-/// whose items are the prints it holds, in row order, each named in words
-/// (<see cref="Labels.For"/>) with its Keep and Unpin buttons as children;
-/// then the status line that holds what was last said; then, while it shows,
-/// the tip with its words and its close button. The felt, the hint card, the
-/// captions and the pins are only pictures and are not in it. An empty
-/// board's list says how to fill it.
+/// The board as screen readers see it: under the board's window, a horizontal
+/// list named "Tack board" whose items are the prints it holds, in row order,
+/// each named in words (<see cref="Labels.For"/>) with its Keep and Unpin
+/// buttons as children; then the status line that holds what was last said;
+/// then, while it shows, the tip with its words and its close button. The felt,
+/// the hint card, the captions and the pins are only pictures and are not in
+/// it. An empty board's list says how to fill it.
 /// </summary>
 public static class BoardTree
 {
@@ -23,7 +22,7 @@ public static class BoardTree
     public const string ClearKey = "board/clear";
     public const string UndoKey = "notice/undo";
 
-    /// <summary>The list's automation id: the XAML board's element was named so.</summary>
+    /// <summary>The list's automation id, kept from 0.3 for anything that finds the board by it.</summary>
     public const string BoardId = "Board";
 
     public static string PrintKey(string id) => "print/" + id;
@@ -38,7 +37,7 @@ public static class BoardTree
     /// keyboard's), with the tip if it shows. The broom follows the prints as
     /// the list's last child while <paramref name="clear"/> unkept prints are
     /// there to clear, and the notice's Undo follows the status line while it
-    /// is offered (<paramref name="undo"/>), as the XAML board's peers had them.
+    /// is offered (<paramref name="undo"/>).
     /// </summary>
     public static AccessTree Build(IReadOnlyList<AccessPrint> listed, bool tip, int clear = 0, bool undo = false)
     {
@@ -82,7 +81,7 @@ public static class BoardTree
         _ => AccessRole.Group,
     };
 
-    /// <summary>The element's class name, as the XAML board's peers named theirs (Undo was a stock Button).</summary>
+    /// <summary>The element's class name, kept from 0.3 for anything that tells the elements apart by it. Undo is a plain Button.</summary>
     public static string ClassNameOf(AccessPart part) => part switch
     {
         AccessPart.Board => "TackBoard",

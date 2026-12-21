@@ -22,7 +22,7 @@ namespace Tack.Board.Row;
 /// and only change with the cork, never as the prints move or the board
 /// swings. When the row fits there is no clip and no strip. Should the
 /// compositor refuse the pictures, the rail is only clipped, with no fades.
-/// Ported from the XAML board with its right-edge fix: off is a clear strip.
+/// A fade that is off is its strip made clear, not taken away.
 /// </summary>
 sealed class RailFades
 {

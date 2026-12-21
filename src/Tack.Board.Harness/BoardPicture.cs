@@ -7,10 +7,10 @@ using Tack.Windows.Imaging;
 namespace Tack.Board.Harness;
 
 /// <summary>
-/// Saves a picture of the board, as the XAML board's development shot does:
-/// only the board's own rectangle and a margin for its shadow, on its
-/// monitor, over the harness's curtain, with any other program's window
-/// above it blacked out, so nothing else on screen is kept.
+/// Saves a picture of the board, as a debug Tack's board picture does: only the
+/// board's own rectangle and a margin for its shadow, on its monitor, over the
+/// harness's curtain, with any other program's window above it blacked out, so
+/// nothing else on screen is kept.
 /// </summary>
 static class BoardPicture
 {

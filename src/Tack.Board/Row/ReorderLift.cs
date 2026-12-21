@@ -6,9 +6,9 @@ namespace Tack.Board.Row;
 /// <summary>
 /// A print travelling further than a step along the row (a keep, a new
 /// order) lifts a little on the way, above the prints it passes, and settles
-/// as it arrives, as the XAML board's: on its drop layer, over one slide's time.
-/// A print carried along the row rises to the same height and stays there
-/// until it is let go. With less motion it only goes above the others.
+/// as it arrives: on its drop layer, over one slide's time. A print carried
+/// along the row rises to the same height and stays there until it is let go.
+/// With less motion it only goes above the others.
 /// </summary>
 sealed class ReorderLift(BoardContext board)
 {

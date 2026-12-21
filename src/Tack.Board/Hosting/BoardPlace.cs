@@ -5,10 +5,10 @@ using Tack.Windows.Input;
 namespace Tack.Board.Hosting;
 
 /// <summary>
-/// Where the board's window goes on a monitor, as the XAML board's
-/// <c>Placement</c>: its whole work area, so a capture can later fly in from
-/// anywhere without a resize, and short of the taskbar so Windows never takes
-/// it for a full-screen app. Physical px; the board hangs from its top.
+/// Where the board's window goes on a monitor: its whole work area, so a
+/// capture can later fly in from anywhere without a resize, and short of the
+/// taskbar so Windows never takes it for a full-screen app. Physical px; the
+/// board hangs from its top.
 /// </summary>
 /// <param name="Scale">The monitor's DPI over 96.</param>
 public sealed record BoardPlace((int X, int Y) Position, (int W, int H) Size, double Scale)

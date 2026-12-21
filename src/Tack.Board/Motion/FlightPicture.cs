@@ -5,7 +5,7 @@ using Windows.Win32.System.Com;
 
 namespace Tack.Board.Motion;
 
-/// <summary>A flight's picture, decoded off the UI thread at the size it first shows, as the XAML board's.</summary>
+/// <summary>A flight's picture, decoded off the UI thread at the size it first shows.</summary>
 static unsafe class FlightPicture
 {
     /// <summary>

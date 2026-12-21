@@ -6,12 +6,12 @@ using Windows.UI.Composition;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// One of a print's small round buttons (Keep, unpin), as the XAML board's
-/// print button: a baked hairline rim and soft shadow, and over it the pale
-/// disc and its icon (<see cref="SmallPictures.Button"/>), which brightens
-/// under the pointer (the cross turns red) and shows a kept print's bookmark
-/// filled in brass ink. Hidden at rest; its showing and press are the print's
-/// looks. It never takes the pointer itself: the board's hit testing finds it.
+/// One of a print's small round buttons (Keep, unpin): a baked hairline rim and
+/// soft shadow, and over it the pale disc and its icon
+/// (<see cref="SmallPictures.Button"/>), which brightens under the pointer (the
+/// cross turns red) and shows a kept print's bookmark filled in brass ink.
+/// Hidden at rest; its showing and press are the print's looks. It never takes
+/// the pointer itself: the board's hit testing finds it.
 /// </summary>
 sealed class ButtonSprite
 {

@@ -7,12 +7,12 @@ using Windows.Win32.Graphics.DirectWrite;
 namespace Tack.Board.Prints;
 
 /// <summary>
-/// The small print under a hovered print, as the XAML board's caption: its
-/// age in light, embossed type on the felt, and for a link note its whole
-/// address above (two lines at most, narrow enough to stay on the felt),
-/// centred in a box wider than any print, 5 px under it. High contrast sets
-/// it in system colours on a plain background. Drawn into a picture of its
-/// own when its words change; let go of once another print's caption shows.
+/// The small print under a hovered print: its age in light, embossed type on
+/// the felt, and for a link note its whole address above (two lines at most,
+/// narrow enough to stay on the felt), centred in a box wider than any print, 5
+/// px under it. High contrast sets it in system colours on a plain background.
+/// Drawn into a picture of its own when its words change; let go of once
+/// another print's caption shows.
 /// </summary>
 sealed unsafe class CaptionSprite : IDisposable
 {

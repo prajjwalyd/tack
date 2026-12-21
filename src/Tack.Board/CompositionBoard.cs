@@ -16,10 +16,9 @@ namespace Tack.Board;
 /// draws its prints when they are ready, folds up on a tuck, stays warm for
 /// the grace period and then lets go of everything (<see cref="BoardLifecycle"/>).
 /// It takes the pointer, the wheel and drops, and acts through
-/// <see cref="IBoardActions"/>; it hears the app through <see cref="BoardFeed"/>
-/// as the XAML board's controller does, and moves and answers as it does
-/// (<see cref="BoardParts"/>). The window is shown at a place by
-/// <see cref="Reveal"/>, as the app's host shows the XAML board's. UI thread only.
+/// <see cref="IBoardActions"/>; it hears the app through <see cref="BoardFeed"/>,
+/// and its parts move and answer (<see cref="BoardParts"/>). The window is
+/// shown at a place by <see cref="Reveal"/>. UI thread only.
 /// </summary>
 public sealed class CompositionBoard : IDisposable
 {

@@ -9,15 +9,14 @@ using Windows.UI.Composition;
 namespace Tack.Board.Chrome;
 
 /// <summary>
-/// The board's material, as the XAML board's chrome: the felt (the user's
-/// colour, its wash, vignette and wool), the metal frame in the chosen finish
-/// with its corner caps, the shade where it tucks under the screen edge and
-/// its drop shadow; a plain board in high contrast. All compositor visuals,
-/// bottom up: the shadow and ring, the rails, the felt, the caps, the inner
-/// shade, the tuck shade. Everything but the wool and the grain is colours
-/// and gradients, so it shows at once, before the devices are made. Every
-/// part follows how wide it is drawn (<see cref="ChromeWidth"/>), so a new
-/// width glides in the compositor.
+/// The board's material: the felt (the user's colour, its wash, vignette and
+/// wool), the metal frame in the chosen finish with its corner caps, the shade
+/// where it tucks under the screen edge and its drop shadow; a plain board in
+/// high contrast. All compositor visuals, bottom up: the shadow and ring, the
+/// rails, the felt, the caps, the inner shade, the tuck shade. Everything but
+/// the wool and the grain is colours and gradients, so it shows at once, before
+/// the devices are made. Every part follows how wide it is drawn
+/// (<see cref="ChromeWidth"/>), so a new width glides in the compositor.
 /// </summary>
 sealed class BoardChrome
 {

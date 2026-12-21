@@ -1,14 +1,14 @@
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// A cut of type as the XAML board sets it: Segoe UI Variable's Text cut for
+/// A cut of type, set to match 0.3's text: Segoe UI Variable's Text cut for
 /// notes and its Small cut for the small print, on fixed lines, with a
 /// little letter spacing (px).
 /// </summary>
 /// <param name="Baseline">
-/// Where the baseline sits on each line, as a share of its height. XAML's
-/// fixed lines (BlockLineHeight) put it three quarters down, measured
-/// beside them; a line of the font's own height puts it at the font's ascent.
+/// Where the baseline sits on each line, as a share of its height. Three
+/// quarters down matches 0.3's fixed lines, measured beside them; a line of the
+/// font's own height puts it at the font's ascent.
 /// </param>
 sealed record TextStyle(string Family, float Size, int Weight, float LineHeight, float Spacing, float Baseline = 0.75f)
 {

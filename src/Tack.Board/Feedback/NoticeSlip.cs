@@ -175,7 +175,7 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         Hide();
     }
 
-    /// <summary>Less motion was asked for, as the XAML board's: a slip going out is gone, one coming in or up is simply there, its line full.</summary>
+    /// <summary>Less motion was asked for: a slip going out is gone, one coming in or up is simply there, its line full.</summary>
     public void ReducedChanged()
     {
         if (!board.Reduced || _look is null || Showing is null || board.Frame is not { } frame)

@@ -6,13 +6,13 @@ namespace Tack.Board.Input;
 
 /// <summary>
 /// The pointer as the board's input window hears it, with the board's own
-/// buttons taken first, as the XAML board's took their own clicks: the tip
-/// slip's close button, the broom in the felt's corner and the notice's
-/// Undo. Over one it lights; a left press there and a release on it press it,
-/// and neither reaches the prints. A press held on a print or its buttons keeps
-/// the pointer, so a button it crosses neither lights nor takes its moves. The
-/// broom also follows the pointer on the board, clearer while it is there.
-/// Everything else goes on to <see cref="BoardPointer"/>.
+/// buttons taken first: the tip slip's close button, the broom in the felt's
+/// corner and the notice's Undo. Over one it lights; a left press there and a
+/// release on it press it, and neither reaches the prints. A press held on a
+/// print or its buttons keeps the pointer, so a button it crosses neither
+/// lights nor takes its moves. The broom also follows the pointer on the board,
+/// clearer while it is there. Everything else goes on to
+/// <see cref="BoardPointer"/>.
 /// </summary>
 sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
 {
@@ -120,7 +120,7 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         return null;
     }
 
-    /// <summary>On the board itself or a print hanging from it, as the XAML board's layer heard the pointer enter and leave.</summary>
+    /// <summary>On the board itself or a print hanging from it.</summary>
     bool OnBoard((double X, double Y) at) =>
         at.Y < BoardMetrics.BoardHeight ? sight.Hit(at.X, at.Y).Part != HitPart.Outside : sight.Hit(at.X, at.Y).OnPrint;
 
@@ -128,7 +128,7 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
 
     static bool Inside(LogicalRect rect, double x, double y) => x >= rect.X && x < rect.X + rect.W && y >= rect.Y && y < rect.Y + rect.H;
 
-    /// <summary>The broom's disc is round, as the XAML board's Border hit it.</summary>
+    /// <summary>The broom's disc is round, so its box's corners miss it.</summary>
     static bool OnDisc(LogicalRect rect, double x, double y)
     {
         var (r, cx, cy) = (rect.W / 2, rect.X + rect.W / 2, rect.Y + rect.H / 2);

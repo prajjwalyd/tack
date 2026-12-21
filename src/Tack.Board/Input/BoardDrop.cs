@@ -8,14 +8,13 @@ using Tack.Services.Pinboard;
 namespace Tack.Board.Input;
 
 /// <summary>
-/// Dropping onto the board to pin, as the XAML board's drop target: PNG and
-/// JPEG files as pictures (a virtual file's too, an attachment dragged out of a
-/// mail app), any other file or folder where it is, a link or
-/// text (<see cref="DropRules"/>), with the "Drop to pin" cue and the copy
-/// cursor while something pinnable is carried over it. Only while the board
-/// is down, and never a print being dragged out of it. The drag's own
-/// picture keeps following the pointer over the board (the shell's drop
-/// target helper). A drop that cannot be pinned says why. UI thread only.
+/// Dropping onto the board to pin: PNG and JPEG files as pictures (a virtual
+/// file's too, an attachment dragged out of a mail app), any other file or
+/// folder where it is, a link or text (<see cref="DropRules"/>), with the "Drop
+/// to pin" cue and the copy cursor while something pinnable is carried over it.
+/// Only while the board is down, and never a print being dragged out of it. The
+/// drag's own picture keeps following the pointer over the board (the shell's
+/// drop target helper). A drop that cannot be pinned says why. UI thread only.
 /// </summary>
 sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
 {

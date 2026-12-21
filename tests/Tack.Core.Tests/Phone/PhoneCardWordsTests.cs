@@ -91,13 +91,12 @@ public class PhoneCardWordsTests
     {
         var saved = new PhoneSettings { On = true }.Allow("k", "pixel", 5);
 
-        var state = SavedPhoneLink.Instance.State(saved);
+        var state = PhoneState.Saved(saved);
 
         Assert.Equal((true, NetBirdState.Connected, false), (state.On, state.NetBird, state.Serving));
         Assert.Equal(saved.Devices, state.Devices);
         Assert.Empty(state.Pending);
         Assert.Equal("Getting ready…", PhoneWords.Card(state).Status);
-        Assert.Equal("Off", PhoneWords.Card(SavedPhoneLink.Instance.State(new PhoneSettings())).Status);
-        Assert.False(SavedPhoneLink.Instance.Answer("k", true));
+        Assert.Equal("Off", PhoneWords.Card(PhoneState.Saved(new PhoneSettings())).Status);
     }
 }

@@ -4,7 +4,7 @@ using Windows.Win32.UI.Input.KeyboardAndMouse;
 
 namespace Tack.Board.Keys;
 
-/// <summary>The modifier keys held down as the key being handled went down: the thread's keyboard state, as the XAML board read it.</summary>
+/// <summary>The modifier keys held down as the key being handled went down: the thread's keyboard state.</summary>
 static class HeldKeys
 {
     public static KeyModifiers Now()

@@ -7,9 +7,9 @@ namespace Tack.Windows.Shell;
 /// <summary>
 /// A native popup menu, as the tray icon shows on right-click and a print on
 /// the board does, drawn in the person's app mode (<see cref="MenuTheme"/>).
-/// Native rather than XAML: it costs nothing while closed. Modal: it returns
-/// once the menu has closed, so call it on the owner's thread, outside any
-/// input handler of its own.
+/// Native, so it costs nothing while closed. Modal: it returns once the menu
+/// has closed, so call it on the owner's thread, outside any input handler of
+/// its own.
 /// </summary>
 /// <remarks>
 /// The owner must be a window that can come to the front, such as Tack's

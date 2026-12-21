@@ -1,9 +1,9 @@
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// One of the XAML board's line icons on its own small grid, as figures of
-/// straight lines and small arcs: the unpin cross and the Keep bookmark (18),
-/// the copied check (28) and the drop label's arrow (12).
+/// One of the board's line icons on its own small grid, as figures of straight
+/// lines and small arcs: the unpin cross and the Keep bookmark (18), the copied
+/// check (28) and the drop label's arrow (12).
 /// </summary>
 /// <param name="Grid">The square the figures are drawn on, px.</param>
 /// <param name="Stroke">The line's width, px.</param>

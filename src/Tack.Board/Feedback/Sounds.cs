@@ -5,17 +5,16 @@ using Tack.Windows.Sound;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The tock of a pin going in and the pop of one coming out, as the XAML
-/// board's: only when sound is on and the board is down, at the moment the
-/// motions say the pin lands or leaves, over each other when several do. They
-/// play on a mixer opened aside as the board comes down (it takes about a
-/// tenth of a second) and let go of, aside too, once the board has
-/// tucked or sound is turned off, so nothing plays and nothing of it is left
-/// while tucked. A mixer that loses its output (headphones unplugged) is
-/// replaced by one on the output there is then. A sound asked for while the
-/// mixer opens plays when it is open, unless it would by then be
-/// <see cref="Late"/>. The WAVs are embedded
-/// in the board. UI thread only.
+/// The tock of a pin going in and the pop of one coming out: only when sound is
+/// on and the board is down, at the moment the motions say the pin lands or
+/// leaves, over each other when several do. They play on a mixer opened aside
+/// as the board comes down (it takes about a tenth of a second) and let go of,
+/// aside too, once the board has tucked or sound is turned off, so nothing
+/// plays and nothing of it is left while tucked. A mixer that loses its output
+/// (headphones unplugged) is replaced by one on the output there is then. A
+/// sound asked for while the mixer opens plays when it is open, unless it would
+/// by then be <see cref="Late"/>. The WAVs are embedded in the board. UI thread
+/// only.
 /// </summary>
 sealed class Sounds(BoardContext board)
 {

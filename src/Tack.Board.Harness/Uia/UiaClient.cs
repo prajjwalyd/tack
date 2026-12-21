@@ -10,9 +10,9 @@ namespace Tack.Board.Harness.Uia;
 
 /// <summary>
 /// A small UI Automation client, as a screen reader or Inspect sees a window:
-/// it reads another process's windows (the harness's board, or the XAML
-/// board of a development Tack) and walks their raw tree. Development only;
-/// it reads, and acts only when asked to (a select, a press).
+/// it reads another process's windows (the harness's board, or the board of a
+/// development Tack) and walks their raw tree. Development only; it reads, and
+/// acts only when asked to (a select, a press).
 /// </summary>
 static unsafe class UiaClient
 {

@@ -4,11 +4,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// The order of the prints' slots on the row's track, as the XAML board's
-/// z-indexes: a leaving print over an arriving one, over the hovered one,
-/// over one lifted by a reorder, over the rest (<see cref="SlotRank"/>).
-/// The compositor draws children in order, so a slot whose rank changes is
-/// moved to just under the first slot ranked above it. UI thread only.
+/// The order of the prints' slots on the row's track: a leaving print over an
+/// arriving one, over the hovered one, over one lifted by a reorder, over the
+/// rest (<see cref="SlotRank"/>). The compositor draws children in order, so a
+/// slot whose rank changes is moved to just under the first slot ranked above
+/// it. UI thread only.
 /// </summary>
 sealed class TrackStack(ContainerVisual track)
 {

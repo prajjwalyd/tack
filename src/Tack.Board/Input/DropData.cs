@@ -12,10 +12,9 @@ namespace Tack.Board.Input;
 /// Reads what an OLE drag carries onto the board: by kind only while it is
 /// carried (its data is the source's until the drop), then at the drop its
 /// files and folders (paths, from the shell's file list), a link list
-/// (<c>UniformResourceLocatorW</c>) and text, as the XAML board's drop reader
-/// reads them from WinRT. Files with no place on disk (an attachment dragged
-/// out of a mail app) come as virtual files (<see cref="VirtualFiles"/>), as
-/// WinRT hands them to XAML: their pictures are read whole at the drop.
+/// (<c>UniformResourceLocatorW</c>) and text. Files with no place on disk (an
+/// attachment dragged out of a mail app) come as virtual files
+/// (<see cref="VirtualFiles"/>): their pictures are read whole at the drop.
 /// Nothing is ever fetched from the web.
 /// </summary>
 static unsafe class DropData

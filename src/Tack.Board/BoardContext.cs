@@ -11,10 +11,10 @@ using Tack.Services.Pinboard;
 namespace Tack.Board;
 
 /// <summary>
-/// What the board's motion and feedback parts share, as the XAML board's
-/// context: the row, the app's actions, the look, the clock, the timers, the
-/// frame while it is made, whether the board is down, and what it draws
-/// with. Made once by the board. UI thread only.
+/// What the board's motion and feedback parts share: the row, the app's
+/// actions, the look, the clock, the timers, the frame while it is made,
+/// whether the board is down, and what it draws with. Made once by the board.
+/// UI thread only.
 /// </summary>
 sealed class BoardContext(IUiQueue ui, IBoardActions actions, PrintRow row, MotionClock clock, BoardInput input)
 {

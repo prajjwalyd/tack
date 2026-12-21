@@ -5,11 +5,11 @@ using Tack.Core.Pinboard.Input;
 namespace Tack.Board.Access;
 
 /// <summary>
-/// What a screen reader does to the board's elements, as the XAML board's
-/// peers did it: selecting or focusing a print moves the keyboard's focus
-/// there (the keyboard itself only if the board holds it), the Keep and
-/// Unpin buttons press as clicks do, and the board's own buttons (the tip's
-/// close, the broom, the notice's Undo) take the focus and press. UI thread only.
+/// What a screen reader does to the board's elements: selecting or focusing a
+/// print moves the keyboard's focus there (the keyboard itself only if the
+/// board holds it), the Keep and Unpin buttons press as clicks do, and the
+/// board's own buttons (the tip's close, the broom, the notice's Undo) take the
+/// focus and press. UI thread only.
 /// </summary>
 sealed class AccessActions(BoardContext board, BoardKeyboard keys, AccessScene scene)
 {

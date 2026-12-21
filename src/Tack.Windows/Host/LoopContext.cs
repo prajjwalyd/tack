@@ -5,7 +5,7 @@ namespace Tack.Windows.Host;
 /// <summary>
 /// The UI thread's <see cref="SynchronizationContext"/> over its
 /// <see cref="IUiQueue"/>, so an <c>await</c> begun on the UI thread carries
-/// on there, as it did under WinUI's dispatcher.
+/// on there.
 /// </summary>
 public sealed class LoopContext(IUiQueue queue) : SynchronizationContext
 {

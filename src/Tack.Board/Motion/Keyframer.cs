@@ -6,13 +6,12 @@ using Windows.UI.Composition;
 namespace Tack.Board.Motion;
 
 /// <summary>
-/// Plays the board's motions on the compositor, off the UI thread, as the
-/// XAML board's keyframer does: an easing from Core becomes keyframes played
-/// straight between them, so every easing is exactly Core's. Transitions go
-/// from wherever a channel is; sampled motions play Core's timelines, and can
-/// be fired without hearing their end. Channels map to a
-/// layer's properties: opacity, Offset.X and .Y from the layer's rest place
-/// (<see cref="LayerPlaces"/>: a layer moved on X or Y is placed through
+/// Plays the board's motions on the compositor, off the UI thread: an easing
+/// from Core becomes keyframes played straight between them, so every easing is
+/// exactly Core's. Transitions go from wherever a channel is; sampled motions
+/// play Core's timelines, and can be fired without hearing their end. Channels
+/// map to a layer's properties: opacity, Offset.X and .Y from the layer's rest
+/// place (<see cref="LayerPlaces"/>: a layer moved on X or Y is placed through
 /// <see cref="Place"/>, never by its offset), Scale (uniform) or Scale.X and
 /// .Y (not both on one layer), and RotationAngleInDegrees about the layer's
 /// own axis and centre point. A channel put somewhere and kept there has
@@ -24,9 +23,6 @@ sealed class Keyframer(Compositor compositor)
     readonly Dictionary<(Visual, string), Playing> _owners = [];
     readonly LayerPlaces _places = new();
     readonly KeyFrames _frames = new(compositor);
-
-    /// <summary>Motions still running.</summary>
-    public int Running => _playing.Count;
 
     /// <summary>
     /// Plays <paramref name="motion"/> on <paramref name="visual"/>, after

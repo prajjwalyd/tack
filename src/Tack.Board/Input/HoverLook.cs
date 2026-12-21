@@ -7,13 +7,12 @@ using Tack.Core.Threading;
 namespace Tack.Board.Input;
 
 /// <summary>
-/// The hover look, on one print at a time, as the XAML board's pointer hover
-/// and captions: never on the print being dragged out or while the row
-/// scrolls. The hovered print rises over its neighbours, leans toward the
-/// pointer, and shows its age under it, kept fresh while it shows (just after
-/// each minute of its age under an hour, else every five minutes: one
-/// one-shot timer, for the hovered print only). The last caption's picture is
-/// kept beside the new one, so a quick move on never blanks it as it fades.
+/// The hover look, on one print at a time: never on the print being dragged out
+/// or while the row scrolls. The hovered print rises over its neighbours, leans
+/// toward the pointer, and shows its age under it, kept fresh while it shows
+/// (just after each minute of its age under an hour, else every five minutes:
+/// one one-shot timer, for the hovered print only). The last caption's picture
+/// is kept beside the new one, so a quick move on never blanks it as it fades.
 /// It remembers where the pointer last was, so a print that comes under a
 /// still pointer (a scroll settling) can be hovered without the pointer
 /// moving. UI thread only.
@@ -79,7 +78,7 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
         }
         Clear();
         sight.Hovered = item;
-        // Over its neighbours, as the XAML board's hovered slot.
+        // It rises over its neighbours.
         item.View?.SetHover(true);
         Hovering?.Invoke(item);
         Caption(item);

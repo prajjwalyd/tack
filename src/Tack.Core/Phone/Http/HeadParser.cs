@@ -5,12 +5,12 @@ using System.Text.Unicode;
 namespace Tack.Core.Phone.Http;
 
 /// <summary>
-/// Reads a request head from the bytes received so far, as strictly as Tack
-/// 0.2 did: a request line of a method, a target and HTTP/1.0 or 1.1 split by
-/// single spaces; then headers, each a name, a colon and a value; each line
-/// ending in CRLF or a bare LF; the head ending at a blank line. Lines are
-/// checked as they arrive, so a refused head is known before it ends. Pure, so
-/// the connection only feeds it bytes.
+/// Reads a request head from the bytes received so far, strictly, since
+/// anything on the network may send one: a request line of a method, a target
+/// and HTTP/1.0 or 1.1 split by single spaces; then headers, each a name, a
+/// colon and a value; each line ending in CRLF or a bare LF; the head ending at
+/// a blank line. Lines are checked as they arrive, so a refused head is known
+/// before it ends. Pure, so the connection only feeds it bytes.
 /// </summary>
 public static class HeadParser
 {

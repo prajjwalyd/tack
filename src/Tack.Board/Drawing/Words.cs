@@ -4,9 +4,9 @@ using Windows.Win32.Graphics.DirectWrite;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// Text laid out with DirectWrite as a XAML text block would set it: on
-/// fixed lines, wrapped or on one line, cut with an ellipsis where it runs
-/// out of room, and left-aligned or centred. Released by its owner.
+/// Text laid out with DirectWrite, set as 0.3 set its text: on fixed lines,
+/// wrapped or on one line, cut with an ellipsis where it runs out of room, and
+/// left-aligned or centred. Released by its owner.
 /// </summary>
 sealed unsafe class Words : IDisposable
 {
@@ -37,15 +37,15 @@ sealed unsafe class Words : IDisposable
         {
             format->SetWordWrapping(wrap ? DWRITE_WORD_WRAPPING.DWRITE_WORD_WRAPPING_WRAP : DWRITE_WORD_WRAPPING.DWRITE_WORD_WRAPPING_NO_WRAP);
             format->SetTextAlignment(centred ? DWRITE_TEXT_ALIGNMENT.DWRITE_TEXT_ALIGNMENT_CENTER : DWRITE_TEXT_ALIGNMENT.DWRITE_TEXT_ALIGNMENT_LEADING);
-            // The weight itself on Segoe UI Variable's weight axis, as XAML draws it, not the nearest
-            // named cut: without it, 500 came out Semibold, heavier and wider than XAML's.
+            // The weight itself on Segoe UI Variable's weight axis, not the nearest named cut:
+            // without it, 500 comes out Semibold, heavier and wider than 0.3's text.
             var three = (IDWriteTextFormat3*)Native.Query(format, Format3);
             var weight = new DWRITE_FONT_AXIS_VALUE { axisTag = DWRITE_FONT_AXIS_TAG.DWRITE_FONT_AXIS_TAG_WEIGHT, value = style.Weight };
             three->SetFontAxisValues(&weight, 1);
             Native.Release(three);
             format->SetLineSpacing(DWRITE_LINE_SPACING_METHOD.DWRITE_LINE_SPACING_METHOD_UNIFORM, style.LineHeight, style.LineHeight * style.Baseline);
             write->CreateEllipsisTrimmingSign(format, &ellipsis);
-            // Cut at a character, as XAML's CharacterEllipsis does: the last line that fits ends in an ellipsis.
+            // Cut at a character: the last line that fits ends in an ellipsis.
             var trimming = new DWRITE_TRIMMING { granularity = DWRITE_TRIMMING_GRANULARITY.DWRITE_TRIMMING_GRANULARITY_CHARACTER };
             format->SetTrimming(&trimming, ellipsis);
             IDWriteTextLayout* layout;
@@ -54,7 +54,7 @@ sealed unsafe class Words : IDisposable
                 write->CreateTextLayout(chars, (uint)text.Length, format, Math.Max(1, width), lines * style.LineHeight, &layout);
             }
             var one = (IDWriteTextLayout1*)Native.Query(layout, Layout1);
-            // XAML's letter spacing is added after each character.
+            // The letter spacing goes after each character, as 0.3's did.
             one->SetCharacterSpacing(0, style.Spacing, 0, new DWRITE_TEXT_RANGE { startPosition = 0, length = (uint)text.Length });
             Native.Release(one);
             return new Words(layout);

@@ -4,12 +4,13 @@ using System.Globalization;
 namespace Tack.Core.Updates;
 
 /// <summary>
-/// A version as Tack 0.2's updater read one: major.minor.patch, then an
-/// optional pre-release after "-" and build after "+", with any leading "v"
-/// dropped. A pre-release is below its release ("0.3.0-beta.2" &lt; "0.3.0"),
-/// and the dot-separated parts of a pre-release compare as numbers when they
-/// are numbers ("beta.2" &lt; "beta.10"). The build only breaks ties, so two
-/// versions are equal only when they are written alike.
+/// A version as latest.json and the release tags write one: major.minor.patch,
+/// then an optional pre-release after "-" and build after "+", with any leading
+/// "v" dropped. A pre-release is below its release
+/// ("0.3.0-beta.2" &lt; "0.3.0"), and the dot-separated parts of a pre-release
+/// compare as numbers when they are numbers ("beta.2" &lt; "beta.10"). The
+/// build only breaks ties, so two versions are equal only when they are
+/// written alike.
 /// </summary>
 public sealed record SemVersion : IComparable<SemVersion>
 {

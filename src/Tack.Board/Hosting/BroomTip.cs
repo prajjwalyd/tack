@@ -9,11 +9,10 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace Tack.Board.Hosting;
 
 /// <summary>
-/// The broom's tooltip ("Clear 3 items"), as the XAML board's: Windows' own
-/// tooltip control over the input window, which watches the pointer there,
-/// comes up when it rests on the broom and goes on a press, in the board's
-/// light or dark. Made the first time the broom shows, over the input window,
-/// and gone with it. UI thread only.
+/// The broom's tooltip ("Clear 3 items"): Windows' own tooltip control over the
+/// input window, which watches the pointer there, comes up when it rests on the
+/// broom and goes on a press, in the board's light or dark. Made the first time
+/// the broom shows, over the input window, and gone with it. UI thread only.
 /// </summary>
 sealed unsafe class BroomTip : IDisposable
 {
@@ -62,7 +61,7 @@ sealed unsafe class BroomTip : IDisposable
         }
     }
 
-    /// <summary>Drawn dark, as XAML's tooltip on a dark board, or in Windows' light look.</summary>
+    /// <summary>Drawn dark on a dark board, else in Windows' light look.</summary>
     public void Paint(bool dark)
     {
         fixed (char* theme = dark ? "DarkMode_Explorer" : null)

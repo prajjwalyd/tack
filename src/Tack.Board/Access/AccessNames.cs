@@ -7,11 +7,10 @@ using Windows.Win32.UI.Accessibility;
 namespace Tack.Board.Access;
 
 /// <summary>
-/// Tells screen readers a name changed, as the XAML board's peers did when a
-/// name was set: a print's (kept, or its note's words) and its Keep
-/// button's, the broom's as the count of unkept prints changes, and the
-/// status line's as its words come and go. Only for elements a screen reader
-/// was handed, while one could hear. UI thread only.
+/// Tells screen readers a name changed: a print's (kept, or its note's words)
+/// and its Keep button's, the broom's as the count of unkept prints changes,
+/// and the status line's as its words come and go. Only for elements a screen
+/// reader was handed, while one could hear. UI thread only.
 /// </summary>
 sealed class AccessNames(AccessEvents events, Func<string, AccessElement?> known)
 {

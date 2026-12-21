@@ -32,7 +32,7 @@ sealed unsafe class InputWindow : IDisposable
 {
     const string ClassName = "TackBoardInput";
 
-    /// <summary>No title: screen readers see a nameless pane holding the board, as in the XAML board's window, under the drawing window's "Tack".</summary>
+    /// <summary>No title: screen readers see a nameless pane holding the board, under the drawing window's "Tack".</summary>
     const string Title = "";
 
     static readonly Dictionary<nint, InputWindow> s_windows = [];
