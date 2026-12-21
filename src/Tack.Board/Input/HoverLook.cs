@@ -178,6 +178,8 @@ sealed class HoverLook(BoardSight sight, IUiQueue ui)
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var line = item.Print.Note?.Link is { } link ? Drawing.Address.WithBreaks(link) : null;
         view.Caption.Show(Age.Caption(item.Print.PinnedAt, now), line, painting);
+        var (x, y) = sight.InSlot(item, 0, 0);
+        view.Caption.Sharpen(-x, -y, painting.Scale);
         _refresh?.Stop();
         _refresh = ui.CreateTimer(TimeSpan.FromMilliseconds(Age.RefreshMs(item.Print.PinnedAt, now)), () =>
         {

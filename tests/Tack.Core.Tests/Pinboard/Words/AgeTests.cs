@@ -87,11 +87,27 @@ public class AgeTests
         Assert.Contains("2025", Short(At(2025, 9, 12, 12), de));
     }
 
-    [Fact]
-    public void A_caption_starts_with_a_capital_and_the_spoken_age_says_on()
+    [Theory]
+    [InlineData(-5 * S, "Just now")]
+    [InlineData(44 * S, "Just now")]
+    [InlineData(45 * S, "1m ago")]
+    [InlineData(59 * M + 29 * S, "59m ago")]
+    [InlineData(59 * M + 30 * S, "1h ago")]
+    [InlineData(12 * H + 59 * M, "12h ago")]
+    [InlineData(24 * H - 31 * S, "23h ago")]
+    [InlineData(24 * H, "1d ago")]
+    [InlineData(47 * H + 59 * M, "1d ago")]
+    [InlineData(6 * 24 * H, "6d ago")]
+    [InlineData(7 * 24 * H - 31 * S, "6d ago")]
+    [InlineData(7 * 24 * H, "15 Oct")]
+    public void A_caption_is_short_until_the_date_takes_over_after_a_week(long age, string expected)
     {
-        Assert.Equal("Just now", Age.Caption(Now, Now));
-        Assert.Equal("Yesterday", Age.Caption(At(2026, 10, 21, 0), Now, Gb, TimeZoneInfo.Utc));
+        Assert.Equal(expected, Age.Caption(Now - age, Now, Gb, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void The_spoken_age_is_in_full_and_says_on()
+    {
         Assert.Equal("2 minutes ago", Age.Spoken(Now - 2 * M, Now));
         Assert.Equal("on Tuesday", Age.Spoken(At(2026, 10, 20, 12), Now, Gb, TimeZoneInfo.Utc));
     }

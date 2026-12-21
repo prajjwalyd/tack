@@ -9,16 +9,17 @@ namespace Tack.Board.Prints;
 /// <summary>
 /// The small print under a hovered print: its age in light, embossed type on
 /// the felt, and for a link note its whole address above (two lines at most,
-/// narrow enough to stay on the felt), centred in a box wider than any print, 5
-/// px under it. High contrast sets it in system colours on a plain background.
-/// Drawn into a picture of its own when its words change; let go of once
-/// another print's caption shows.
+/// narrow enough to stay on the felt), centred in a box wider than any print.
+/// Close under it, as the hovered print lifts away from it and the tallest
+/// leave little felt above the frame. High contrast sets it in system colours
+/// on a plain background. Drawn into a picture of its own when its words
+/// change; let go of once another print's caption shows.
 /// </summary>
 sealed unsafe class CaptionSprite : IDisposable
 {
     const double BoxWidth = 240;
     const double LinkWidth = 184;
-    const double Gap = 5;
+    const double Gap = 3;
     const string Small = "Segoe UI Variable Small";
 
     static readonly Rgba Emboss = new(0, 10, 4, 0.45);
@@ -27,6 +28,7 @@ sealed unsafe class CaptionSprite : IDisposable
     readonly Motion.Keyframer _keyframer;
     CompositionDrawingSurface? _surface;
     string? _drawn;
+    (double X, double Y) _at;
 
     public CaptionSprite(Compositor compositor, Motion.Keyframer keyframer)
     {
@@ -41,7 +43,18 @@ sealed unsafe class CaptionSprite : IDisposable
     public SpriteVisual Visual { get; }
 
     /// <summary>Places it under a print <paramref name="w"/> by <paramref name="h"/>, in the slot.</summary>
-    public void Place(double w, double h) => _keyframer.Place(Visual, (w - BoxWidth) / 2, h + Gap);
+    public void Place(double w, double h)
+    {
+        _at = ((w - BoxWidth) / 2, h + Gap);
+        _keyframer.Place(Visual, _at.X, _at.Y);
+    }
+
+    /// <summary>
+    /// Moves it onto the screen's own pixels, the slot being at (<paramref name="slotX"/>,
+    /// <paramref name="slotY"/>) on the window, logical px: between two pixels, small type blurs.
+    /// </summary>
+    public void Sharpen(double slotX, double slotY, double scale) =>
+        _keyframer.Place(Visual, Math.Round((slotX + _at.X) * scale) / scale - slotX, Math.Round((slotY + _at.Y) * scale) / scale - slotY);
 
     /// <summary>Draws <paramref name="age"/> under <paramref name="line"/> (a link's address, already broken where it may wrap), unless it already shows them.</summary>
     public void Show(string age, string? line, Painting painting)
@@ -55,7 +68,7 @@ sealed unsafe class CaptionSprite : IDisposable
         var theme = painting.Theme;
         var pictures = painting.Pictures;
         var write = pictures.Write;
-        var ageStyle = new TextStyle(Small, 11, 600, line is null ? 14 : 13, 0.15f);
+        var ageStyle = new TextStyle(Small, 12, 600, line is null ? 14 : 13, 0.15f);
         using var url = line is null ? null : Words.Lay(write, line, new TextStyle(Small, 11, 500, 13, 0.15f), (float)LinkWidth, 2, wrap: true, centred: true);
         using var ageWords = Words.Lay(write, age, ageStyle, (float)BoxWidth, 1, wrap: false, centred: true);
         var (lines, urlWidth) = Measure(url);
