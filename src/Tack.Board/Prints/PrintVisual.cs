@@ -21,8 +21,8 @@ namespace Tack.Board.Prints;
 /// <item>Pin: centred at (50%, 7 px), with the brass head and its glint; it never swings.</item>
 /// <item>Caption: the age under the print.</item>
 /// </list>
-/// Until the devices are ready the paper is a blank card in the paper's
-/// colour; then it is the print's face, drawn once into a surface of its own.
+/// Until the devices are ready it is out of sight (<see cref="FirstFade"/>);
+/// then the paper is the print's face, drawn once into a surface of its own.
 /// The state looks are <see cref="PrintLooks"/>'.
 /// </summary>
 sealed unsafe class PrintVisual : IDisposable
@@ -74,6 +74,7 @@ sealed unsafe class PrintVisual : IDisposable
         Slot.Children.InsertAtTop(Pin.Visual);
         Slot.Children.InsertAtTop(Caption.Visual);
         _looks = new PrintLooks(this, kit);
+        First = new FirstFade(kit, Slot);
         _looks.Apply(animate: false);
     }
 
@@ -104,6 +105,9 @@ sealed unsafe class PrintVisual : IDisposable
     public PinVisual Pin { get; }
 
     public CaptionSprite Caption { get; }
+
+    /// <summary>Its fade onto the felt, the first time it is drawn.</summary>
+    public FirstFade First { get; }
 
     /// <summary>The keyboard's ring around the card, over everything on it.</summary>
     public KeyboardRing Ring { get; }
@@ -221,7 +225,7 @@ sealed unsafe class PrintVisual : IDisposable
             keyframer.Play(BoardMotions.BadgeOut(clock).Sample(), badge, extraDelayMs: BoardMotions.BadgeHold(clock)));
     }
 
-    /// <summary>A blank card in the paper's colour, with no shadow, pin or buttons: the board came down before its devices.</summary>
+    /// <summary>A card in the paper's colour with nothing on it, out of sight until it is drawn: the board came down before its devices.</summary>
     public void Blank(Print print, BoardTheme theme)
     {
         _kind = print.Kind;
@@ -232,12 +236,11 @@ sealed unsafe class PrintVisual : IDisposable
         _shadow.Show(null, null, 1);
         _lift.Show(null, null, 1);
         Pin.Show(PinColor.Terracotta, null);
-        foreach (var button in new[] { Keep, Unpin })
-        {
-            button.Show(null);
-        }
+        Keep.Show(null);
+        Unpin.Show(null);
         Badge.Show(null);
         ReleaseSurface();
+        First.Undrawn();
     }
 
     /// <summary>Draws the print's face, its shadows, its buttons and badge, and its pin in <paramref name="color"/>.</summary>
@@ -268,6 +271,7 @@ sealed unsafe class PrintVisual : IDisposable
         Keep.Show(painting);
         Unpin.Show(painting);
         Badge.Show(painting);
+        First.Drawn();
     }
 
     public void Dispose()

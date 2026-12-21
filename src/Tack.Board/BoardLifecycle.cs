@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Tack.Board.Devices;
 using Tack.Board.Hosting;
+using Tack.Board.Prints;
 using Tack.Board.Row;
 using Tack.Core.Diagnostics;
 using Tack.Core.Pinboard.Life;
@@ -23,6 +24,7 @@ sealed class BoardLifecycle
     readonly RowScroller _scroller;
     readonly IUiTimer _grace;
     readonly BoardLife _life = new();
+    FirstFade? _art;
 
     public BoardLifecycle(BoardContext board, BoardPaint paint, RowScroller scroller, BoardOptions options)
     {
@@ -136,6 +138,7 @@ sealed class BoardLifecycle
             Hidden?.Invoke();
             _scroller.Rest();
             frame.Views.Rest(_board.Row, _board.Held());
+            _art?.Settle();
             Collect();
         }
         if (effects.HasFlag(LifeEffects.StartGrace))
@@ -166,6 +169,8 @@ sealed class BoardLifecycle
         _paint.Place = place;
         var frame = BoardFrame.Make(place, _board.Clock, _board.Input.Window);
         _board.Frame = frame;
+        _art = new FirstFade(frame.Kit, [.. frame.Scene.Chrome.ArtLayers, frame.Broom.Art]);
+        _art.Undrawn();
         _board.Input.Attach(frame);
         Made?.Invoke(frame);
         frame.Paint(_paint.Theme(), _paint.Look.Frame);
@@ -184,6 +189,11 @@ sealed class BoardLifecycle
     {
         if (kit is null)
         {
+            if (generation == _life.Generation && _board.Frame is { } bare)
+            {
+                bare.Kit.Undrawable = true;
+                _paint.Paint(bare, _life.OnScreen);
+            }
             Do(_life.DevicesFailed(generation));
             return;
         }
@@ -210,6 +220,7 @@ sealed class BoardLifecycle
             frame.Scene.Chrome.SetArt(graphics.Art);
             _paint.Paint(frame, _life.OnScreen);
             Drawn?.Invoke();
+            _art?.Drawn();
             graphics.Settle();
         }
         catch (COMException e) when (DeviceLoss.Is(e))
@@ -230,6 +241,7 @@ sealed class BoardLifecycle
         _paint.Graphics = null;
         _board.Frame?.Dispose();
         _board.Frame = null;
+        _art = null;
         // The compositor's wrappers hold native objects until they are collected; an idle board would keep them for long.
         GC.Collect();
         GC.WaitForPendingFinalizers();

@@ -280,10 +280,10 @@ Tack is two programs in one folder:
   composition root (`Resident`) wires the services on one single-threaded
   COM thread running `MessageLoop`, and the board (`CompositionBoard`)
   makes its windows, compositor and GPU devices only when it is revealed:
-  the frame first (the felt and blank cards slide at once) while a worker
+  the frame first (the bare felt comes down at once) while a worker
   thread makes the devices (D3D11 single-threaded) and decodes the prints,
-  which are drawn when ready. After a tuck it keeps everything for a grace
-  of 3 minutes, so the next reveal is warm, and then lets it all go.
+  which are drawn when ready and fade in. After a tuck it keeps everything for
+  a grace of 3 minutes, so the next reveal is warm, and then lets it all go.
 - **Tack.Settings.exe** (`src/Tack.Settings`) is the Settings window, a WinUI 3
   program. Tack starts it when Settings is opened (the tray, a device asking
   to use the board, Tack started again while it runs, its very first start)

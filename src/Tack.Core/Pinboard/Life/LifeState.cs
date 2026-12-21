@@ -10,7 +10,7 @@ public enum LifeState
     /// <summary>Nothing is made: no window, compositor or devices. The next reveal is cold.</summary>
     Cold,
 
-    /// <summary>Down, or coming down, with its frame and blank cards; the devices are being made, or failed.</summary>
+    /// <summary>Down, or coming down, with its bare felt and frame; the devices are being made, or failed.</summary>
     FrameFirst,
 
     /// <summary>Down, its prints drawn.</summary>

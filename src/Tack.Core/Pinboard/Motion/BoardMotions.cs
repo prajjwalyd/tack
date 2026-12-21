@@ -23,6 +23,12 @@ public static class BoardMotions
     /// <summary>Under reduced motion, when the tock sounds.</summary>
     public const double ReducedTockMs = 140;
 
+    /// <summary>Prints and the felt's wool fading in once they are first drawn (<see cref="FirstFade"/>).</summary>
+    public const double FirstFadeMs = 360;
+
+    /// <summary>The shortest first fade: any faster, it reads as the whole board blinking.</summary>
+    public const double FirstFadeFloorMs = 240;
+
     /// <summary>The pin's press when kept; the row's new order waits for it.</summary>
     public const double KeepPressMs = 360;
 
@@ -117,6 +123,9 @@ public static class BoardMotions
         new Timeline(clock.Scaled(200), easing: CubicBezier.EaseIn, fill: Fill.Forwards)
             .Key(0, Pose.None with { Opacity = 1 })
             .Key(1, new Pose { Opacity = 0, Scale = 0.92 });
+
+    /// <summary>How long prints and the wool take to fade in the first time (class B).</summary>
+    public static double FirstFade(MotionClock clock) => clock.ScaledMin(FirstFadeMs, FirstFadeFloorMs);
 
     /// <summary>How long the copied check stays before it goes (class B).</summary>
     public static double BadgeHold(MotionClock clock) => clock.ScaledMin(BadgeHoldMs, BadgeFloorMs);
