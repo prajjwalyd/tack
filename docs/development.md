@@ -464,6 +464,69 @@ What CI cannot check is 0.2 finding the update itself (it reads only the
 release marked Latest) and Windows 10. Those are checked by hand on a
 virtual machine.
 
+## The Store build
+
+The Microsoft Store gets the same two programs as an MSIX package, under the
+identity reserved for "Tack - Pinboard" (`installer/msix/Package.appxmanifest`):
+
+```powershell
+./scripts/release/package-msix.ps1                    # publishes x64 and arm64, packs both, bundles them
+./scripts/release/package-msix.ps1 -Arch x64 -PublishDir artifacts/win-x64
+# artifacts/msix/Tack_0.4.0.0_x64.msix, or Tack_0.4.0.0.msixbundle for both
+```
+
+The package version is the app's with a fourth part of 0. The logos come
+from `docs/assets/logo.png` (`uv run installer/msix/logos.py`). The package
+holds no `resources.pri`: Settings would read it in place of its own
+`Tack.Settings.pri`. The packages are unsigned, as Partner Center wants;
+publishing for ARM64 needs the C++ ARM64 build tools.
+
+Running as its own package (`TackPackage.Packaged`), Tack:
+
+- never checks for updates, and the tray and Settings show no update
+  controls: the Store updates it;
+- starts with Windows through the package's startup task `TackStartup`
+  (off until turned on in Settings or the tray) instead of the Run value.
+  Someone who turns it off in Windows Settings › Apps › Startup has to turn
+  it on there again, and Settings says so;
+- keeps its data in the package: board.json in
+  `%LOCALAPPDATA%\Packages\PrajjwalYadav.Tack-Pinboard_<id>\LocalCache\Roaming\Tack`,
+  Captures and Notes in `…\LocalCache\Local\Tack`. That is where Windows
+  sends a packaged app's AppData writes anyway; Tack names the folders by
+  their real paths so a print opened in another app, dragged out or copied
+  is a file that app can see. Uninstalling the Store build deletes them;
+- does not relaunch itself out of its own package, as it does out of
+  another app's.
+
+With both the installer's Tack and the Store's installed, each has its own
+board: the Store build never reads `%APPDATA%\Tack` or `%LOCALAPPDATA%\Tack`,
+and uninstalling either leaves the other's data alone. Run one at a time,
+and turn Start with Windows on in only one of them: both use the same
+single-instance name, but whether Windows lets the two see each other's is
+not something to count on.
+
+Trying a package on a PC means installing it, which needs it signed with a
+certificate the PC trusts. On a test PC or virtual machine, not one whose
+Tack you want to keep:
+
+```powershell
+# Once: a self-signed certificate whose subject is the manifest's Publisher.
+$cert = New-SelfSignedCertificate -Type Custom -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
+    -Subject 'CN=EC7E7D75-66FC-4967-BA11-FD56F1CA6F09' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+Export-Certificate -Cert $cert -FilePath artifacts\msix\test.cer
+Import-Certificate -FilePath artifacts\msix\test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople   # as administrator
+# Each time: sign a copy and install it.
+Copy-Item artifacts\msix\Tack_0.4.0.0_x64.msix artifacts\msix\test.msix
+& "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint artifacts\msix\test.msix
+Add-AppxPackage artifacts\msix\test.msix
+```
+
+Remove it with `Get-AppxPackage PrajjwalYadav.Tack-Pinboard | Remove-AppxPackage`,
+and the certificate from both stores when done. The Windows App
+Certification Kit (`appcert.exe test -appxpackagepath <signed .msix> -reportoutputpath report.xml`,
+as administrator, from `Windows Kits\10\App Certification Kit`) installs
+the package to test it, so it belongs on the same test PC.
+
 ## Releases
 
 Push a tag that matches `<Version>` in `Directory.Build.props` (`v0.3.0` for
