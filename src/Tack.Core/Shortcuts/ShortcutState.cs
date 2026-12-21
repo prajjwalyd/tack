@@ -11,7 +11,7 @@ public sealed record ShortcutState(string Chord, ShortcutStatus Status)
         ShortcutStatus.InUse => "In use by another app",
         ShortcutStatus.Invalid => ChordCapture.Hint,
         // Named, as the row still shows the shortcut it had before.
-        ShortcutStatus.Reserved => $"{shortcut.Chord} is left to the app you're in: add Alt or Shift",
+        ShortcutStatus.Reserved => $"{shortcut.Chord} would stop working in other apps: add Alt or Shift",
         _ => string.Empty,
     };
 }
