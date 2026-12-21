@@ -14,6 +14,9 @@ namespace Tack.Services;
 /// </summary>
 public sealed class Unpinning(AppState state, Storage storage, PendingSaves saves, OwnedFiles files, BoardFeed feed)
 {
+    ClearedPrints? _pending;
+    readonly List<Task> _recycling = [];
+
     /// <summary>The beat between pins popping out in Clear's ripple, at Slow. Class A.</summary>
     static readonly TimeSpan RippleGap = TimeSpan.FromMilliseconds(45);
 
@@ -82,6 +85,75 @@ public sealed class Unpinning(AppState state, Storage storage, PendingSaves save
                 Remove(ids[n], Removal.Fall);
             }
         });
+    }
+
+    /// <summary>Clears immediately, holding owned files until the Undo notice finishes.</summary>
+    public void ClearWithUndo()
+    {
+        lock (state.Gate)
+        {
+            CommitPending();
+            var batch = state.Board.ClearUnkept();
+            if (batch.Prints.Count == 0)
+            {
+                return;
+            }
+            _pending = batch;
+            state.Save();
+            feed.RaiseCleared(batch.Prints, () => Undo(batch), () => Commit(batch));
+        }
+    }
+
+    void Undo(ClearedPrints batch)
+    {
+        lock (state.Gate)
+        {
+            if (_pending != batch)
+            {
+                return;
+            }
+            _pending = null;
+            foreach (var print in batch.Undo(state.Board))
+            {
+                feed.RaisePrintAdded(print, animate: false, flight: null);
+            }
+            state.Save();
+            feed.RaiseOrderChanged(state.Board.Order());
+        }
+    }
+
+    void Commit(ClearedPrints batch)
+    {
+        lock (state.Gate)
+        {
+            if (_pending == batch)
+            {
+                CommitPending();
+            }
+        }
+    }
+
+    // Caller holds the app lock. Files repinned during the grace period stay in use.
+    void CommitPending()
+    {
+        if (_pending is not { } batch)
+        {
+            return;
+        }
+        _pending = null;
+        var unused = batch.Commit().Where(p => state.Board.FindPath(p.Path) is null).ToArray();
+        _recycling.RemoveAll(task => task.IsCompletedSuccessfully);
+        _recycling.Add(files.DiscardOfAsync(unused));
+    }
+
+    /// <summary>Commits the last clear and waits for all clear-related recycling before shutdown.</summary>
+    public Task CommitPendingAsync()
+    {
+        lock (state.Gate)
+        {
+            CommitPending();
+            return Task.WhenAll(_recycling);
+        }
     }
 
     /// <summary>

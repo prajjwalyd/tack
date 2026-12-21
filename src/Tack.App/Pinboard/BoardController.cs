@@ -40,6 +40,8 @@ sealed class BoardController
         feed.Revealed += Reveal;
         feed.Tucking += Tuck;
         feed.PointerLeft += () => Each(part => part.PointerLeft());
+        feed.Cleared += (prints, undo, dismiss) =>
+            _board.Parts.Clearing.Clear(prints, undo, dismiss, id => Remove(id, Removal.Clear));
         feed.Notice += text => Each(part => part.Notice(text));
         feed.LookChanged += ApplyLook;
         _board.Theme.Changed += ThemeChanged;
@@ -74,6 +76,17 @@ sealed class BoardController
         {
             _board.Hinge.Fold(State.Reduced);
         }
+    }
+
+    /// <summary>The window closed: every part lets go, and nothing is left running.</summary>
+    public void Closed()
+    {
+        _cleanup.Stop();
+        _resize.Stop();
+        State.Revealed = false;
+        Each(part => part.Tucking());
+        _board.Timers.CancelAll();
+        _board.Keyframer.CancelAll();
     }
 
     /// <summary>The first reveal: the prints the app already has, in row order, and the look.</summary>
@@ -139,12 +152,17 @@ sealed class BoardController
 
     void Add(Print print, bool animate, Flight? flight, bool append)
     {
+        if (State.Find(print.Id) is { Leaving: true } leaving)
+        {
+            _board.Parts.PrintMotions.FinishLeaving(leaving);
+        }
         if (State.Find(print.Id) is not null)
         {
             Update(print);
             return;
         }
         var item = _board.Parts.Row.Create(print);
+        _board.Parts.Clearing.Joining(item);
         item.Flight = animate ? flight : null;
         // A new print goes at the end of the kept ones if kept, else first among the rest.
         var at = append ? State.Order.Count : State.KeptCount;

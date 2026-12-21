@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 namespace Tack.App.Pinboard.Automation;
 
 /// <summary>
-/// A print's Keep or unpin button for screen readers: a button with a name
+/// A Keep, unpin or corner clear action for screen readers: a button with a name
 /// in words (Keep's says whether the print is kept) that does what a click does.
 /// </summary>
 /// <param name="owner">The button's element.</param>
