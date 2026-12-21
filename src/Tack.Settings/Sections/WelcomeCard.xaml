@@ -86,8 +86,10 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
+    <!-- 4 px more below than above: the keycaps at the foot have no room of their own under them, as the headline's
+         line has over its capitals and the icon's picture has round it, so the card's room looks the same at both. -->
     <Border Background="{ThemeResource WelcomeBackground}" BorderBrush="{ThemeResource WelcomeStroke}" BorderThickness="1"
-            CornerRadius="8" Padding="24,22,16,22">
+            CornerRadius="8" Padding="24,22,16,26">
         <Grid ColumnSpacing="18" RowSpacing="18">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
