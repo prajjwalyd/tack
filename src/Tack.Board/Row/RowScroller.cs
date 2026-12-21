@@ -93,6 +93,13 @@ sealed class RowScroller(PrintRow row, MotionClock clock)
     /// <summary>Stops dead where it shows (the tuck).</summary>
     public void Halt() => Change(_model.Halt);
 
+    /// <summary>Shows the row from <paramref name="position"/> at once (within its extent): where Undo puts it back.</summary>
+    public void ScrollTo(double position) => Change(() =>
+    {
+        _model.SetExtent(row.Current.ScrollExtent, glide: false);
+        _model.ScrollTo(position, instant: true);
+    });
+
     /// <summary>A wheel or touchpad step; false if the row does not scroll (it fits, or the board is not down).</summary>
     public bool Wheel(WheelTurn turn, bool revealed, bool reduced)
     {

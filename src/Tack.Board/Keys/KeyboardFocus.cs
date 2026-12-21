@@ -1,27 +1,28 @@
 using Tack.Board.Feedback;
 using Tack.Board.Prints;
+using Tack.Core.Pinboard.Input;
 
 namespace Tack.Board.Keys;
 
 /// <summary>
 /// The keyboard's roving focus, as the XAML board's: one print at a time is
 /// the row's focus and its selection or, with none, the board itself (an
-/// empty board rings its hint card); while the tip shows, the focus can also
-/// be on its close button, the print staying the selection. The focus wears
-/// the ring only while the keyboard drives. The focused print keeps its
-/// visuals wherever the row is, and the focus is remembered across tucks.
-/// UI thread only.
+/// empty board rings its hint card); the focus can also be on a button that
+/// shows (<see cref="KeyStop"/>: the tip's close, the broom, the notice's
+/// Undo), the print staying the selection. The focus wears the ring only
+/// while the keyboard drives. The focused print keeps its visuals wherever
+/// the row is, and the focus is remembered across tucks. UI thread only.
 /// </summary>
-sealed class KeyboardFocus(BoardContext board, TipSlip tip)
+sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticePill notice)
 {
     string? _id;
     bool _ringed;
-    bool _onTip;
+    KeyStop _stop;
 
     /// <summary>The selection moved from one print (or none) to another (or none).</summary>
     public event Action<PrintItem?, PrintItem?>? SelectionMoved;
 
-    /// <summary>Where the keyboard is moved: a print, the board, or the tip's close button.</summary>
+    /// <summary>Where the keyboard is moved: a print, the board, or a button.</summary>
     public event Action? Moved;
 
     /// <summary>The focused print, while it is in the row (not leaving).</summary>
@@ -41,24 +42,39 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip)
         }
     }
 
-    /// <summary>The focus is on the tip's close button (only while the tip shows).</summary>
-    public bool OnTip
+    /// <summary>Where the focus is: the row, or a button while it shows.</summary>
+    public KeyStop Stop
     {
-        get => _onTip && tip.Shows;
+        get => Showing(_stop) ? _stop : KeyStop.Row;
         set
         {
-            var on = value && tip.Shows;
-            if (on == _onTip)
+            var stop = Showing(value) ? value : KeyStop.Row;
+            if (stop == _stop)
             {
                 return;
             }
-            _onTip = on;
+            _stop = stop;
             Ring();
             Moved?.Invoke();
         }
     }
 
-    /// <summary>Moves the focus to <paramref name="item"/>, or to the board itself (null), off the tip.</summary>
+    /// <summary><paramref name="stop"/> went away (the tip closed, Undo's time ran out): a focus on it goes back to the row.</summary>
+    public void Leave(KeyStop stop)
+    {
+        if (_stop == stop)
+        {
+            _stop = KeyStop.Row;
+            Ring();
+            Moved?.Invoke();
+        }
+    }
+
+    /// <summary>The buttons the keyboard can be on now, beside the row.</summary>
+    public IReadOnlyCollection<KeyStop> Shown =>
+        [.. new[] { KeyStop.Tip, KeyStop.Clear, KeyStop.Undo }.Where(Showing)];
+
+    /// <summary>Moves the focus to <paramref name="item"/>, or to the board itself (null), off any button.</summary>
     public void Rove(PrintItem? item)
     {
         var old = _id is { } id ? board.Row.Find(id) : null;
@@ -67,7 +83,7 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip)
             was.Ring.Show(false, board.Theme());
         }
         _id = item?.Id;
-        _onTip = false;
+        _stop = KeyStop.Row;
         if (item is not null)
         {
             // The keyboard's print has visuals wherever the row is.
@@ -94,10 +110,21 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip)
     public void Ring()
     {
         var item = Item;
-        var onTip = OnTip;
+        var stop = Stop;
         var theme = board.Theme();
-        item?.View?.Ring.Show(_ringed && !onTip, theme);
-        board.Frame?.Hint.SetRinged(_ringed && item is null && !onTip, theme);
-        tip.SetFocused(_ringed && onTip);
+        var onRow = _ringed && stop == KeyStop.Row;
+        item?.View?.Ring.Show(onRow, theme);
+        board.Frame?.Hint.SetRinged(onRow && item is null, theme);
+        tip.SetFocused(_ringed && stop == KeyStop.Tip);
+        board.Frame?.Broom.SetFocused(_ringed && stop == KeyStop.Clear);
+        notice.SetUndoFocused(_ringed && stop == KeyStop.Undo);
     }
+
+    bool Showing(KeyStop stop) => stop switch
+    {
+        KeyStop.Tip => tip.Shows,
+        KeyStop.Clear => board.Revealed && board.Frame?.Broom.Shown == true,
+        KeyStop.Undo => notice.OffersUndo,
+        _ => true,
+    };
 }

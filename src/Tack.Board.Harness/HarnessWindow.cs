@@ -41,6 +41,9 @@ static unsafe class HarnessWindow
         StillTip,
         StillNotice,
         Still,
+        Clear,
+        Undo,
+        StillClear,
     }
 
     /// <summary>Each hotkey (with Ctrl+Alt+Shift) and what it does.</summary>
@@ -108,7 +111,7 @@ static unsafe class HarnessWindow
                 }
                 return default;
             }
-            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.Still)
+            if (message > PInvoke.WM_APP && message <= PInvoke.WM_APP + (uint)Command.StillClear)
             {
                 s_handler?.Invoke((Command)(message - PInvoke.WM_APP));
                 return default;

@@ -79,13 +79,15 @@ function WakeUps($process, [int] $seconds = 5) {
     [math]::Round($total / $seconds, 1)
 }
 
-# Tack's visible WinUI windows: the board, while it is down.
+# Tack's board window, while it is down: the composition board's, or the XAML board's (a WinUI window) in a 0.3 build.
 function BoardVisible([uint32] $id) {
-    $hwnd = [IntPtr]::Zero
-    while (($hwnd = [TackMeasure.Win32]::FindWindowExW([IntPtr]::Zero, $hwnd, 'WinUIDesktopWin32WindowClass', [NullString]::Value)) -ne [IntPtr]::Zero) {
-        $owner = [uint32]0
-        [void][TackMeasure.Win32]::GetWindowThreadProcessId($hwnd, [ref]$owner)
-        if ($owner -eq $id -and [TackMeasure.Win32]::IsWindowVisible($hwnd)) { return $true }
+    foreach ($class in 'TackCompositionBoard', 'WinUIDesktopWin32WindowClass') {
+        $hwnd = [IntPtr]::Zero
+        while (($hwnd = [TackMeasure.Win32]::FindWindowExW([IntPtr]::Zero, $hwnd, $class, [NullString]::Value)) -ne [IntPtr]::Zero) {
+            $owner = [uint32]0
+            [void][TackMeasure.Win32]::GetWindowThreadProcessId($hwnd, [ref]$owner)
+            if ($owner -eq $id -and [TackMeasure.Win32]::IsWindowVisible($hwnd)) { return $true }
+        }
     }
     $false
 }

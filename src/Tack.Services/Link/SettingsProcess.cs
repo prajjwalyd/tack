@@ -27,7 +27,7 @@ sealed class SettingsProcess
     /// <summary>Starts Settings at <paramref name="page"/> (null for the top of the list), quietly or not.</summary>
     public void Start(string? page, bool quietly)
     {
-        if (SettingsLaunch.Find(AppContext.BaseDirectory, SettingsLaunch.ExeName, "Tack.App", "Tack.Settings", File.Exists) is not { } exe)
+        if (SettingsLaunch.Find(AppContext.BaseDirectory, SettingsLaunch.ExeName, "Tack", "Tack.Settings", File.Exists) is not { } exe)
         {
             DevTrace.Write($"settings: no {SettingsLaunch.ExeName} beside Tack");
             return;

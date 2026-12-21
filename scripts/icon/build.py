@@ -1,5 +1,5 @@
 """Writes every icon file Tack ships from the one master in master.py:
-Tack.ico in src/Tack.App/Assets, and docs/assets/logo.png for the README.
+Tack.ico in src/Tack/Assets, and docs/assets/logo.png for the README.
 
     python scripts/icon/build.py
 
@@ -14,7 +14,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import master
 
-APP = os.path.join(REPO, "src", "Tack.App", "Assets")
+APP = os.path.join(REPO, "src", "Tack", "Assets")
 DOCS = os.path.join(REPO, "docs", "assets")
 DRAWN = 1024
 # The sizes Windows asks for: the tray and small icons at 100-200 % (16-32), the

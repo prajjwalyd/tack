@@ -20,8 +20,8 @@ https://github.com/user-attachments/assets/15642841-2e5f-42ef-af62-7ab59b90bbc2
 - **Pin any file.** Drop files or folders on the board to keep them at hand.
   They stay where they are; drag one out or copy it to hand over the file.
 - **No clutter.** Old snips fade out after a week. **Keep** the ones you need.
-- **Native and quiet.** Built with WinUI 3, with no browser inside. While
-  tucked away it uses almost no CPU.
+- **Native and quiet.** The board is drawn by Windows' own compositor, with no
+  browser inside. While tucked away it uses very little memory and no CPU.
 
 <p align="center">
   <img src="docs/assets/hero.png" width="880" alt="The Tack board at the top of a Windows desktop with code, a chart, a chat, a terminal and a film poster pinned on it">
@@ -102,7 +102,7 @@ To build it yourself, see [docs/development.md](docs/development.md).
 ## Credits
 
 Inspired by [Tendedero](https://github.com/alejandrobujan/tendedero) by Alejandro Buján.
-Built with C#, [WinUI 3](https://learn.microsoft.com/windows/apps/winui/winui3/) and .NET.
+Built with C# and .NET, the Windows compositor, and [WinUI 3](https://learn.microsoft.com/windows/apps/winui/winui3/) for Settings.
 
 The demo video shows [Erg Chebbi sunset](https://commons.wikimedia.org/wiki/File:Erg_Chebbi_sunset.jpg)
 by Thomas Fuhrmann ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The film and

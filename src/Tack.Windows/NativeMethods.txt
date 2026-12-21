@@ -179,3 +179,7 @@ WM_RBUTTONUP
 WM_SETTINGCHANGE
 WM_TIMER
 WM_USER
+MsgWaitForMultipleObjectsEx
+TranslateMessage
+PostQuitMessage
+WM_QUIT

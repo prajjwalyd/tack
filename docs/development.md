@@ -3,9 +3,12 @@
 How to build, run and test Tack, and the conventions the code follows.
 Tack is small on purpose: a board, prints, pins.
 
-Tack 0.2 was a Rust and Tauri app; from 0.3 it is C#, WinUI 3 and Native
-AOT. It keeps 0.2's board.json, folders and phone page, so an update
-from 0.2 keeps the person's board.
+Tack 0.2 was a Rust and Tauri app, and 0.3 a C# and WinUI 3 one. Tack is
+now C# and Native AOT in two programs: Tack.exe, which draws its board with
+the Windows compositor and no UI framework at all, and Settings, a WinUI 3
+program (see [Two programs](#two-programs)). It keeps 0.2's board.json,
+folders and phone page, so an update from 0.2 or 0.3 keeps the person's
+board.
 
 ## Prerequisites
 
@@ -15,8 +18,8 @@ from 0.2 keeps the person's board.
 - For Native AOT publishing: Visual Studio or its Build Tools with the
   "Desktop development with C++" workload, plus "C++ ARM64 build tools" to
   publish for ARM64
-- Optional: Visual Studio 2026, for XAML Hot Reload and the WinUI debugger.
-  Everything builds from the command line without it.
+- Optional: Visual Studio 2026, for Settings' XAML Hot Reload and the WinUI
+  debugger. Everything builds from the command line without it.
 - Optional, for the installer: [Inno Setup 6.7](https://jrsoftware.org/isdl.php)
   (CI pins 6.7.3), and Node.js 20 or later to sign one with a throwaway key
 
@@ -25,9 +28,9 @@ from 0.2 keeps the person's board.
 ```sh
 dotnet build Tack.slnx                     # everything, Debug
 dotnet test --solution Tack.slnx           # the tests
-dotnet run --project src/Tack.App          # run the app (a debug build)
+dotnet run --project src/Tack              # run Tack (a debug build; it builds Settings too)
 ./scripts/check-file-length.ps1            # no file over 300 lines
-dotnet publish src/Tack.App -c Release -r win-x64 -o artifacts/win-x64   # Native AOT, both programs
+dotnet publish src/Tack -c Release -r win-x64 -o artifacts/win-x64   # Native AOT, both programs
 ```
 
 **A debug build never touches your real Tack.** It keeps its data in
@@ -43,9 +46,10 @@ only ever recycles files inside its own folders.
 A release build uses the real folders and names: run one only with
 `TACK_HOME` set, or with the installed Tack quit. With `TACK_HOME` set it
 leaves the Run value alone and never checks for or installs updates, but it
-still uses the real single-instance mutex (so quit the installed Tack
-first), and its startup sweep still sends leftovers older than 8 days in
-that folder to the Recycle Bin. Debug builds never check for updates.
+uses the real single-instance mutex (so quit the installed Tack first)
+unless `TACK_DEV_INSTANCE` names one of its own, and its startup sweep still
+sends leftovers older than 8 days in that folder to the Recycle Bin. Debug
+builds never check for updates.
 
 Debug builds trace to the debugger's output and stderr with a `tack` prefix
 (`DevTrace`); a Settings that Tack started traces to Tack's stderr. Release builds trace nothing. Started from a packaged app
@@ -70,10 +74,22 @@ rest of the screen:
   and the CPU for 20 reveals. It shows and hides the board by posting the
   toggle shortcut's message to Tack's own window, so the board comes down
   on screen while it runs.
-- `compare-board.ps1 [-Felt navy] [-Theme dark]`: pictures today's board and
-  the composition board in `src/Tack.Board` (through its development
-  harness, `src/Tack.Board.Harness`) with the same synthetic prints, one
-  above the other. `board-shot.ps1 -Data <folder>` runs on that home.
+- `measure-reveal.ps1 -Exe <Tack.exe>, <another Tack.exe> -Harness <Tack.Board.Harness.exe>`:
+  measures Release builds against each other, interleaved, with medians of
+  `-Runs` (3), on synthetic homes of 0, 8 and 45 prints: memory tucked and
+  never revealed, shown, and tucked 10 s after the board let go of
+  everything (`TACK_DEBUG_GRACE_MS` shortens the grace for a build run
+  with `TACK_HOME`), wake-ups per thread over 60 s tucked and shown, the
+  cold and warm reveal to the first pixel (one screen pixel inside the
+  board), and Settings from start to visible. Everything is read from
+  outside with `NtQuerySystemInformation`, so measuring never wakes Tack,
+  and each build runs under `TACK_HOME` and a `TACK_DEV_INSTANCE` of its
+  own, so it runs beside the installed Tack.
+- `compare-board.ps1 -XamlExe <Tack.exe> [-Felt navy] [-Theme dark]`:
+  pictures the XAML board of Tack 0.3 (a debug build of `src/Tack.App`
+  from before the switch-over) and the composition board (through its
+  development harness, `src/Tack.Board.Harness`) with the same synthetic
+  prints, one above the other. `board-shot.ps1 -Data <folder>` runs on that home.
 - `measure-board.ps1 -Exe <published Tack.Board.Harness.exe>`: the
   composition board's memory idle, shown and after it lets go, its
   reveals to their first commit, its wake-ups while shown and still, and
@@ -91,8 +107,8 @@ rest of the screen:
   or the notice over a curtain of the harness's own). With `--keyboard` a
   reveal by the hotkey takes the keyboard as the app gives it; without, the
   keyboard is never moved.
-- `compare-tree.ps1 [-Keyboard]`: dumps the screen-reader tree of today's
-  board and of the composition board with the same synthetic prints, one
+- `compare-tree.ps1 [-Keyboard] [-XamlExe <Tack.exe> | -NoXaml]`: dumps the
+  screen-reader tree of the XAML board and of the composition board with the same synthetic prints, one
   after the other. The harness reads both as a UI Automation client
   (`--uia PID tree`; also `focus`, `point X Y`, `select N`, `invoke NAME [N]`
   and `listen SECONDS`, which logs focus, selection, structure, property and
@@ -103,13 +119,15 @@ posted `DevSettingsOpen.Message` (wParam 1 opens it quietly), since a script
 cannot drive the tray menu.
 
 They set `TACK_DEBUG_NO_SWEEP=1` (debug builds: no Recycle Bin sweep on the
-copy) and `TACK_DEV_INSTANCE`, which gives a debug build a single-instance
-name of its own so several can run at once.
+copy) and `TACK_DEV_INSTANCE`, which gives a debug build (or a Release
+build with `TACK_HOME`) a single-instance name and a pipe of its own so
+several can run at once.
 
 The asset generators under `scripts/` (`icon`, `felt`, `board-assets`,
-`board-chrome`, `sounds`) remake the files in `src/Tack.App/Assets` and
-are rarely needed; each says at its top what it needs (Python with
-Pillow, Node, or Chrome or Edge).
+`board-chrome`, `sounds`) remake the board's art and sounds in
+`src/Tack.Board/Assets` and the icon in `src/Tack/Assets`, and are rarely
+needed; each says at its top what it needs (Python with Pillow, Node, or
+Chrome or Edge).
 
 ## Code style
 
@@ -117,12 +135,23 @@ Pillow, Node, or Chrome or Edge).
   (`scripts/check-file-length.ps1`); split it into smaller types instead. A
   folder is a namespace: `src/Tack.Windows/Shell/TrayIcon.cs` is
   `Tack.Windows.Shell.TrayIcon`.
-- **Four layers, dependencies pointing down:** `Tack.Core` (logic, no
-  Windows APIs, unit tested), `Tack.Windows` (Win32 and WinRT, through
-  CsWin32), `Tack.Services` (what Tack does, with no UI framework: it
-  reaches the UI thread through `IUiQueue` and the board's window through
-  `IBoardHost`), and on top the two programs (see below). No MVVM framework,
-  no dependency injection container.
+- **Layers, dependencies pointing down:** `Tack.Core` (logic, no Windows
+  APIs, unit tested), `Tack.Windows` (Win32 and WinRT, through CsWin32,
+  and Tack's own message loop), `Tack.Link` (the messages between the two
+  programs), `Tack.Services` (what Tack does, with no UI framework: it
+  reaches the UI thread through `IUiQueue` and the board through
+  `IBoardHost`, `IBoardActions` and `BoardFeed`), `Tack.Board` (the board,
+  drawn with `Windows.UI.Composition`, Direct2D, DirectWrite and WIC, with
+  its own input and UI Automation provider, and no XAML), and on top the
+  two programs (see below). No MVVM framework, no dependency injection
+  container.
+- **Nothing periodic while idle.** Tack.exe's UI thread sleeps in its
+  message loop (`MessageLoop`, in `MsgWaitForMultipleObjectsEx`) until
+  Windows has something for it: a message, input, or an APC. Timers are
+  one-shot (`IUiTimer`: a debounce, a delay, the board's grace) and never
+  repeat on their own; motion runs in the compositor, not in Tack. A
+  tucked Tack wakes for nothing. The one exception today is the edge
+  poller, which follows the pointer while the board is down.
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or
@@ -154,9 +183,16 @@ installers are kept as artifacts for a week.
 
 Tack is two programs in one folder:
 
-- **Tack.exe** (`src/Tack.App`) runs all the time, in the tray: the board,
+- **Tack.exe** (`src/Tack`) runs all the time, in the tray: the board,
   captures, shortcuts, the phone board and updates. It owns board.json and
-  Settings' pipe (`src/Tack.Services/Link`).
+  Settings' pipe (`src/Tack.Services/Link`). It has no UI framework: its
+  composition root (`Resident`) wires the services on one single-threaded
+  COM thread running `MessageLoop`, and the board (`CompositionBoard`)
+  makes its windows, compositor and GPU devices only when it is revealed:
+  the frame first (the felt and blank cards slide at once) while a worker
+  thread makes the devices (D3D11 single-threaded) and decodes the prints,
+  which are drawn when ready. After a tuck it keeps everything for a grace
+  of 3 minutes, so the next reveal is warm, and then lets it all go.
 - **Tack.Settings.exe** (`src/Tack.Settings`) is the Settings window, a WinUI 3
   program. Tack starts it when Settings is opened (the tray, a device asking
   to use the board) with `--page <id>`, and `--quiet` to show it without
@@ -180,11 +216,11 @@ length (4 bytes, little-endian) and that much UTF-8 JSON, at most 1 MiB.
 When Settings goes, however it goes, Tack lets go of the board and the
 shortcuts it held.
 
-Publishing `src/Tack.App` publishes Settings into the same folder (a target in
-`Tack.App.csproj`). The Windows App SDK files both carry come from the same
-packages and are the same bytes; each program has its own `.pri`. A debug
-build keeps each in its own project's `bin`, and each finds the other there;
-building Tack builds Settings first.
+Publishing `src/Tack` publishes Settings into the same folder (a target in
+`Tack.csproj`). Only Settings carries the Windows App SDK, and its own
+`.pri`; Tack.exe needs neither. A debug build keeps each in its own
+project's `bin`, and each finds the other there; building Tack builds
+Settings first.
 
 ## The social preview
 
@@ -200,7 +236,7 @@ script (its Pascal code is in `installer/code/`). It builds one installer per
 architecture from a Native AOT publish folder:
 
 ```powershell
-dotnet publish src/Tack.App -c Release -r win-x64 -o artifacts/win-x64
+dotnet publish src/Tack -c Release -r win-x64 -o artifacts/win-x64
 ./scripts/release/Build-Installer.ps1 -PublishDir artifacts/win-x64 -Arch x64
 # artifacts/installer/Tack_0.3.0_x64-setup.exe
 ```
@@ -279,7 +315,9 @@ starts 0.2 again (if `/R`) and exits with an error code; run by hand it says
 that Tack needs Windows 11. 0.2 there keeps offering the update.
 
 CI checks the bridge on every push (the `upgrade` job in `ci.yml`, once from
-0.2.0 and once from 0.2.1). On a clean runner it installs the released 0.2
+0.2.0 and once from 0.2.1), and the update from 0.3 too (from 0.3.1, the
+C# Tack with the XAML board, through the same steps; its updater quits as
+Tack does, and Setup removes the `Tack.pri` 0.3 had). On a clean runner it installs the released 0.2
 with a board (a capture, a note, a kept picture, every setting changed, a
 phone, Start with Windows), starts it, and runs this build's x64 installer
 with `/P /UPDATE /R /ARGS` while 0.2 quits, as 0.2's updater does. It then
@@ -367,7 +405,7 @@ trusts. Never use the real key for this.
 $scratch = "$env:TEMP\tack-rehearsal"
 npx @tauri-apps/cli@2.12.1 signer generate --ci -p throwaway -w "$scratch\test.key"
 
-dotnet publish src/Tack.App -c Release -r win-x64 -o "$scratch\win-x64"
+dotnet publish src/Tack -c Release -r win-x64 -o "$scratch\win-x64"
 $exe = ./scripts/release/Build-Installer.ps1 -PublishDir "$scratch\win-x64" -Arch x64 -OutputDir $scratch
 # The arm64 installer, as a script check only (these are x64 binaries):
 ./scripts/release/Build-Installer.ps1 -PublishDir "$scratch\win-x64" -Arch arm64 -OutputDir $scratch

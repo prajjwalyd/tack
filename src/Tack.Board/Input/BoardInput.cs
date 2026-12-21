@@ -31,7 +31,7 @@ sealed unsafe class BoardInput : IDisposable
         _actions = actions;
         Sight = new BoardSight(row, scroller);
         Pointer = new BoardPointer(Sight, actions, ui, new PrintDragOut(Sight, actions, ui));
-        Taker = new TipPointer(Pointer, Sight);
+        Taker = new ButtonPointer(Pointer, Sight);
         _drop = new BoardDrop(Sight, actions, ui);
         scroller.MovingChanged += Pointer.ScrollChanged;
         // OLE's drag and drop needs OLE on this thread, beyond the apartment the compositor made; already set up is fine.
@@ -43,8 +43,8 @@ sealed unsafe class BoardInput : IDisposable
 
     public BoardPointer Pointer { get; }
 
-    /// <summary>What the input window hands the pointer to: the tip's close button first, then the board.</summary>
-    public TipPointer Taker { get; }
+    /// <summary>What the input window hands the pointer to: the board's buttons first (the tip's close, the broom, Undo), then the board.</summary>
+    public ButtonPointer Taker { get; }
 
     /// <summary>The keyboard, once the board has made it.</summary>
     public IBoardKeys? Keys { get; set; }

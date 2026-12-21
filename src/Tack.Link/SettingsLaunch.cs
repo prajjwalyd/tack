@@ -37,7 +37,7 @@ public static class SettingsLaunch
     /// Where the other program is: <paramref name="exeName"/> in
     /// <paramref name="baseDirectory"/>, as installed and published. A build run
     /// from the repository keeps each program in its own project's bin folder
-    /// (src\Tack.App\bin\…, src\Tack.Settings\bin\…), so there it is the other
+    /// (src\Tack\bin\…, src\Tack.Settings\bin\…), so there it is the other
     /// project's build of the same configuration. Null if neither exists.
     /// </summary>
     public static string? Find(

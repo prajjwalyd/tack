@@ -1,4 +1,4 @@
-# Pictures today's XAML board and the composition board (Tack.Board, through
+# Pictures the XAML board of Tack 0.3 and the composition board (Tack.Board, through
 # its harness) with the same prints and look, and puts them one above the
 # other in one PNG, so parity can be judged by eye. Both read one synthetic
 # Tack home made in a scratch folder (photos, notes, a linked file), which is
@@ -6,7 +6,8 @@
 # Each board's window comes down on screen for a few seconds; only the boards'
 # own rectangles are pictured.
 #
-# Needs a debug build of Tack.App and of the harness (dotnet build Tack.slnx).
+# Needs a debug build of the harness (dotnet build Tack.slnx) and, as -XamlExe, a debug
+# Tack.exe of the XAML board (Tack.App, as on main before the switch-over).
 # -Theme draws the composition board light or dark; the XAML board follows the
 # Windows app theme, so pass the theme Windows uses for a like-for-like pair.
 param(
@@ -20,7 +21,7 @@ param(
     [string]$Harness = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack.Board.Harness\bin" -Recurse -Filter Tack.Board.Harness.exe |
         Where-Object { $_.FullName -match '\\Debug\\' -and $_.FullName -notmatch '\\native\\' } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName,
-    [string]$XamlExe
+    [Parameter(Mandatory)] [string]$XamlExe
 )
 $ErrorActionPreference = "Stop"
 $Out = [IO.Path]::GetFullPath($Out)
@@ -37,8 +38,7 @@ try {
     if ($Paper) { $make += @("--paper", $Paper) }
     Start-Process $Harness -ArgumentList (Join-Arguments $make) -Wait -NoNewWindow
 
-    $shot = @{ Data = $home_; Out = $xaml }
-    if ($XamlExe) { $shot.Exe = $XamlExe }
+    $shot = @{ Data = $home_; Out = $xaml; Exe = $XamlExe }
     & "$PSScriptRoot\board-shot.ps1" @shot | Out-Host
 
     $args_ = @("--home", $home_, "--shot", $composition)

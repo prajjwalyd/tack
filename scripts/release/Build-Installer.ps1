@@ -13,7 +13,7 @@ Never run the installer this makes on a PC whose installed Tack you want to
 keep: it replaces it. Try it on a virtual machine.
 
 .EXAMPLE
-dotnet publish src/Tack.App -c Release -r win-x64 -o artifacts/win-x64
+dotnet publish src/Tack -c Release -r win-x64 -o artifacts/win-x64
 ./scripts/release/Build-Installer.ps1 -PublishDir artifacts/win-x64 -Arch x64
 #>
 param(

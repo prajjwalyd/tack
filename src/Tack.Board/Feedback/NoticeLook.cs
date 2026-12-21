@@ -1,6 +1,7 @@
 using System.Numerics;
 using Tack.Board.Drawing;
 using Tack.Board.Prints;
+using Tack.Board.Theme;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Look;
 using Windows.UI;
@@ -15,10 +16,15 @@ namespace Tack.Board.Feedback;
 /// soft shadows shaped by the pill (a close one 1 px down, a wide one 6 px
 /// down drawn 4 px smaller all round); plain system colours with a border
 /// and no shadow under high contrast. It hangs in the overlay, so it never
-/// turns with the board. Drawn for each notice. UI thread only.
+/// turns with the board. After a clear it carries Undo (<see cref="UndoLook"/>)
+/// after the words, and a 2 px bar along its foot in Undo's colour that
+/// shrinks to its left while Undo is offered. Drawn for each notice. UI thread only.
 /// </summary>
 sealed unsafe class NoticeLook : IDisposable
 {
+    /// <summary>How far under the board the pill and a little room past it reach, logical px: where the board takes the pointer while Undo is offered.</summary>
+    public const double Reach = 14 + Height + 8;
+
     const float Top = (float)BoardMetrics.BoardHeight + 14;
     const float MaxWidth = 420;
     const float Margin = 16;
@@ -30,6 +36,7 @@ sealed unsafe class NoticeLook : IDisposable
     readonly CompositionSurfaceBrush _pill;
     readonly SpriteVisual _sprite;
     readonly (SpriteVisual Sprite, DropShadow Shadow, float Alpha, float Inset)[] _shadows;
+    readonly CompositionColorBrush _barBrush;
     CompositionDrawingSurface? _surface;
 
     public NoticeLook(Compositor compositor)
@@ -42,14 +49,32 @@ sealed unsafe class NoticeLook : IDisposable
         _sprite = compositor.CreateSpriteVisual();
         _sprite.Brush = _pill;
         Visual.Children.InsertAtTop(_sprite);
+        Undo = new UndoLook(compositor);
+        Visual.Children.InsertAtTop(Undo.Visual);
+        _barBrush = compositor.CreateColorBrush();
+        Bar = compositor.CreateSpriteVisual();
+        Bar.Brush = _barBrush;
+        Visual.Children.InsertAtTop(Bar);
         Visual.IsVisible = false;
     }
 
     /// <summary>The pill and its shadows, for its motions: opacity, Translation.Y and a scale about its middle.</summary>
     public ContainerVisual Visual { get; }
 
-    /// <summary>Draws <paramref name="text"/> on the pill, centred in a window <paramref name="window"/> wide, and shows it.</summary>
-    public void Show(string text, double window, Painting painting)
+    /// <summary>Undo, shown only while it is offered.</summary>
+    public UndoLook Undo { get; }
+
+    /// <summary>The countdown bar along the pill's foot, for its shrinking (its X scale, about its left end).</summary>
+    public SpriteVisual Bar { get; }
+
+    /// <summary>Undo on the window, logical px, while the pill offers it.</summary>
+    public Core.Geometry.LogicalRect? UndoRect { get; private set; }
+
+    /// <summary>
+    /// Draws <paramref name="text"/> on the pill, with Undo after it when
+    /// <paramref name="undo"/>, centred in a window <paramref name="window"/> wide, and shows it.
+    /// </summary>
+    public void Show(string text, double window, Painting painting, bool undo = false)
     {
         var theme = painting.Theme;
         var (dark, contrast) = (theme.IsDark, theme.IsHighContrast);
@@ -58,9 +83,10 @@ sealed unsafe class NoticeLook : IDisposable
         var edge = contrast ? theme.CanvasText : dark ? new Rgba(255, 255, 255, 0.10) : new Rgba(0, 0, 0, 0.08);
         var ink = contrast ? theme.CanvasText : dark ? new Rgba(242, 246, 243, 0.92) : new Rgba(28, 32, 30, 0.88);
         var write = painting.Pictures.Write;
-        var most = Math.Max(2 * Padding + 1, Math.Min(MaxWidth, (float)window - 2 * Margin));
-        var width = MathF.Ceiling(Math.Min(most, (float)Words.Measure(write, text, Type) + 2 * Padding));
-        using var words = Words.Lay(write, text, Type, width - 2 * Padding, 1, wrap: false, centred: false);
+        var undoWidth = undo ? UndoLook.Measure(painting) : 0;
+        var most = Math.Max(2 * Padding + undoWidth + 1, Math.Min(MaxWidth, (float)window - 2 * Margin));
+        var width = MathF.Ceiling(Math.Min(most, (float)Words.Measure(write, text, Type) + 2 * Padding + undoWidth));
+        using var words = Words.Lay(write, text, Type, width - 2 * Padding - undoWidth, 1, wrap: false, centred: false);
         var surface = painting.Pictures.Draw(width, Height, painting.Scale, painter =>
         {
             var pill = new RectF(0, 0, width, Height);
@@ -84,6 +110,20 @@ sealed unsafe class NoticeLook : IDisposable
             // The mask is the fill, which is partly see-through: each shadow is strengthened to keep its own alpha.
             shadow.Opacity = (float)Math.Min(1, alpha / fillAlpha);
         }
+        Undo.Visual.IsVisible = Bar.IsVisible = undo;
+        UndoRect = null;
+        if (undo)
+        {
+            // Undo stands after the words, in the middle of the pill's height, as the Button's column did.
+            Undo.Draw(painting);
+            var at = new Vector2(width - undoWidth, MathF.Round((Height - UndoLook.Height) / 2));
+            Undo.Visual.Offset = new Vector3(at, 0);
+            UndoRect = new Core.Geometry.LogicalRect(Visual.Offset.X + at.X, Top + at.Y, undoWidth, UndoLook.Height);
+            _barBrush.Color = UndoLook.Ink(theme).ToColor();
+            Bar.Size = new Vector2(Math.Max(0, width - 24), 2);
+            Bar.Offset = new Vector3(12, Height - 1 - 2, 0);
+            Bar.Scale = Vector3.One;
+        }
         Visual.IsVisible = true;
     }
 
@@ -91,17 +131,20 @@ sealed unsafe class NoticeLook : IDisposable
     public void Hide()
     {
         Visual.IsVisible = false;
+        UndoRect = null;
         Release();
     }
 
     public void Dispose()
     {
         Release();
+        Undo.Dispose();
         Visual.Dispose();
     }
 
     void Release()
     {
+        Undo.Dispose();
         _pill.Surface = null;
         _surface?.Dispose();
         _surface = null;

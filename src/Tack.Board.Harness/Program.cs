@@ -132,6 +132,12 @@ static class Program
             case HarnessWindow.Command.Empty:
                 scenes.Empty();
                 break;
+            case HarnessWindow.Command.Clear:
+                scenes.Clear();
+                break;
+            case HarnessWindow.Command.Undo:
+                scenes.Undo();
+                break;
             case >= HarnessWindow.Command.StillSnip:
                 stills();
                 break;
@@ -167,6 +173,10 @@ static class Program
             case HarnessWindow.Command.StillNotice:
                 Harness.Stills.Take(board, curtain, ui, "notice", 700);
                 scenes.Notice();
+                break;
+            case HarnessWindow.Command.StillClear:
+                Harness.Stills.Take(board, curtain, ui, "clear", 120, 300, 600, 1200, 3500, 5600);
+                scenes.Clear();
                 break;
             default:
                 Harness.Stills.Take(board, curtain, ui, "board", 150);

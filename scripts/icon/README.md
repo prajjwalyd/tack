@@ -1,7 +1,7 @@
 # Icon sources
 
 Tack has one icon, drawn in `master.py`. Every icon file it ships is that
-picture scaled down: `Tack.ico` in `src/Tack.App/Assets` (the exe, the
+picture scaled down: `Tack.ico` in `src/Tack/Assets` (the exe, the
 taskbar, the tray and Settings) and `docs/assets/logo.png` for the README.
 
 | File | What it is |

@@ -14,7 +14,7 @@ namespace Tack.Board.Access;
 /// line says, whether the tip shows, and where each element is on the screen
 /// as the row is scrolled now. UI thread only.
 /// </summary>
-sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, Announcer announcer)
+sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticePill notice, Announcer announcer)
 {
     /// <summary>The tree as the board is now.</summary>
     public AccessTree Build()
@@ -28,7 +28,8 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, An
                 listed.Add(new AccessPrint(row[i].Print, i));
             }
         }
-        return BoardTree.Build(listed, tip.Shows);
+        var clear = board.Frame?.Broom.Shown == true ? board.Row.UnkeptCount : 0;
+        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo);
     }
 
     /// <summary>How many prints the row holds, listed or not.</summary>
@@ -38,9 +39,13 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, An
     public string Line => announcer.Line;
 
     /// <summary>The element the keyboard's focus is on, if the board's window has the keyboard.</summary>
-    public string? FocusKey => !keys.HasKeyboard ? null
-        : keys.Focus.OnTip ? BoardTree.TipCloseKey
-        : keys.Focused is { } item ? BoardTree.PrintKey(item.Id) : null;
+    public string? FocusKey => !keys.HasKeyboard ? null : keys.Focus.Stop switch
+    {
+        KeyStop.Tip => BoardTree.TipCloseKey,
+        KeyStop.Clear => BoardTree.ClearKey,
+        KeyStop.Undo => BoardTree.UndoKey,
+        _ => keys.Focused is { } item ? BoardTree.PrintKey(item.Id) : null,
+    };
 
     /// <summary>The selected print's element: the one with the keyboard's focus, the board's window having the keyboard or not.</summary>
     public string? SelectedKey => keys.Focused is { } item ? BoardTree.PrintKey(item.Id) : null;
@@ -75,6 +80,14 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, An
         if (tip.CloseRect is { } close && Inside(close, lx, ly))
         {
             return BoardTree.TipCloseKey;
+        }
+        if (notice.UndoRect is { } undo && Inside(undo, lx, ly))
+        {
+            return BoardTree.UndoKey;
+        }
+        if (frame.Broom.Shown && Inside(frame.BroomRect, lx, ly))
+        {
+            return BoardTree.ClearKey;
         }
         if (tip.Area is { } area && area.Contains(x - frame.Place.Position.X, y - frame.Place.Position.Y))
         {
@@ -116,6 +129,10 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, An
                 return new LogicalRect(area.X / scale, area.Y / scale, area.W / scale, area.H / scale);
             case AccessPart.TipClose:
                 return tip.CloseRect;
+            case AccessPart.Clear:
+                return frame.BroomRect;
+            case AccessPart.Undo:
+                return notice.UndoRect;
             case AccessPart.Print or AccessPart.Keep or AccessPart.Unpin when Index(node) is var index && index >= 0 && index < row.Count:
                 var card = AccessBounds.Print(row, frame.StageX, board.Input.Sight.Scroller.Position, index);
                 return node.Part == AccessPart.Print ? card : AccessBounds.Button(card, node.Part == AccessPart.Unpin);

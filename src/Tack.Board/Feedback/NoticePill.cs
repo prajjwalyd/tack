@@ -1,5 +1,6 @@
 using Tack.Board.Motion;
 using Tack.Core.Pinboard.Motion;
+using Tack.Core.Pinboard.Words;
 using Tack.Core.Threading;
 
 namespace Tack.Board.Feedback;
@@ -10,29 +11,49 @@ namespace Tack.Board.Feedback;
 /// fades out. A notice that arrives while the board is tucked is held and
 /// shown once the next reveal is at rest, unless it is older than two seconds
 /// by then; one that arrives before the board can draw waits for its devices;
-/// the tuck takes a shown one away at once. UI thread only.
+/// the tuck takes a shown one away at once. After a clear it offers Undo for
+/// five seconds, its bar counting them down (<see cref="Offer"/>); other
+/// notices wait meanwhile, and the board takes the pointer down to it. When
+/// it goes without Undo, by its time or a tuck, the clear is let go
+/// (<c>dismiss</c>). UI thread only.
 /// </summary>
 sealed class NoticePill(BoardContext board, Announcer announcer)
 {
     /// <summary>Reading time for the words on it. Class D.</summary>
     const double ShowMs = 1800;
 
+    /// <summary>Time to choose Undo, independent of animation speed. Class D.</summary>
+    const double UndoShowMs = 5000;
+
     /// <summary>A held notice older than this at the reveal is dropped. Class C.</summary>
     const double StaleMs = 2000;
 
     const double InMs = 200;
-    const double ReducedInMs = 120;
     const double OutMs = 240;
 
     NoticeLook? _look;
     (string Text, long At)? _held;
-    string? _waiting;
+    (string Text, Action? Undo, Action? Dismiss)? _waiting;
     IUiTimer? _showTimer;
     IUiTimer? _hideTimer;
     Playing? _motion;
+    Action? _undo;
+    Action? _dismiss;
+    bool _undoOver;
+    bool _undoPressed;
+    bool _undoFocused;
 
     /// <summary>The words on the pill now, or null when it is not up.</summary>
     public string? Showing { get; private set; }
+
+    /// <summary>The pill offers Undo.</summary>
+    public bool OffersUndo => _undo is not null;
+
+    /// <summary>Undo on the window, logical px, while it shows on the pill.</summary>
+    public Core.Geometry.LogicalRect? UndoRect => _undo is null ? null : _look?.UndoRect;
+
+    /// <summary>Undo came or went: the keyboard and the screen readers follow.</summary>
+    public event Action? UndoChanged;
 
     public void Notice(string text)
     {
@@ -40,13 +61,58 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         {
             return;
         }
-        if (!board.Revealed)
+        if (!board.Revealed || _undo is not null)
         {
             _held = (text, Environment.TickCount64);
             return;
         }
         Show(text);
     }
+
+    /// <summary>
+    /// A clear of <paramref name="count"/> prints: the pill offers
+    /// <paramref name="undo"/> for five seconds, then calls <paramref name="dismiss"/>.
+    /// While the board is up nothing can be undone, so the clear is let go at once.
+    /// </summary>
+    public void Offer(int count, Action undo, Action dismiss)
+    {
+        if (!board.Revealed)
+        {
+            dismiss();
+            return;
+        }
+        _held = null;
+        Show(ClearLabels.Shown(count), undo, dismiss, ClearLabels.Said(count));
+    }
+
+    /// <summary>Undoes the clear the pill offers; false if it offers none.</summary>
+    public bool TryUndo()
+    {
+        if (_undo is not { } undo)
+        {
+            return false;
+        }
+        (_undo, _dismiss) = (null, null);
+        Tucking();
+        undo();
+        return true;
+    }
+
+    /// <summary>Undo is under the pointer (<paramref name="over"/>) and held down by it (<paramref name="pressed"/>), or not.</summary>
+    public void SetUndoPointer(bool over, bool pressed)
+    {
+        (_undoOver, _undoPressed) = (over, pressed);
+        PaintUndo();
+    }
+
+    /// <summary>The keyboard is on Undo, ringed, or not.</summary>
+    public void SetUndoFocused(bool on)
+    {
+        _undoFocused = on;
+        PaintUndo();
+    }
+
+    void PaintUndo() => _look?.Undo.Set(_undoOver && _undo is not null, _undoPressed, _undoFocused && _undo is not null);
 
     /// <summary>The board comes down (or was down): a notice held while it was tucked shows once it is at rest.</summary>
     public void Revealed(bool wasRevealed)
@@ -76,16 +142,21 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
     /// <summary>The devices are ready: a notice waiting for them shows.</summary>
     public void DevicesReady()
     {
-        if (_waiting is { } text)
+        if (_waiting is { } waiting)
         {
             _waiting = null;
-            Show(text);
+            Show(waiting.Text, waiting.Undo, waiting.Dismiss);
         }
     }
 
-    /// <summary>The tuck: away at once, and nothing held.</summary>
+    /// <summary>The tuck: away at once, and nothing held; a clear still offered is let go.</summary>
     public void Tucking()
     {
+        Dismiss();
+        if (_waiting?.Dismiss is { } waiting)
+        {
+            waiting();
+        }
         (_held, _waiting) = (null, null);
         board.Timers.Cancel(_showTimer);
         board.Timers.Cancel(_hideTimer);
@@ -103,12 +174,13 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
         _look = null;
     }
 
-    void Show(string text)
+    void Show(string text, Action? undo = null, Action? dismiss = null, string? said = null)
     {
-        announcer.Say(text);
+        Dismiss();
+        announcer.Say(said ?? text);
         if (board.Frame is not { } frame || board.Painting() is not { } painting)
         {
-            _waiting = text;
+            _waiting = (text, undo, dismiss);
             return;
         }
         if (_look is null)
@@ -117,32 +189,84 @@ sealed class NoticePill(BoardContext board, Announcer announcer)
             frame.Scene.Overlay.Children.InsertAtTop(_look.Visual);
         }
         var look = _look;
+        board.Timers.Cancel(_showTimer);
         board.Timers.Cancel(_hideTimer);
+        _showTimer = null;
         _motion?.Cancel();
-        look.Show(text, frame.Place.LogicalWidth, painting);
+        (_undo, _dismiss) = (undo, dismiss);
+        look.Show(text, frame.Place.LogicalWidth, painting, undo is not null);
+        (_undoOver, _undoPressed) = (false, false);
+        PaintUndo();
         Showing = text;
-        _motion = frame.Keyframer.Play(In(), look.Visual);
-        _hideTimer = board.Timers.Later(MotionClock.Fixed(ShowMs, "reading time for the text on it"), () =>
+        var reduced = board.Reduced;
+        if (undo is not null)
+        {
+            Hold(frame, true);
+            // The bar counts Undo's time down; under reduced motion it stays full.
+            frame.Keyframer.Set(look.Bar, Channel.ScaleX, 1);
+            if (!reduced)
+            {
+                frame.Keyframer.Play(new Timeline(UndoShowMs, fill: Fill.Forwards)
+                    .Key(0, new Pose { ScaleX = 1 }).Key(1, new Pose { ScaleX = 0 }).Sample(), look.Bar);
+            }
+        }
+        // Under reduced motion it is simply there, and simply goes, as the XAML board's since Clear board.
+        if (reduced)
+        {
+            frame.Keyframer.Set(look.Visual, Channel.Opacity, 1);
+            frame.Keyframer.Set(look.Visual, Channel.Y, 0);
+            frame.Keyframer.Set(look.Visual, Channel.Scale, 1);
+        }
+        else
+        {
+            _motion = frame.Keyframer.Play(In(), look.Visual);
+        }
+        var stay = undo is null ? ShowMs : UndoShowMs;
+        _hideTimer = board.Timers.Later(MotionClock.Fixed(stay, "reading time for the text on it"), () =>
         {
             _hideTimer = null;
-            _motion = frame.Keyframer.Play(Out(), look.Visual, () =>
+            void Finish()
             {
                 _motion = null;
                 look.Hide();
                 Showing = null;
-            });
+                Dismiss();
+            }
+            if (board.Reduced)
+            {
+                Finish();
+            }
+            else
+            {
+                _motion = frame.Keyframer.Play(Out(), look.Visual, Finish);
+            }
         });
     }
 
-    /// <summary>Eases in from a little higher and smaller; under reduced motion, only fades in.</summary>
-    SampledMotion In()
+    /// <summary>A clear still offered is let go: its prints' files may now be recycled.</summary>
+    void Dismiss()
     {
-        var reduced = board.Reduced;
-        var timeline = new Timeline(board.Clock.Scaled(reduced ? ReducedInMs : InMs), easing: CubicBezier.QuickOut, fill: Fill.Forwards);
-        return reduced
-            ? timeline.Key(0, new Pose { Opacity = 0 }).Key(1, new Pose { Opacity = 1 }).Sample()
-            : timeline.Key(0, new Pose { Opacity = 0, Y = -4, Scale = 0.98 }).Key(1, Pose.None with { Opacity = 1 }).Sample();
+        var dismiss = _dismiss;
+        (_undo, _dismiss) = (null, null);
+        if (board.Frame is { } frame && frame.Undoable)
+        {
+            Hold(frame, false);
+        }
+        dismiss?.Invoke();
     }
+
+    /// <summary>The board takes the pointer down to the pill while Undo is offered, and the app hears where.</summary>
+    void Hold(BoardFrame frame, bool on)
+    {
+        frame.Undoable = on;
+        board.Input.Laid(frame);
+        UndoChanged?.Invoke();
+    }
+
+    /// <summary>Eases in from a little higher and smaller.</summary>
+    SampledMotion In() =>
+        new Timeline(board.Clock.Scaled(InMs), easing: CubicBezier.QuickOut, fill: Fill.Forwards)
+            .Key(0, new Pose { Opacity = 0, Y = -4, Scale = 0.98 }).Key(1, Pose.None with { Opacity = 1 }).Sample();
 
     SampledMotion Out() =>
         new Timeline(board.Clock.Scaled(OutMs), easing: CubicBezier.EaseIn, fill: Fill.Forwards)

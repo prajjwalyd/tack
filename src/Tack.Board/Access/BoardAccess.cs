@@ -35,10 +35,10 @@ sealed unsafe class BoardAccess : IAccessServer
     bool _empty = true;
     bool _rowPending;
 
-    public BoardAccess(BoardContext board, BoardKeyboard keys, TipSlip tip, Announcer announcer)
+    public BoardAccess(BoardContext board, BoardKeyboard keys, TipSlip tip, NoticePill notice, Announcer announcer)
     {
         _board = board;
-        Scene = new AccessScene(board, keys, tip, announcer);
+        Scene = new AccessScene(board, keys, tip, notice, announcer);
         Actions = new AccessActions(board, keys, Scene);
         keys.Focus.SelectionMoved += SelectionMoved;
         keys.Focus.Moved += FocusMoved;
@@ -50,7 +50,8 @@ sealed unsafe class BoardAccess : IAccessServer
             }
         };
         announcer.Spoken += Said;
-        tip.Moved += TipChanged;
+        tip.Moved += () => TopChanged(BoardTree.TipKey);
+        notice.UndoChanged += () => TopChanged(BoardTree.UndoKey);
     }
 
     public AccessScene Scene { get; }
@@ -234,21 +235,22 @@ sealed unsafe class BoardAccess : IAccessServer
         }
     }
 
-    void TipChanged()
+    /// <summary>A top-level element came or went (the tip, the notice's Undo): screen readers hear the tree changed.</summary>
+    void TopChanged(string key)
     {
-        var tip = Known(BoardTree.TipKey);
+        var was = Known(key);
         _tree = null;
         if (_root is null || !_events.Served || !_events.Listening)
         {
             return;
         }
-        if (Element(BoardTree.TipKey) is { } shown)
+        if (Element(key) is { } shown)
         {
-            _events.Structure(shown, StructureChangeType.StructureChangeType_ChildAdded, RuntimeId(BoardTree.TipKey));
+            _events.Structure(shown, StructureChangeType.StructureChangeType_ChildAdded, RuntimeId(key));
         }
-        else if (tip is not null)
+        else if (was is not null)
         {
-            _events.Structure(_root, StructureChangeType.StructureChangeType_ChildRemoved, RuntimeId(BoardTree.TipKey));
+            _events.Structure(_root, StructureChangeType.StructureChangeType_ChildRemoved, RuntimeId(key));
         }
     }
 

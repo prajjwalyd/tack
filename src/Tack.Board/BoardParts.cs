@@ -31,9 +31,10 @@ sealed class BoardParts
         Arrivals.Flights = Flights;
         Order = new OrderHold(board, applyOrder);
         Lift = new ReorderLift(board);
+        Clearing = new Clearing(board, Notice, Announcer, Order);
         Motions.HoldOrder += Order.Hold;
-        Keyboard = new BoardKeyboard(board, Tip);
-        Access = new BoardAccess(board, Keyboard, Tip, Announcer);
+        Keyboard = new BoardKeyboard(board, Tip, Notice);
+        Access = new BoardAccess(board, Keyboard, Tip, Notice, Announcer);
         board.Input.Keys = Keyboard;
         board.Input.Access = Access;
     }
@@ -69,4 +70,7 @@ sealed class BoardParts
     public OrderHold Order { get; }
 
     public ReorderLift Lift { get; }
+
+    /// <summary>Clear board: the prints falling, and Undo hanging them back.</summary>
+    public Clearing Clearing { get; }
 }

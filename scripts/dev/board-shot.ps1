@@ -10,7 +10,7 @@
 # development data (compare-board.ps1 makes one with the same prints for both boards).
 param(
     # The newest debug build: a solution build lands under bin\x64, a project build under bin.
-    [string]$Exe = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack.App\bin" -Recurse -Filter Tack.exe |
+    [string]$Exe = (Get-ChildItem "$PSScriptRoot\..\..\src\Tack\bin" -Recurse -Filter Tack.exe |
         Where-Object { $_.FullName -match '\\Debug\\' -and $_.FullName -notmatch '\\native\\' } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName,
     [string]$Out = "$env:TEMP\tack-board.png",

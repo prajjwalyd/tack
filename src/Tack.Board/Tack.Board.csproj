@@ -29,12 +29,12 @@
   <ItemGroup>
     <!-- The same art as the XAML board, read from beside the exe: the felt's wool, the frame's
          grain, the paper's fibre, and the pins and shadows baked at each scale. -->
-    <Content Include="..\Tack.App\Assets\felt\*.png" Link="Assets\felt\%(Filename)%(Extension)"
+    <Content Include="Assets\felt\*.png" Link="Assets\felt\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\Tack.App\Assets\Board\**\*.png" Link="Assets\Board\%(RecursiveDir)%(Filename)%(Extension)"
+    <Content Include="Assets\Board\**\*.png" Link="Assets\Board\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- The tock and the pop, the same files as the XAML board's, in the board itself. -->
-    <EmbeddedResource Include="..\Tack.App\Assets\Sounds\*.wav" LogicalName="Tack.Board.Sounds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="Tack.Board.Sounds.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

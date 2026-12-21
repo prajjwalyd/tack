@@ -93,7 +93,7 @@ UninstallDisplayIcon={app}\Tack.exe
 ; the cached one (0.2's tack.exe was at this same path). Setup ends by telling
 ; the shell that icons changed (SHChangeNotify, SHCNE_ASSOCCHANGED).
 ChangesAssociations=yes
-SetupIconFile=..\src\Tack.App\Assets\Tack.ico
+SetupIconFile=..\src\Tack\Assets\Tack.ico
 WizardStyle=modern dynamic
 ShowLanguageDialog=no
 
@@ -125,6 +125,11 @@ english.UninstallButton=Uninstall
 ; [InstallDelete] section. Never delete by wildcard in {app}: the person's
 ; Captures and Notes live there.
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,\Tack*.xml"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; 0.3's Tack.exe was a WinUI app with resources of its own; Tack.exe is no
+; longer one, and Settings carries Tack.Settings.pri.
+Type: files; Name: "{app}\Tack.pri"
 
 [Icons]
 ; Programs\Tack.lnk is also 0.2's shortcut, so the bridge replaces it. An
