@@ -48,7 +48,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         _storage = new Storage(paths);
         var state = AppState.Load(_storage);
         _host = new HostWindow(identity.WindowName);
-        // Signing out or shutting down ends Tack without Quit: write board.json then, as 0.2 did on every exit.
+        // Signing out or shutting down ends Tack without Quit: write board.json then, as every exit does.
         SessionEnd.Follow(_host, () =>
         {
             try
@@ -90,8 +90,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         {
             settings = state.Settings;
         }
-        // Registered before the tray is built, as 0.2 did, so its menu can one
-        // day say if another app has one of them.
+        // Registered before the tray is built, so its menu can say if another app has one of them.
         _shortcuts = new Shortcuts(_host, settings, reveal, pinning);
         var autostart = Autostart.For(identity);
         var changes = new SettingsChanges(state, reveal, feed, _shortcuts, autostart, ui);
@@ -104,7 +103,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         // A device asking shows Settings at its question, without taking the keyboard.
         _phone.DeviceAsks += () => _settings?.ShowQuietly(SettingsRoute.PhoneId);
         _tray = new Tray(_host, identity, reveal, unpinning, changes, _updater, _settings.Open, Quit);
-        // As in 0.2, the updater starts once the tray exists: its one automatic check is 45 s away.
+        // The updater starts once the tray, which shows what it finds, is listening; its one automatic check is 45 s away.
         _updater.Start();
         // Keeps the Run value pointing at this exe if it was moved, unless this
         // is a build tried out against other folders.
