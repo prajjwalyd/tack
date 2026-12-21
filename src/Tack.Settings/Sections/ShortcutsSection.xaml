@@ -55,6 +55,7 @@
                 </Grid>
             </Border>
         </StackPanel>
-        <HyperlinkButton x:Name="Reset" Content="Reset to defaults" Margin="-4,8,0,0" IsEnabled="False" />
+        <!-- Its words line up with the group's title, 2 px in: the hyperlink keeps 11 px of its own either side. -->
+        <HyperlinkButton x:Name="Reset" Content="Reset to defaults" Margin="-9,8,0,0" IsEnabled="False" />
     </StackPanel>
 </UserControl>
