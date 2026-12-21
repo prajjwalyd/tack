@@ -124,10 +124,21 @@ static class DevSettingsShot
         DevTrace.Write("settings picture: the window is not open or not drawn");
     }
 
-    /// <summary>Nothing drawn: the middle of the window, which is never black, is.</summary>
+    /// <summary>
+    /// Nothing drawn: the window's middle row is black from edge to edge. One
+    /// pixel is not enough: the phone page's QR code sits in the middle.
+    /// </summary>
     static bool Blank(Picture picture)
     {
-        var at = ((picture.Height / 2 * picture.Width) + (picture.Width / 2)) * 4;
-        return picture.Bgra[at] == 0 && picture.Bgra[at + 1] == 0 && picture.Bgra[at + 2] == 0;
+        var row = picture.Height / 2 * picture.Width * 4;
+        for (var x = 0; x < picture.Width; x++)
+        {
+            var at = row + (x * 4);
+            if (picture.Bgra[at] != 0 || picture.Bgra[at + 1] != 0 || picture.Bgra[at + 2] != 0)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }
