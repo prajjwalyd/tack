@@ -1,9 +1,11 @@
+using System.Net.Sockets;
 using Tack.Core.Diagnostics;
 using Tack.Core.NetBird;
 using Tack.Core.Phone;
 using Tack.Core.Phone.Serving;
 using Tack.Core.Threading;
 using Tack.Windows.NetBird;
+using Tack.Windows.Phone;
 
 namespace Tack.Services.Phone;
 
@@ -194,10 +196,10 @@ sealed class PhoneServing(SettingsChanges settings, IUiQueue ui, Action changed,
         {
             server = PhoneServer.Start(status, _host!, _files ??= PhonePageFiles.Read());
         }
-        catch (Exception e)
+        catch (PhoneServeException e)
         {
             DevTrace.Write($"phone: cannot serve the board: {e}");
-            error = $"Couldn't start: {e.Message}";
+            error = PhoneWords.StartFailed((e.InnerException as SocketException)?.SocketErrorCode);
         }
         lock (_lock)
         {
