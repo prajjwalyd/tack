@@ -17,4 +17,23 @@ public sealed record AppIdentity(string MutexName, string RunValueName, string D
         new(@"Local\app.tack.board.dev", "Tack (development)", "Tack (development)");
 
     public static AppIdentity For(bool development) => development ? Development : Release;
+
+    /// <summary>
+    /// The pipe Settings reaches Tack through, before the user's SID is added
+    /// to it. It follows the mutex, so whatever runs as another Tack (a debug
+    /// build, a dev instance) has a pipe of its own too.
+    /// </summary>
+    public string LinkName => MutexName[(MutexName.IndexOf('\\', StringComparison.Ordinal) + 1)..] + ".link";
+
+    /// <summary>The mutex that keeps Settings to one window per Tack.</summary>
+    public string SettingsMutexName => MutexName + ".settings";
+
+    /// <summary>
+    /// These names for one of several copies run side by side, each with its
+    /// own data (<paramref name="name"/>; none for the usual one): the mutex,
+    /// and with it the pipe and Settings' mutex, get the name added. The Run
+    /// value and the tooltip stay.
+    /// </summary>
+    public AppIdentity Instance(string? name) =>
+        name is { Length: > 0 } ? this with { MutexName = $"{MutexName}.{name}" } : this;
 }

@@ -22,5 +22,27 @@ public class AppIdentityTests
         Assert.NotEqual(release.MutexName, development.MutexName);
         Assert.NotEqual(release.RunValueName, development.RunValueName);
         Assert.NotEqual(release.DisplayName, development.DisplayName);
+        Assert.NotEqual(release.LinkName, development.LinkName);
+        Assert.NotEqual(release.SettingsMutexName, development.SettingsMutexName);
+    }
+
+    [Fact]
+    public void The_pipe_and_settings_follow_the_mutex()
+    {
+        Assert.Equal("app.tack.board.link", AppIdentity.Release.LinkName);
+        Assert.Equal(@"Local\app.tack.board.settings", AppIdentity.Release.SettingsMutexName);
+        Assert.Equal("app.tack.board.dev.link", AppIdentity.Development.LinkName);
+    }
+
+    [Fact]
+    public void A_copy_run_beside_others_has_a_mutex_and_pipe_of_its_own_and_the_same_run_value()
+    {
+        var copy = AppIdentity.Development.Instance("shot1");
+
+        Assert.Equal(@"Local\app.tack.board.dev.shot1", copy.MutexName);
+        Assert.Equal("app.tack.board.dev.shot1.link", copy.LinkName);
+        Assert.Equal(AppIdentity.Development.RunValueName, copy.RunValueName);
+        Assert.Same(AppIdentity.Development, AppIdentity.Development.Instance(""));
+        Assert.Same(AppIdentity.Development, AppIdentity.Development.Instance(null));
     }
 }
