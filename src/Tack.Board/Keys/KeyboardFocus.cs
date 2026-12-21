@@ -5,13 +5,13 @@ using Tack.Core.Pinboard.Input;
 namespace Tack.Board.Keys;
 
 /// <summary>
-/// The keyboard's roving focus, as the XAML board's: one print at a time is
-/// the row's focus and its selection or, with none, the board itself (an
-/// empty board rings its hint card); the focus can also be on a button that
-/// shows (<see cref="KeyStop"/>: the tip's close, the broom, the notice's
-/// Undo), the print staying the selection. The focus wears the ring only
-/// while the keyboard drives. The focused print keeps its visuals wherever
-/// the row is, and the focus is remembered across tucks. UI thread only.
+/// The keyboard's roving focus: one print at a time is the row's focus and its
+/// selection or, with none, the board itself (an empty board rings its hint
+/// card); the focus can also be on a button that shows (<see cref="KeyStop"/>:
+/// the tip's close, the broom, the notice's Undo), the print staying the
+/// selection. The focus wears the ring only while the keyboard drives. The
+/// focused print keeps its visuals wherever the row is, and the focus is
+/// remembered across tucks. UI thread only.
 /// </summary>
 sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticeSlip notice)
 {

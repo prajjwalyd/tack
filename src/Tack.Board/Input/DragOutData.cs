@@ -19,8 +19,8 @@ namespace Tack.Board.Input;
 /// the shell's item list, its contents for apps that want them), a note's
 /// text or link as text too, and the thumbnail as the drag's picture, filling
 /// a <see cref="Side"/> px box and held by its centre, as in Tack 0.2; a
-/// note's card is held where it was grabbed, as XAML held it. The shell's own
-/// drag source runs the drag loop.
+/// note's card is held where it was grabbed. The shell's own drag source runs
+/// the drag loop.
 /// </summary>
 static unsafe class DragOutData
 {

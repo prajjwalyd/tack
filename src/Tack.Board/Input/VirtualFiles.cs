@@ -12,8 +12,8 @@ namespace Tack.Board.Input;
 /// (an attachment dragged out of Outlook, a file inside a zip): their names,
 /// sizes and kinds from <c>FileGroupDescriptorW</c>, and, for the pictures the
 /// board pins, their contents from <c>FileContents</c>, read at the drop while
-/// the source still holds them. As WinRT hands them to the XAML board, they
-/// have no path: a picture is pinned from its bytes, anything else cannot be.
+/// the source still holds them. They have no path: a picture is pinned from its
+/// bytes, anything else cannot be.
 /// </summary>
 static unsafe class VirtualFiles
 {

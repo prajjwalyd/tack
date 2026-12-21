@@ -24,7 +24,7 @@ sealed unsafe class BoardWindow : IDisposable
 {
     const string ClassName = "TackCompositionBoard";
 
-    /// <summary>What screen readers call the board's window, as the XAML board's; its input window, owned by it, holds the board's tree.</summary>
+    /// <summary>What screen readers call the board's window; its input window, owned by it, holds the board's tree.</summary>
     const string Title = "Tack";
 
     static bool s_registered;
