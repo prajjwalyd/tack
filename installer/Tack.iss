@@ -96,6 +96,17 @@ ChangesAssociations=yes
 SetupIconFile=..\src\Tack\Assets\Tack.ico
 WizardStyle=modern dynamic
 ShowLanguageDialog=no
+; Tack's own art, drawn by art\build.py: the board's felt with prints pinned
+; to it on the Welcome and Finished pages, in the theme Windows is in, and
+; the icon in the corner of the others, over the page's own colour. One file
+; for each DPI size; Inno picks the closest. The icon is the same in both
+; themes, and Setup stores it once.
+WizardImageFile=art\wizard-light-*.png
+WizardImageFileDynamicDark=art\wizard-dark-*.png
+WizardSmallImageFile=art\small-*.png
+WizardSmallImageFileDynamicDark=art\small-*.png
+WizardSmallImageBackColor=none
+WizardSmallImageBackColorDynamicDark=none
 
 ; A log in %TEMP% for every run, so a failed update can be looked into.
 SetupLogging=yes
