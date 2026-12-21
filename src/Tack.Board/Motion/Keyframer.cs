@@ -25,9 +25,6 @@ sealed class Keyframer(Compositor compositor)
     readonly LayerPlaces _places = new();
     readonly KeyFrames _frames = new(compositor);
 
-    /// <summary>Motions still running.</summary>
-    public int Running => _playing.Count;
-
     /// <summary>
     /// Plays <paramref name="motion"/> on <paramref name="visual"/>, after
     /// <paramref name="extraDelayMs"/> more than its own delay. A fill

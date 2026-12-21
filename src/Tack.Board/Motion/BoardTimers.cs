@@ -12,9 +12,6 @@ sealed class BoardTimers(IUiQueue ui)
 {
     readonly HashSet<IUiTimer> _pending = [];
 
-    /// <summary>Timers waiting to run.</summary>
-    public int Pending => _pending.Count;
-
     /// <summary>Runs <paramref name="run"/> once, <paramref name="ms"/> from now (already scaled for the speed if it is class A).</summary>
     public IUiTimer Later(double ms, Action run)
     {
