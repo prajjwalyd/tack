@@ -5,14 +5,14 @@ using Tack.Core.Prints;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// The row as numbers, as the XAML board keeps it: each print's tilt and pin
-/// colour (chosen once, when it arrives), its size, and its place from Core's
-/// <see cref="RowLayout"/>: one row, kept prints first, the board as wide as
-/// the row up to the window less its sides, prints placed from the board's
-/// centre. It changes as the app's feed says (a print added, gone, changed,
-/// a new order); a print leaving is out of the row at once, though its
-/// visuals stay until it has gone. Where it is scrolled to is the scroller's
-/// to say. No visuals: see <see cref="PrintViews"/>.
+/// The row as numbers: each print's tilt and pin colour (chosen once, when it
+/// arrives), its size, and its place from Core's <see cref="RowLayout"/>: one
+/// row, kept prints first, the board as wide as the row up to the window less
+/// its sides, prints placed from the board's centre. It changes as the app's
+/// feed says (a print added, gone, changed, a new order); a print leaving is
+/// out of the row at once, though its visuals stay until it has gone. Where it
+/// is scrolled to is the scroller's to say. No visuals: see
+/// <see cref="PrintViews"/>.
 /// </summary>
 sealed class PrintRow(Random random)
 {
