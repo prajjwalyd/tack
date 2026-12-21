@@ -4,10 +4,10 @@ using Windows.UI.Composition;
 namespace Tack.Board.Chrome;
 
 /// <summary>
-/// A straight gradient at an angle across a box, as the XAML board's angled
-/// gradient: 0 degrees runs up, 90 to the right, and the line is just long
-/// enough for the box's corners to meet the first and last stops, so the
-/// bands keep their angle on any box. In the box's own px.
+/// A straight gradient at an angle across a box, as CSS draws one: 0 degrees
+/// runs up, 90 to the right, and the line is just long enough for the box's
+/// corners to meet the first and last stops, so the bands keep their angle on
+/// any box. In the box's own px.
 /// </summary>
 static class AngledGradient
 {

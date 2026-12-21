@@ -6,11 +6,11 @@ using Windows.Win32.Graphics.DirectWrite;
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// A paper note's face, as the XAML board's: an index card's rules (a red
-/// header rule under the pin, blue rules the text sits on), the text clamped
-/// to four lines, or a link's address in blue on three with its domain small
-/// at the bottom, and a faint shade where the free corner curls away from the
-/// light. High contrast drops the rules and the curl and writes in system colours.
+/// A paper note's face: an index card's rules (a red header rule under the pin,
+/// blue rules the text sits on), the text clamped to four lines, or a link's
+/// address in blue on three with its domain small at the bottom, and a faint
+/// shade where the free corner curls away from the light. High contrast drops
+/// the rules and the curl and writes in system colours.
 /// </summary>
 static unsafe class NoteDrawer
 {

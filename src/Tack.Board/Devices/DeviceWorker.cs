@@ -58,7 +58,7 @@ static unsafe class DeviceWorker
             }
             catch (Exception e) when (e is System.Runtime.InteropServices.COMException or IOException)
             {
-                // Missing art draws nothing, as the XAML board's did.
+                // Missing art draws nothing; the board still comes down.
                 DevTrace.Write($"board: {Path.GetFileName(file)} could not be read: {e.Message}");
             }
         }

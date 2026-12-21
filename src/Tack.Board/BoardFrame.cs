@@ -118,7 +118,7 @@ sealed class BoardFrame : IDisposable
     /// The notice offers Undo for a clear of a board this wide (null: no
     /// Undo): the board takes the pointer down past the slip, and as wide as
     /// it was before the clear, so the pointer can go there without the board
-    /// tucking while the row closes up, as the XAML board's rect grew for it.
+    /// tucking while the row closes up.
     /// </summary>
     public double? UndoWidth
     {
@@ -161,9 +161,9 @@ sealed class BoardFrame : IDisposable
     public double Width { get; private set; }
 
     /// <summary>
-    /// The board on screen with its lift margin, physical px, as the XAML board
-    /// reports it (Core's <see cref="RowLayout.BoardRect"/>): where it takes the
-    /// pointer, and what a picture of it takes.
+    /// The board on screen with its lift margin, physical px (Core's
+    /// <see cref="RowLayout.BoardRect"/>): where it takes the pointer, and what
+    /// a picture of it takes.
     /// </summary>
     public Rect BoardOnScreen => RowLayout.BoardRect(Place.LogicalWidth, Width, Place.Scale) is var r
         ? r with { X = Place.Position.X + r.X, Y = Place.Position.Y + r.Y }

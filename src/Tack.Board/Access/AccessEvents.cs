@@ -9,11 +9,11 @@ using Simple = Windows.Win32.UI.Accessibility.IRawElementProviderSimple;
 namespace Tack.Board.Access;
 
 /// <summary>
-/// Raises the board's UI Automation events, as the XAML board's peers did,
-/// and only while someone could hear them: a client has asked the board's
-/// window for its tree, or a screen reader is running (Windows' screen reader
-/// flag), and UI Automation says a client listens. Until then nothing here
-/// loads UI Automation into the process. UI thread only.
+/// Raises the board's UI Automation events, only while someone could hear them:
+/// a client has asked the board's window for its tree, or a screen reader is
+/// running (Windows' screen reader flag), and UI Automation says a client
+/// listens. Until then nothing here loads UI Automation into the process. UI
+/// thread only.
 /// </summary>
 sealed unsafe class AccessEvents
 {

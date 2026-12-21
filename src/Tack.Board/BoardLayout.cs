@@ -3,12 +3,12 @@ using Tack.Board.Row;
 namespace Tack.Board;
 
 /// <summary>
-/// Lays the board out after a change, as the XAML board's row: the row's
-/// places and the board's width, the frame and its regions, the prints
-/// gliding and the cork sliding while the board is down with full motion,
-/// the scroller following, the prints near the view given their visuals (all
-/// drawn again on a monitor of another scale), and the empty board's card
-/// shown or hidden (it steps aside while the drop cue covers the board). UI thread only.
+/// Lays the board out after a change: the row's places and the board's width,
+/// the frame and its regions, the prints gliding and the cork sliding while the
+/// board is down with full motion, the scroller following, the prints near the
+/// view given their visuals (all drawn again on a monitor of another scale),
+/// and the empty board's card shown or hidden (it steps aside while the drop
+/// cue covers the board). UI thread only.
 /// </summary>
 sealed class BoardLayout(BoardContext board, BoardLifecycle life, BoardPaint paint, RowScroller scroller)
 {
@@ -53,7 +53,7 @@ sealed class BoardLayout(BoardContext board, BoardLifecycle life, BoardPaint pai
     /// <summary>
     /// Lays the row and <paramref name="frame"/> out; the app hears where the
     /// board takes the pointer. On a monitor of another scale everything is
-    /// drawn again at its pixels, as XAML drew again at a new scale.
+    /// drawn again at its pixels, so it stays sharp.
     /// </summary>
     public void Lay(BoardFrame frame, bool glide)
     {
