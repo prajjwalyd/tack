@@ -8,9 +8,9 @@ namespace Tack.Core.Pinboard.Access;
 /// Where the board's screen-reader elements are, for a screen reader's
 /// highlight and its "what is here": logical px on the board's window as the
 /// row is laid out and scrolled now, and on the screen in physical px. The
-/// list is the board element (its hidden top too, as the XAML board's); a
-/// print is its card's box at rest, its buttons where its hover shows them;
-/// a print scrolled past the board's sides is off screen.
+/// list is the board element (its hidden top too); a print is its card's box at
+/// rest, its buttons where its hover shows them; a print scrolled past the
+/// board's sides is off screen.
 /// </summary>
 public static class AccessBounds
 {

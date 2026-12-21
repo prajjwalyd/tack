@@ -2,7 +2,7 @@ using Tack.Core.Pinboard.Layout;
 
 namespace Tack.Core.Tests.Pinboard.Layout;
 
-/// <summary>The XAML board's stacking of a print's slot among its neighbours, which the composition board keeps.</summary>
+/// <summary>The stacking of a print's slot among its neighbours.</summary>
 public class SlotRankTests
 {
     [Theory]

@@ -1,11 +1,11 @@
 namespace Tack.Core.Pinboard.Motion;
 
 /// <summary>
-/// The row's own motions, as data, as the XAML board played them: a slot
-/// gliding to its new place on the layout spring (its X from that place,
-/// gliding to 0), and a print travelling further than a step along the row
-/// lifting a little on the way. A print dragged along the row is held up at
-/// the lift's height, and settles as it is let go.
+/// The row's own motions, as data: a slot gliding to its new place on the
+/// layout spring (its X from that place, gliding to 0), and a print travelling
+/// further than a step along the row lifting a little on the way. A print
+/// dragged along the row is held up at the lift's height, and settles as it is
+/// let go.
 /// </summary>
 public static class RowMotions
 {
