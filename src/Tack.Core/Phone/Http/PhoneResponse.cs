@@ -3,10 +3,11 @@ using System.Text;
 namespace Tack.Core.Phone.Http;
 
 /// <summary>
-/// What the phone server answers: a status, a content type, a body (bytes, or
-/// a file streamed from disk) and any headers of its own. The headers every
-/// response carries (the CSP, nosniff and the rest) are added when it is
-/// sent, as is Cache-Control: no-store unless the response sets its own.
+/// What the phone server answers: a status, a content type, a body (bytes, a
+/// file streamed from disk, or events sent as they come) and any headers of
+/// its own. The headers every response carries (the CSP, nosniff and the
+/// rest) are added when it is sent, as is Cache-Control: no-store unless the
+/// response sets its own.
 /// </summary>
 public sealed class PhoneResponse
 {
@@ -14,9 +15,10 @@ public sealed class PhoneResponse
 
     readonly List<KeyValuePair<string, string>> _headers = [];
 
-    PhoneResponse(int status, string contentType, byte[] body, string? filePath, long length)
+    PhoneResponse(
+        int status, string contentType, byte[] body, string? filePath, long length, IEventStream? events = null)
     {
-        (Status, ContentType, Body, FilePath, Length) = (status, contentType, body, filePath, length);
+        (Status, ContentType, Body, FilePath, Length, Events) = (status, contentType, body, filePath, length, events);
     }
 
     public int Status { get; }
@@ -29,8 +31,11 @@ public sealed class PhoneResponse
     /// <summary>The file to stream as the body, when there is one.</summary>
     public string? FilePath { get; }
 
-    /// <summary>The body's length in bytes: Content-Length.</summary>
+    /// <summary>The body's length in bytes: Content-Length. A stream has none.</summary>
     public long Length { get; }
+
+    /// <summary>The events to send as the body, as they come, when it is a stream.</summary>
+    public IEventStream? Events { get; }
 
     /// <summary>Headers of this response's own, in the order added.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> Headers => _headers;
@@ -50,6 +55,9 @@ public sealed class PhoneResponse
     /// <summary>A 200 streaming <paramref name="length"/> bytes of the file at <paramref name="path"/>.</summary>
     public static PhoneResponse File(string contentType, string path, long length) =>
         new(200, contentType, [], path, length);
+
+    /// <summary>A 200 sending <paramref name="events"/> as Server-Sent Events until either side ends it.</summary>
+    public static PhoneResponse Stream(IEventStream events) => new(200, "text/event-stream", [], null, 0, events);
 
     /// <summary>Adds a header of its own (ETag, Cache-Control) and returns the same response.</summary>
     public PhoneResponse With(string name, string value)

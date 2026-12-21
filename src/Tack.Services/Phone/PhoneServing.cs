@@ -60,6 +60,12 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
     /// <summary>Looks at the switch and NetBird again, in the background.</summary>
     public void Nudge() => _reconcile?.Nudge();
 
+    /// <summary>The board's prints changed: the allowed devices' pages listening, if any, look again.</summary>
+    public void TellPrints() => Running()?.TellPrints();
+
+    /// <summary>The device with <paramref name="key"/> was answered, allowed or removed: its pages listening, if any, look again.</summary>
+    public void TellDevice(string key) => Running()?.TellDevice(key);
+
     /// <summary>
     /// With the switch off, looks at NetBird in the background, so the page can
     /// say what turning it on needs; one look at a time. A change it finds is told.
@@ -192,6 +198,15 @@ sealed class PhoneServing(SettingsChanges settings, Action changed, Action stopp
         }
         server?.Dispose();
         return false;
+    }
+
+    /// <summary>The server running now, if any.</summary>
+    PhoneServer? Running()
+    {
+        lock (_lock)
+        {
+            return _server;
+        }
     }
 
     /// <summary>Holds the network watch while the switch is on, and lets it go when it is off.</summary>

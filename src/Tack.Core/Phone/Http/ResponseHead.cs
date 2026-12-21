@@ -9,6 +9,8 @@ namespace Tack.Core.Phone.Http;
 /// carries (the page's CSP, nosniff, no framing, no referrer, same-origin
 /// opener and resources), Cache-Control: no-store unless the response sets
 /// its own, then the response's own headers in order, then the blank line.
+/// A stream, which 0.2 did not have, has no length: it ends when the
+/// connection closes.
 /// </summary>
 public static class ResponseHead
 {
@@ -21,9 +23,12 @@ public static class ResponseHead
         var head = new StringBuilder(512);
         var invariant = CultureInfo.InvariantCulture;
         head.Append(invariant, $"HTTP/1.1 {response.Status} {Reason(response.Status)}\r\n")
-            .Append(invariant, $"Content-Type: {response.ContentType}\r\n")
-            .Append(invariant, $"Content-Length: {response.Length}\r\n")
-            .Append("Connection: close\r\n")
+            .Append(invariant, $"Content-Type: {response.ContentType}\r\n");
+        if (response.Events is null)
+        {
+            head.Append(invariant, $"Content-Length: {response.Length}\r\n");
+        }
+        head.Append("Connection: close\r\n")
             .Append(invariant, $"Content-Security-Policy: {csp}\r\n")
             .Append("X-Content-Type-Options: nosniff\r\n")
             .Append("X-Frame-Options: DENY\r\n")

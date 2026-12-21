@@ -22,13 +22,13 @@ sealed class PhoneBench
     /// <summary>The header the page adds to every call.</summary>
     public static readonly KeyValuePair<string, string> Ours = new("X-Tack", "1");
 
-    public static readonly PhoneFiles PageFiles = new("page"u8.ToArray(), "script"u8.ToArray(), "style"u8.ToArray(), [0x89, 0x50]);
+    public static readonly PhoneFiles PageFiles = new("page"u8.ToArray(), "script"u8.ToArray(), "board script"u8.ToArray(), "style"u8.ToArray(), [0x89, 0x50]);
 
     public PhoneBench(NetBirdStatus? booked = null)
     {
         Peers = new PeerBook(booked ?? Me, () => Task.FromResult<NetBirdStatus?>(null), Time);
         Limits = new PinLimits(Time);
-        Routes = new PhoneRoutes(Host, PageFiles, Peers, Limits);
+        Routes = new PhoneRoutes(Host, PageFiles, Peers, Limits, Streams);
     }
 
     public FakeHost Host { get; } = new();
@@ -38,6 +38,8 @@ sealed class PhoneBench
     public PeerBook Peers { get; }
 
     public PinLimits Limits { get; }
+
+    public PageStreams Streams { get; } = new(TimeProvider.System);
 
     public PhoneRoutes Routes { get; }
 

@@ -12,7 +12,9 @@ namespace Tack.Windows.Phone;
 /// a byte is read; WireGuard binds each peer's address to its key, so the
 /// address really is that peer. At most <see cref="MaxConnections"/> are open
 /// at once (more are closed at once), every read and write has a timeout, and
-/// each connection carries one request. Plain HTTP: the WireGuard tunnel
+/// each connection carries one request. A page's stream of changes stays open
+/// between events, which is why the pages may hold only a few
+/// (<see cref="PageStreams.Most"/>). Plain HTTP: the WireGuard tunnel
 /// encrypts it end to end, and NetBird gives peers no certificates.
 /// </summary>
 /// <remarks>

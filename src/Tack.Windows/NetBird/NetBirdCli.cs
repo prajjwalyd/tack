@@ -32,6 +32,12 @@ public static class NetBirdCli
     /// </summary>
     public static async Task<NetBirdStatus?> StatusAsync()
     {
+#if DEBUG
+        if (DevNetBird.File is { } file)
+        {
+            return await DevNetBird.StatusAsync(file).ConfigureAwait(false);
+        }
+#endif
         if (Find() is not { } cli)
         {
             return null;

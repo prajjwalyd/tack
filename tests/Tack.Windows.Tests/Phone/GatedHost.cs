@@ -50,6 +50,14 @@ sealed class GatedHost : IPhoneHost
         }
     }
 
+    public TimeSpan? WaitLeft(string key)
+    {
+        lock (_lock)
+        {
+            return _gate.WaitLeftMs(key, Now) is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+        }
+    }
+
     public Verdict Admit(Peer peer)
     {
         lock (_lock)

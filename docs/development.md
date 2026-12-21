@@ -127,6 +127,21 @@ copy) and `TACK_DEV_INSTANCE`, which gives a debug build (or a Release
 build with `TACK_HOME`) a single-instance name and a pipe of its own so
 several can run at once.
 
+To try the phone board without a phone or the real network, a debug Tack
+run with `TACK_HOME` reads NetBird's status from the file
+`TACK_DEBUG_NETBIRD` names (as `netbird status --json` writes it) instead of
+asking NetBird. Give this PC and its peers loopback addresses there (this PC
+at `127.77.17.1`, a phone at `127.77.17.2`) and the board is served on
+loopback only, and
+
+```sh
+curl -N --interface 127.77.17.2 -H "Accept: text/event-stream" http://127.77.17.1:7717/api/events
+```
+
+is then that phone listening for changes. Allow it in the home's board.json
+(`phone.devices`), or answer it in Settings. Release builds have no such
+switch.
+
 The asset generators under `scripts/` (`icon`, `felt`, `board-assets`,
 `board-chrome`, `sounds`) remake the board's art and sounds in
 `src/Tack.Board/Assets` and the icon in `src/Tack/Assets`, and are rarely
@@ -184,6 +199,11 @@ Chrome or Edge).
   display, session, power, foreground and full-screen notifications
   (`StripWatch`), with none on a monitor where a full-screen app is in
   front.
+  The phone board is the same: Tack hears of a phone's request from its
+  listening socket and of network changes from Windows, and the phone
+  page, rather than asking every few seconds, holds one long-lived request
+  (Server-Sent Events) on which Tack writes only when the board changes.
+  With no page open, it adds no timer and no wake-up.
 - **One pipe, one writer.** Tack and Settings talk over one named pipe and
   nothing else, in the messages of `Tack.Link` (records, source-generated
   JSON, a protocol version). Tack is the only one that changes settings or

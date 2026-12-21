@@ -1,0 +1,118 @@
+using System.Text;
+using Tack.Core.Phone.Http;
+using Tack.Core.Phone.Serving;
+using static Tack.Core.Tests.Phone.Serving.Pages;
+
+namespace Tack.Core.Tests.Phone.Serving;
+
+public sealed class PageStreamsTests
+{
+    [Fact]
+    public void A_change_is_one_message_that_says_change() =>
+        Assert.Equal("data: change\n\n", Encoding.UTF8.GetString(PageEvents.Change));
+
+    [Fact]
+    public void A_bye_is_an_event_of_its_own() =>
+        Assert.Equal("event: bye\ndata: bye\n\n", Encoding.UTF8.GetString(PageEvents.Bye));
+
+    [Fact]
+    public async Task A_change_reaches_every_page()
+    {
+        using var streams = new PageStreams(TimeProvider.System);
+        using var pixel = streams.Open("pixel", null, Listens)!;
+        using var laptop = streams.Open("laptop", null, Listens)!;
+
+        streams.PrintsChanged();
+
+        Assert.Equal(PageEvents.Change, await pixel.NextAsync(Cancel));
+        Assert.Equal(PageEvents.Change, await laptop.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task Changes_before_a_page_is_told_are_one_event()
+    {
+        using var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, Listens)!;
+
+        streams.PrintsChanged();
+        streams.PrintsChanged();
+        streams.PrintsChanged();
+
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
+        Assert.False(await SendsAsync(page));
+    }
+
+    [Fact]
+    public async Task Without_a_change_a_page_is_sent_nothing()
+    {
+        using var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, Listens)!;
+
+        Assert.False(await SendsAsync(page));
+    }
+
+    [Fact]
+    public async Task A_device_that_may_no_longer_listen_is_ended_not_told()
+    {
+        var listening = Listening.Allowed;
+        using var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, () => Task.FromResult(listening))!;
+
+        listening = Listening.No;
+        streams.PrintsChanged();
+
+        Assert.Null(await page.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task An_allowed_device_hears_the_prints_and_its_own_standing()
+    {
+        using var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, Listens)!;
+
+        streams.PrintsChanged();
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
+
+        streams.StandingChanged("pixel");
+        Assert.Equal(PageEvents.Change, await page.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task Another_device_s_standing_is_not_told()
+    {
+        using var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, Listens)!;
+
+        streams.StandingChanged("laptop");
+
+        Assert.False(await SendsAsync(page));
+    }
+
+    [Fact]
+    public async Task Stopping_ends_every_page_and_any_opened_after()
+    {
+        var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, Listens)!;
+        streams.PrintsChanged();
+
+        streams.Dispose();
+        using var late = streams.Open("laptop", null, Listens)!;
+
+        // The change not yet sent goes with it.
+        Assert.Null(await page.NextAsync(Cancel));
+        Assert.Null(await late.NextAsync(Cancel));
+    }
+
+    [Fact]
+    public async Task A_page_that_goes_stops_waiting()
+    {
+        using var streams = new PageStreams(TimeProvider.System);
+        using var page = streams.Open("pixel", null, Listens)!;
+        using var gone = new CancellationTokenSource();
+
+        var next = page.NextAsync(gone.Token);
+        await gone.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => next);
+    }
+}

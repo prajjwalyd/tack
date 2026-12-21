@@ -24,6 +24,8 @@ public sealed class PhoneHost(AppState state, PendingSaves saves, Pinning pinnin
         }
     }
 
+    public TimeSpan? WaitLeft(string key) => link.WaitLeft(key);
+
     public Verdict Admit(Peer peer) => link.Admit(peer);
 
     public Verdict AskAgain(Peer peer) => link.AskAgain(peer);
