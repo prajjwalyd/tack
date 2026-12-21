@@ -165,12 +165,12 @@ static class Program
         }
     }
 
-    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal, a print dragged along the row (<see cref="DragScenes"/>); quick reveals and tucks with the board's reach probed; films of a snip flying in (onto the board down, two at once, or with the board coming down for it) and of the previews a change in Settings plays (<see cref="PreviewScenes"/>); or the board as it is.</summary>
+    /// <summary>Stills of the board beyond its rectangle, of each motion: a snip flying in (and its tip), the notice, a clear, a fall, a quiet unpin, a keep, a reorder, a reveal, a print dragged along the row (<see cref="DragScenes"/>); quick reveals and tucks with the board's reach probed; films of a snip flying in (onto the board down, two at once, or with the board coming down for it), of the previews a change in Settings plays (<see cref="PreviewScenes"/>) and of a clear; or the board as it is.</summary>
     static void Stills(CompositionBoard board, Curtain curtain, IUiQueue ui, HarnessScenes scenes, DragScenes drags, PreviewScenes previews, HarnessWindow.Command command)
     {
         switch (command)
         {
-            case >= HarnessWindow.Command.FilmPreviewSlide:
+            case >= HarnessWindow.Command.FilmPreviewSlide and <= HarnessWindow.Command.FilmPreviewReplay:
                 previews.Film(command);
                 break;
             case HarnessWindow.Command.StillDrag:
@@ -230,6 +230,9 @@ static class Program
                     _ = scenes.SnipAsync(tip: false);
                     Harness.Stills.After(ui, 250, "second snip", () => _ = scenes.SnipAsync(tip: false));
                 });
+                break;
+            case HarnessWindow.Command.FilmClear:
+                Film.Take(board, curtain, ui, "clear", 4500, scenes.Clear, down: 320);
                 break;
             default:
                 Harness.Stills.Take(board, curtain, ui, "board", 150);

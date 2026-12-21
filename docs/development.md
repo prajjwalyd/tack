@@ -118,7 +118,9 @@ rest of the screen:
   Settings plays: the board sliding down, swinging down, or coming down
   for a card that flies in from the middle of the screen, from a tucked
   board, and going up and down again the new way from a board that is
-  down, as Settings holds it). Stills of a print dragged
+  down, as Settings holds it; and films of a clear, as wide as the board,
+  each frame saying how long the UI thread took to answer and how many
+  frames the desktop composed). Stills of a print dragged
   along the row (dropped two places on, held at the board's side while the
   row scrolls, given up with Esc or by a tuck, and pulled down off the board
   into a drag out) post the drag's mouse messages to the board's own input

@@ -29,6 +29,9 @@ sealed class TipSlip(BoardContext board)
     /// <summary>The slip shows.</summary>
     public bool Shows => _look is not null;
 
+    /// <summary>How far down the window the slip's foot is at rest, logical px, while it shows: a notice hangs under it.</summary>
+    public double? Foot => _look is null ? null : _at.Y + _look.Height;
+
     /// <summary>The close button's disc at rest, logical px on the window, while the slip shows.</summary>
     public LogicalRect? CloseRect => _look is null ? null
         : new LogicalRect(_at.X + TipLook.CloseHit.X + 3, _at.Y + TipLook.CloseHit.Y + 3, BoardHits.ButtonSize, BoardHits.ButtonSize);

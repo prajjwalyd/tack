@@ -15,9 +15,9 @@ sealed class ButtonKeys
     readonly BoardContext _board;
     readonly KeyboardFocus _focus;
     readonly TipSlip _tip;
-    readonly NoticePill _notice;
+    readonly NoticeSlip _notice;
 
-    public ButtonKeys(BoardContext board, KeyboardFocus focus, TipSlip tip, NoticePill notice)
+    public ButtonKeys(BoardContext board, KeyboardFocus focus, TipSlip tip, NoticeSlip notice)
     {
         (_board, _focus, _tip, _notice) = (board, focus, tip, notice);
         // A tip closed by the pointer, or gone with a tuck, takes the keyboard's focus back to the row.

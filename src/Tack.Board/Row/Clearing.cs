@@ -6,17 +6,17 @@ using Tack.Core.Prints;
 namespace Tack.Board.Row;
 
 /// <summary>
-/// Clear board, on the board, as the XAML board's: the unkept prints fall one
-/// after another, the notice pill offers Undo, and Undo hangs each one back
-/// with the tilt and pin colour it had, the row laid out at once and scrolled
-/// back where it was. UI thread only.
+/// Clear board, on the board, as the XAML board's: the unkept prints in view
+/// fall one after another (the rest simply go), the notice slip offers Undo,
+/// and Undo hangs each one back with the tilt and pin colour it had, the row
+/// laid out at once and scrolled back where it was. UI thread only.
 /// </summary>
-sealed class Clearing(BoardContext board, NoticePill notice, Announcer announcer, OrderHold order)
+sealed class Clearing(BoardContext board, NoticeSlip notice, Announcer announcer, OrderHold order)
 {
     /// <summary>Between one cleared print's fall and the next, ms at Slow. Class A.</summary>
     const double StaggerMs = 70;
 
-    /// <summary>The last clear's tilts and pin colours, by print id, kept for Undo until the pill goes.</summary>
+    /// <summary>The last clear's tilts and pin colours, by print id, kept for Undo until the slip goes.</summary>
     Dictionary<string, (double Tilt, PinColor Color)> _looks = [];
 
     /// <summary>Lays the board out, gliding or not: the board's own.</summary>
@@ -24,23 +24,30 @@ sealed class Clearing(BoardContext board, NoticePill notice, Announcer announcer
 
     /// <summary>
     /// The app cleared <paramref name="prints"/>: <paramref name="remove"/> takes
-    /// each off the board after its stagger (ms at Slow), and the pill offers
-    /// <paramref name="undo"/> until it goes, then calls <paramref name="dismiss"/>.
+    /// each off the board after its stagger (ms at Slow), falling if it is in
+    /// view, and the slip offers <paramref name="undo"/> until it goes, then
+    /// calls <paramref name="dismiss"/>.
     /// </summary>
-    public void Clear(IReadOnlyList<Print> prints, Action undo, Action dismiss, Action<string, double> remove)
+    public void Clear(IReadOnlyList<Print> prints, Action undo, Action dismiss, Action<string, double, bool> remove)
     {
         var looks = new Dictionary<string, (double Tilt, PinColor Color)>();
         _looks = looks;
         var scroll = board.Input.Sight.Scroller.Position;
         // Taken before the prints go: under reduced motion the row closes up as each is taken off.
         var width = board.Frame?.Width ?? 0;
-        for (var n = 0; n < prints.Count; n++)
+        var inView = board.Row.Near(0).ToHashSet();
+        var falls = 0;
+        foreach (var print in prints)
         {
-            if (board.Row.Find(prints[n].Id) is { } item)
+            if (board.Row.Find(print.Id) is not { } item)
             {
-                looks[item.Id] = (item.Tilt, item.PinColor);
-                remove(item.Id, n * StaggerMs);
+                continue;
             }
+            looks[item.Id] = (item.Tilt, item.PinColor);
+            // Only the prints in view take a turn: one out of view simply goes, with the stagger so far, so
+            // the row closes up as the last print in view goes, never after a wait for the unseen ones.
+            var seen = inView.Contains(item);
+            remove(item.Id, (seen ? falls++ : Math.Max(0, falls - 1)) * StaggerMs, seen);
         }
         notice.Offer(prints.Count, width, () =>
         {

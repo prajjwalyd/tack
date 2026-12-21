@@ -32,7 +32,7 @@ sealed class BoardKeyboard : IBoardKeys
     /// <summary>The board took the keyboard for this reveal and owes it back.</summary>
     bool _took;
 
-    public BoardKeyboard(BoardContext board, TipSlip tip, NoticePill notice, KeyboardMove moves)
+    public BoardKeyboard(BoardContext board, TipSlip tip, NoticeSlip notice, KeyboardMove moves)
     {
         (_board, _moves) = (board, moves);
         Focus = new KeyboardFocus(board, tip, notice);

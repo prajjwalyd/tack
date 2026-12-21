@@ -107,8 +107,8 @@ sealed class BoardSight(PrintRow row, RowScroller scroller)
     /// <summary>The tip slip, while it shows: its close button takes the pointer.</summary>
     public Feedback.TipSlip? Tip { get; set; }
 
-    /// <summary>The notice pill: its Undo takes the pointer while it is offered.</summary>
-    public Feedback.NoticePill? Notice { get; set; }
+    /// <summary>The notice slip: its Undo takes the pointer while it is offered.</summary>
+    public Feedback.NoticeSlip? Notice { get; set; }
 
     /// <summary>Presses one of the board's buttons (the tip's close, the broom, Undo), as a click on it does.</summary>
     public Func<KeyStop, bool> Press { get; set; } = _ => false;

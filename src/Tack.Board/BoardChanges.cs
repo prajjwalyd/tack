@@ -73,10 +73,11 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
 
     /// <summary>
     /// The print left the board as <paramref name="how"/> says; a cleared one
-    /// starts to fall after <paramref name="delayMs"/> (at Slow), and the row
-    /// closes up once the last of a clear has fallen.
+    /// starts to fall after <paramref name="delayMs"/> (at Slow), unless it is
+    /// out of view (not <paramref name="seen"/>), and the row closes up as the
+    /// last of a clear goes.
     /// </summary>
-    public void Removed(string id, Removal how, double delayMs = 0)
+    public void Removed(string id, Removal how, double delayMs = 0, bool seen = true)
     {
         var index = Row.Find(id) is { } found ? Row.IndexOf(found) : -1;
         if (Row.Remove(id) is not { } item)
@@ -91,7 +92,7 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         parts.Swings.Stop(item);
         parts.Gusts.Spare(item);
         parts.Motions.Forget(item);
-        parts.Leaving.Leave(item, how, delayMs);
+        parts.Leaving.Leave(item, how, delayMs, seen);
         // The broom goes with the last unkept print at once, before the row closes up.
         board.Frame?.ShowBroom(Row.UnkeptCount);
         if (how == Removal.Fall && board.Revealed)
@@ -100,9 +101,10 @@ sealed class BoardChanges(BoardContext board, BoardParts parts, Action<bool> lay
         }
         if (board.Revealed && !board.Reduced && how is Removal.Fall or Removal.Clear)
         {
-            // Let the print start to go before the row closes the gap; a clear's once its last print has fallen.
+            // Let the print start to go before the row closes the gap; a clear's as its last print goes,
+            // so the board narrows on from the fall.
             var wait = how == Removal.Clear
-                ? board.Clock.Scaled(delayMs) + LeaveMotions.LongestMs(board.Clock)
+                ? board.Clock.Scaled(delayMs) + LeaveMotions.MostlyGoneMs(board.Clock)
                 : board.Clock.Scaled(CloseGapMs);
             board.Timers.Cancel(_gap);
             _gap = board.Timers.Later(wait, () => Lay(glide: true));

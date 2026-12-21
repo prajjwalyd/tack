@@ -212,7 +212,7 @@ public sealed class CompositionBoard : IDisposable
 
     /// <summary>The feed's Cleared: the prints fall one after another and the notice offers Undo.</summary>
     internal void Cleared(IReadOnlyList<Core.Prints.Print> prints, Action undo, Action dismiss) =>
-        _parts.Clearing.Clear(prints, undo, dismiss, (id, delay) => _changes.Removed(id, Removal.Clear, delay));
+        _parts.Clearing.Clear(prints, undo, dismiss, (id, delay, seen) => _changes.Removed(id, Removal.Clear, delay, seen));
 
     internal void SetLook(BoardLook look)
     {

@@ -13,7 +13,7 @@ namespace Tack.Board.Keys;
 /// while the keyboard drives. The focused print keeps its visuals wherever
 /// the row is, and the focus is remembered across tucks. UI thread only.
 /// </summary>
-sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticePill notice)
+sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticeSlip notice)
 {
     string? _id;
     bool _ringed;

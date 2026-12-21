@@ -4,27 +4,30 @@ using Tack.Board.Prints;
 using Tack.Core.Pinboard.Look;
 using Tack.Core.Pinboard.Words;
 using Windows.UI.Composition;
+using Windows.Win32.Graphics.DirectWrite;
 
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The notice's Undo, as the XAML board's stock Button with a transparent
-/// fill: "Undo" in a link blue (light on dark), 8 px in from its left and 14
-/// from its right, 17 px tall. Under the pointer it takes the Button's
-/// pointer-over look (a faint 4 px-round fill, the primary text colour), and
-/// pressed its pressed look (fainter, the secondary text colour); high
-/// contrast uses the system's highlight. The keyboard on it rings it. Its
-/// three looks are drawn once per notice. UI thread only.
+/// The notice slip's Undo: a quiet text button, "Undo" semibold and
+/// underlined in the felt's own colour, darkened to read on the paper
+/// (<see cref="SlipInk"/>), on a line 24 px tall so it is easy to hit. Under
+/// the pointer a faint wash of that ink rounds behind it, and held down a
+/// stronger one; high contrast uses the system's text and highlight colours.
+/// The keyboard on it rings it. Its three looks are drawn once per notice.
+/// UI thread only.
 /// </summary>
 sealed unsafe class UndoLook : IDisposable
 {
-    public const float Height = 17;
-    const float Left = 8;
-    const float Right = 14;
-    const float Round = 4;
+    /// <summary>Its line: tall enough to hit easily.</summary>
+    public const float Height = 24;
 
-    /// <summary>A Button's words sit on a line of the font's own height, not on a fixed one.</summary>
-    static readonly TextStyle Type = new("Segoe UI Variable Text", 12.5f, 400, Height, 0, TextStyle.FontBaseline);
+    /// <summary>How far in from its sides the word sits.</summary>
+    public const float Inset = 6;
+
+    const float Round = 4;
+    const double OverWash = 0.08;
+    const double PressedWash = 0.15;
 
     readonly CompositionSurfaceBrush _brush;
     readonly KeyboardRing _ring;
@@ -52,13 +55,16 @@ sealed unsafe class UndoLook : IDisposable
     /// <summary>Its width, logical px.</summary>
     public float Width { get; private set; }
 
-    /// <summary>The words' ink at rest, which the countdown bar shares.</summary>
+    /// <summary>Undo's type: the slip's words, semibold.</summary>
+    public static TextStyle Type { get; } = NoticeLook.Type with { Weight = 600 };
+
+    /// <summary>The ink of the words at rest, which the countdown line shares: the felt, readable on the slip.</summary>
     public static Rgba Ink(Theme.BoardTheme theme) =>
-        theme.IsHighContrast ? theme.CanvasText : theme.IsDark ? new Rgba(128, 190, 255, 1) : new Rgba(0, 102, 204, 1);
+        theme.IsHighContrast ? theme.CanvasText : SlipInk.On(theme.FeltTones.Felt, theme.Hint.Paper).At(1);
 
     /// <summary>How wide it is drawn with <paramref name="painting"/>, logical px.</summary>
     public static float Measure(Painting painting) =>
-        MathF.Ceiling(Left + (float)Words.Measure(painting.Pictures.Write, ClearLabels.Undo, Type) + Right);
+        MathF.Ceiling(2 * Inset + (float)Words.Measure(painting.Pictures.Write, ClearLabels.Undo, Type));
 
     /// <summary>Draws its three looks with <paramref name="painting"/>.</summary>
     public void Draw(Painting painting)
@@ -67,26 +73,22 @@ sealed unsafe class UndoLook : IDisposable
         _painting = painting;
         Width = Measure(painting);
         var theme = painting.Theme;
-        var (dark, contrast) = (theme.IsDark, theme.IsHighContrast);
-        using var words = Words.Lay(painting.Pictures.Write, ClearLabels.Undo, Type, Width - Left - Right + 1, 1, wrap: false, centred: false);
-        var looks = new (Rgba? Fill, Rgba Ink)[]
-        {
-            (null, Ink(theme)),
-            contrast ? (theme.Highlight, theme.HighlightText)
-                : dark ? (new Rgba(255, 255, 255, 0.0837), new Rgba(255, 255, 255, 1)) : (new Rgba(249, 249, 249, 0.5), new Rgba(0, 0, 0, 0.894)),
-            contrast ? (theme.Highlight, theme.HighlightText)
-                : dark ? (new Rgba(255, 255, 255, 0.0326), new Rgba(255, 255, 255, 0.786)) : (new Rgba(249, 249, 249, 0.3), new Rgba(0, 0, 0, 0.62)),
-        };
+        var ink = Ink(theme);
+        using var words = Words.Lay(painting.Pictures.Write, ClearLabels.Undo, Type, Width - 2 * Inset + 1, 1, wrap: false, centred: false);
+        words.Layout->SetUnderline(true, new DWRITE_TEXT_RANGE { startPosition = 0, length = (uint)ClearLabels.Undo.Length });
+        var looks = theme.IsHighContrast
+            ? new (Rgba? Fill, Rgba Ink)[] { (null, ink), (theme.Highlight, theme.HighlightText), (theme.Highlight, theme.HighlightText) }
+            : [(null, ink), (ink.Rgb.At(OverWash), ink), (ink.Rgb.At(PressedWash), ink)];
         for (var i = 0; i < looks.Length; i++)
         {
-            var (fill, ink) = looks[i];
+            var (fill, colour) = looks[i];
             _looks[i] = painting.Pictures.Draw(Width, Height, painting.Scale, painter =>
             {
                 if (fill is { } f)
                 {
                     painter.Fill(new RectF(0, 0, Width, Height), Round, f);
                 }
-                painter.Text(words.Layout, Left, 0, ink);
+                painter.Text(words.Layout, Inset, 0, colour);
             });
         }
         Visual.Size = new Vector2(Width, Height);

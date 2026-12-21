@@ -84,7 +84,9 @@ public class BoardMotionsTests
         var eased = new CubicBezier(0.5, 0, 0.9, 0.55).At((0.5 - 0.12) / 0.88);
         Assert.Equal(-2 + 66 * eased, motion.ValueAt(Channel.Y, 0.5), Precision);
         Assert.Equal((6.0, 64.0, 8.0, 0.0), (motion.ValueAt(Channel.X, 1), motion.ValueAt(Channel.Y, 1), motion.ValueAt(Channel.Rotation, 1), motion.ValueAt(Channel.Opacity, 1)));
-        Assert.Equal(500, LeaveMotions.LongestMs(Slow));
+        // Three quarters of the way through, it is less than half there and dropping fast.
+        Assert.Equal(387.5, LeaveMotions.MostlyGoneMs(Slow));
+        Assert.True(motion.ValueAt(Channel.Opacity, 0.75) < 0.5);
     }
 
     [Fact]
@@ -106,6 +108,18 @@ public class BoardMotionsTests
         Assert.Equal((1.0, 0.0, -0.6), (tip.ValueAt(Channel.Opacity, 1), tip.ValueAt(Channel.Y, 1), tip.ValueAt(Channel.Rotation, 1)));
         Assert.Equal(-0.6, tip.Underlying(Channel.Rotation));
         Assert.Equal([Channel.Opacity], TipMotions.Out(Slow, reduced: true).Sample().Channels);
+    }
+
+    [Fact]
+    public void A_notice_eases_in_from_a_little_higher_and_only_fades_under_reduced_motion()
+    {
+        var notice = NoticeMotions.In(Slow, reduced: false).Sample();
+        Assert.Equal((0.0, -4.0, 0.98), (notice.ValueAt(Channel.Opacity, 0), notice.ValueAt(Channel.Y, 0), notice.ValueAt(Channel.Scale, 0)));
+        Assert.Equal((1.0, 0.0, 1.0), (notice.ValueAt(Channel.Opacity, 1), notice.ValueAt(Channel.Y, 1), notice.ValueAt(Channel.Scale, 1)));
+        Assert.Equal([Channel.Opacity], NoticeMotions.In(Slow, reduced: true).Sample().Channels);
+        Assert.Equal([Channel.Opacity], NoticeMotions.Out(Slow, reduced: false).Sample().Channels);
+        var countdown = NoticeMotions.Countdown(5000).Sample();
+        Assert.Equal((5000.0, 1.0, 0.0), (countdown.Duration, countdown.ValueAt(Channel.ScaleX, 0), countdown.ValueAt(Channel.ScaleX, 1)));
     }
 
     [Fact]

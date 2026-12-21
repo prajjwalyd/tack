@@ -15,7 +15,9 @@ namespace Tack.Board.Chrome;
 /// its drop shadow; a plain board in high contrast. All compositor visuals,
 /// bottom up: the shadow and ring, the rails, the felt, the caps, the inner
 /// shade, the tuck shade. Everything but the wool and the grain is colours
-/// and gradients, so it shows at once, before the devices are made.
+/// and gradients, so it shows at once, before the devices are made. Every
+/// part follows how wide it is drawn (<see cref="ChromeWidth"/>), so a new
+/// width glides in the compositor.
 /// </summary>
 sealed class BoardChrome
 {
@@ -32,15 +34,20 @@ sealed class BoardChrome
     public BoardChrome(Compositor compositor)
     {
         Visual = compositor.CreateContainerVisual();
+        Width = new ChromeWidth(compositor, Visual);
         _material = compositor.CreateContainerVisual();
-        _shadow = new BoardShadow(compositor);
-        _rails = new FrameRails(compositor);
-        _felt = new FeltLayer(compositor);
+        _shadow = new BoardShadow(compositor, Width);
+        _rails = new FrameRails(compositor, Width);
+        _felt = new FeltLayer(compositor, Width);
         _leftCap = new CornerCap(compositor, mirrored: false);
         _rightCap = new CornerCap(compositor, mirrored: true);
-        _innerShade = new InnerShade(compositor);
-        _tuckShade = new TuckShade(compositor);
-        _plain = new PlainBoard(compositor);
+        _innerShade = new InnerShade(compositor, Width);
+        _tuckShade = new TuckShade(compositor, Width);
+        _plain = new PlainBoard(compositor, Width);
+        Width.Size(Visual, 0, BoardMetrics.ElementHeight);
+        var capTop = BoardMetrics.ElementHeight - BoardMetrics.CapSize;
+        _leftCap.Visual.Offset = new Vector3(0, (float)capTop, 0);
+        Width.Right(_rightCap.Visual, -BoardMetrics.CapSize, capTop);
         Visual[] layers = [_shadow.Visual, _rails.Visual, _felt.Visual, _leftCap.Visual, _rightCap.Visual, _innerShade.Visual, _tuckShade.Visual];
         foreach (var layer in layers)
         {
@@ -66,22 +73,14 @@ sealed class BoardChrome
         _rails.SetGrain(art?.Surface(FrameRails.GrainFiles.Across), art?.Surface(FrameRails.GrainFiles.Down));
     }
 
-    public void Resize(double width)
+    /// <summary>How wide it is drawn: every part follows it, in the compositor.</summary>
+    public ChromeWidth Width { get; }
+
+    /// <summary>Enough wool and grain for it drawn at most <paramref name="widest"/> wide.</summary>
+    public void Tile(double widest)
     {
-        if (width <= 0)
-        {
-            return;
-        }
-        Visual.Size = new Vector2((float)width, (float)BoardMetrics.ElementHeight);
-        _shadow.Resize(width);
-        _rails.Resize(width);
-        _felt.Resize(width);
-        var capTop = (float)(BoardMetrics.ElementHeight - BoardMetrics.CapSize);
-        _leftCap.Visual.Offset = new Vector3(0, capTop, 0);
-        _rightCap.Visual.Offset = new Vector3((float)(width - BoardMetrics.CapSize), capTop, 0);
-        _innerShade.Resize(width);
-        _tuckShade.Resize(width);
-        _plain.Resize(width);
+        _rails.Tile(widest);
+        _felt.Tile(widest);
     }
 
     public void Paint(BoardTheme theme, Frame frame)

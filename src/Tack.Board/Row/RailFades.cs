@@ -14,6 +14,8 @@ namespace Tack.Board.Row;
 /// The rail's edges while the row overflows: the rail is clipped at the
 /// board's sides (never at its foot, so a falling print shows in the
 /// overhang), and each side where more prints wait fades out over 44 px.
+/// While the board glides to a new width the rail is clipped too, at the
+/// sides the board is drawn at, so nothing shows past its edge.
 /// A fade is the board itself laid back over the prints: a strip just above
 /// the rail shows a picture of the cork under it, through a gradient, so the
 /// prints melt into the felt and frame at that side. The pictures are small
@@ -36,11 +38,12 @@ sealed class RailFades
     readonly Visual _cork;
     readonly ContainerVisual _strips;
     readonly CompositionEasingFunction _ease;
-    RectangleClip? _clip;
+    readonly RectangleClip _clip;
     Strip? _left;
     Strip? _right;
     bool _clipOnly;
     bool _on;
+    bool _gliding;
     ScrollEdges _edges;
     double _width;
 
@@ -59,6 +62,16 @@ sealed class RailFades
         _strips.IsVisible = false;
         // Just above the rail: under the veil, turning with the board.
         scene.Strips.Children.InsertAtTop(_strips);
+        // At the board's sides as it is drawn: the rail's own visual can still have an older layout's size.
+        _clip = _compositor.CreateRectangleClip(0, 0, 0, (float)BoardMetrics.RailHeight);
+        scene.Chrome.Width.Sides(_clip);
+    }
+
+    /// <summary>The board glides to a new width, or has settled at it: the rail is clipped at its drawn sides meanwhile.</summary>
+    public void Glide(bool on)
+    {
+        _gliding = on;
+        Clip();
     }
 
     /// <summary>
@@ -91,9 +104,7 @@ sealed class RailFades
     /// <summary>On: the rail is clipped and the strips show, their fades starting from nothing. Off: neither.</summary>
     void Switch(bool on)
     {
-        // Sized from the board's width: the rail's own visual can still have an older layout's size.
-        _clip ??= _compositor.CreateRectangleClip(0, 0, (float)_width, (float)BoardMetrics.RailHeight);
-        _rail.Clip = on ? _clip : null;
+        Clip();
         if (on && !Strips())
         {
             return;
@@ -112,6 +123,8 @@ sealed class RailFades
         }
         _strips.IsVisible = on;
     }
+
+    void Clip() => _rail.Clip = _on || _gliding ? _clip : null;
 
     /// <summary>The two strips, made the first time the row overflows. False if they cannot be.</summary>
     bool Strips()
@@ -173,10 +186,6 @@ sealed class RailFades
             return;
         }
         _width = width;
-        if (_clip is not null)
-        {
-            _clip.Right = (float)width;
-        }
         var size = new Vector2((float)Math.Min(FadePx, width / 2), (float)BoardMetrics.BoardHeight);
         // The rail's top is this far down the cork: the strips show the cork beside the visible rail.
         var top = (float)BoardMetrics.TopHidden;

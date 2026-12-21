@@ -22,15 +22,7 @@ sealed class FeltLayer
     const double SideCrease = 7;
     const double BottomCrease = 9;
 
-    readonly RoundedClip _clip;
-    readonly SpriteVisual _colour;
     readonly FeltTexture[] _wool;
-    readonly SpriteVisual _fade;
-    readonly SpriteVisual _vignette;
-    readonly SpriteVisual _wash;
-    readonly SpriteVisual _creaseLeft;
-    readonly SpriteVisual _creaseRight;
-    readonly SpriteVisual _creaseBottom;
     readonly CompositionColorBrush _colourBrush;
     readonly CompositionColorBrush _fadeBrush;
     readonly CompositionRadialGradientBrush _vignetteBrush;
@@ -39,12 +31,12 @@ sealed class FeltLayer
     readonly CompositionLinearGradientBrush _creaseRightBrush;
     readonly CompositionLinearGradientBrush _creaseBottomBrush;
 
-    public FeltLayer(Compositor compositor)
+    public FeltLayer(Compositor compositor, ChromeWidth width)
     {
         Visual = compositor.CreateContainerVisual();
         Visual.Offset = new Vector3((float)BoardMetrics.FrameWidth, 0, 0);
-        _clip = new RoundedClip(compositor, BoardMetrics.BoardRadius - BoardMetrics.FrameWidth);
-        Visual.Clip = _clip.Clip;
+        var clip = new RoundedClip(compositor, BoardMetrics.BoardRadius - BoardMetrics.FrameWidth);
+        Visual.Clip = clip.Clip;
         _colourBrush = compositor.CreateColorBrush();
         _fadeBrush = compositor.CreateColorBrush();
         _vignetteBrush = Radial(compositor, new(0.5f, 0.15f), new(1.4f, 1.2f));
@@ -52,7 +44,7 @@ sealed class FeltLayer
         _creaseLeftBrush = Gradients.Across(compositor);
         _creaseRightBrush = Gradients.Linear(compositor, Vector2.UnitX, Vector2.Zero);
         _creaseBottomBrush = Gradients.Linear(compositor, Vector2.UnitY, Vector2.Zero);
-        _colour = Sprite(compositor, _colourBrush);
+        var colour = Sprite(compositor, _colourBrush);
         _wool =
         [
             new FeltTexture(compositor, "felt/felt-cloud.png", 357),
@@ -63,12 +55,23 @@ sealed class FeltLayer
         {
             Visual.Children.InsertAtTop(wool.Visual);
         }
-        _fade = Sprite(compositor, _fadeBrush);
-        _vignette = Sprite(compositor, _vignetteBrush);
-        _wash = Sprite(compositor, _washBrush);
-        _creaseLeft = Sprite(compositor, _creaseLeftBrush);
-        _creaseRight = Sprite(compositor, _creaseRightBrush);
-        _creaseBottom = Sprite(compositor, _creaseBottomBrush);
+        var fade = Sprite(compositor, _fadeBrush);
+        var vignette = Sprite(compositor, _vignetteBrush);
+        var wash = Sprite(compositor, _washBrush);
+        var creaseLeft = Sprite(compositor, _creaseLeftBrush);
+        var creaseRight = Sprite(compositor, _creaseRightBrush);
+        var creaseBottom = Sprite(compositor, _creaseBottomBrush);
+        // Inside the rails: the board less the two side rails.
+        var less = 2 * BoardMetrics.FrameWidth;
+        clip.Follow(width, less, Height);
+        foreach (var layer in new[] { colour, fade, vignette, wash })
+        {
+            width.Size(layer, -less, Height);
+        }
+        creaseLeft.Size = creaseRight.Size = new Vector2((float)SideCrease, (float)Height);
+        width.Right(creaseRight, -less - SideCrease, 0);
+        width.Size(creaseBottom, -less, BottomCrease);
+        creaseBottom.Offset = new Vector3(0, (float)(Height - BottomCrease), 0);
     }
 
     public ContainerVisual Visual { get; }
@@ -88,21 +91,13 @@ sealed class FeltLayer
         }
     }
 
-    /// <summary>For a board <paramref name="boardWidth"/> wide: the felt is that less the two side rails.</summary>
-    public void Resize(double boardWidth)
+    /// <summary>Enough wool for the board drawn at most <paramref name="widest"/> wide: the felt is that less the two side rails.</summary>
+    public void Tile(double widest)
     {
-        var width = (float)(boardWidth - 2 * BoardMetrics.FrameWidth);
-        var size = new Vector2(width, (float)Height);
-        _clip.Resize(width, Height);
-        _colour.Size = _fade.Size = _vignette.Size = _wash.Size = size;
         foreach (var wool in _wool)
         {
-            wool.Resize(width);
+            wool.Resize(widest - 2 * BoardMetrics.FrameWidth);
         }
-        _creaseLeft.Size = _creaseRight.Size = new Vector2((float)SideCrease, (float)Height);
-        _creaseRight.Offset = new Vector3(width - (float)SideCrease, 0, 0);
-        _creaseBottom.Size = new Vector2(width, (float)BottomCrease);
-        _creaseBottom.Offset = new Vector3(0, (float)(Height - BottomCrease), 0);
     }
 
     SpriteVisual Sprite(Compositor compositor, CompositionBrush brush)
