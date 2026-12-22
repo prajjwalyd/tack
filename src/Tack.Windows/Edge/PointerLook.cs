@@ -136,6 +136,7 @@ internal sealed class PointerLook(
         // Not under the lock: WindowFromPoint may send the window under the pointer a message and wait for its answer.
         // Over the board by its coordinates, but under another window there (or the board's not shown yet): not on it.
         var covered = point is not { } on || !Pointer.OnOwnWindow(on.X, on.Y);
+        var pressingTaskbar = point is { } at && Pointer.ButtonHeld() && Pointer.OnTaskbar(at.X, at.Y);
         var fullScreen = Monitors.FullScreenAt(board.X, board.Y);
         (bool, bool) asked = (fullScreen, fullScreen && snippingToolInFront());
         lock (gate)
@@ -145,7 +146,7 @@ internal sealed class PointerLook(
                 return Decision.After(TimeSpan.Zero);
             }
             Take(asked);
-            if (_shown.TuckAt(view, now, point, clicked, settings().Reveal.LeaveDelay(), covered) is not { } tuck)
+            if (_shown.TuckAt(view, now, point, clicked, settings().Reveal.LeaveDelay(), covered, pressingTaskbar) is not { } tuck)
             {
                 return Decision.Park;
             }

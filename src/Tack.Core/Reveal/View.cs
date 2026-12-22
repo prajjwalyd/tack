@@ -20,7 +20,7 @@ public sealed class View
 
     public RevealReason Reason { get; set; } = RevealReason.Edge;
 
-    /// <summary>Revealed by the hotkey or the tray: the leave timer waits until the pointer has been over the board once.</summary>
+    /// <summary>Revealed by the hotkey or the tray: the leave timer waits until the pointer has been over the board once, or Settings has held it and let go.</summary>
     public bool StayOpen { get; set; }
 
     /// <summary>End of a new screenshot's peek, on the monotonic clock; after it the board tucks unless the pointer came over it.</summary>
@@ -137,10 +137,17 @@ public sealed class View
     /// <summary>
     /// Settings gains (<paramref name="on"/>) or loses the keyboard focus. Returns
     /// whether the board has to be revealed for it: held, but tucked. Letting go
-    /// tucks nothing here: the poller's usual rules decide.
+    /// tucks nothing here: the poller's usual rules decide. A board it held no
+    /// longer waits for the pointer to visit, or one the pointer never came to
+    /// would stay down for good. Letting go of nothing (its window closes
+    /// after losing the focus) changes nothing.
     /// </summary>
     public bool HoldForSettings(bool on)
     {
+        if (SettingsHeld && !on)
+        {
+            StayOpen = false;
+        }
         SettingsHeld = on;
         return on && !Shown;
     }
