@@ -35,9 +35,7 @@ public static class MotionPreviews
         {
             return TimeSpan.Zero;
         }
-        var clock = new MotionClock();
-        clock.SetScale(speed.MotionScale());
-        var motion = preview == MotionPreview.Flight ? FlightTimes.At(clock).SettledAt : clock.Scaled(Spring.Reveal.Ms);
-        return TimeSpan.FromMilliseconds(motion + MotionClock.Fixed(HoldMs, "time to look at it"));
+        var landed = preview == MotionPreview.Flight ? Landing.Flight(speed) : Landing.Board(speed);
+        return landed + TimeSpan.FromMilliseconds(MotionClock.Fixed(HoldMs, "time to look at it"));
     }
 }

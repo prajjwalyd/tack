@@ -1,11 +1,12 @@
 namespace Tack.Core.Reveal;
 
 /// <summary>
-/// What a <see cref="RevealSpeed"/> means in time. Every timer in the app is
-/// one of these classes, and Slow is always the original value:
+/// What a <see cref="RevealSpeed"/> means in time, from one row of numbers for
+/// each (<see cref="Row"/>). Every timer in the app is one of these classes,
+/// and Slow is always the original pace:
 /// <list type="bullet">
 /// <item>A, animation: scales with <see cref="MotionScale"/> (<see cref="Scaled"/>).</item>
-/// <item>B, a hold, peek or wait after an event: scales with a floor (<see cref="ScaledMin"/>).</item>
+/// <item>B, a hold, stay or wait after an event: the speed's own number (<see cref="Stay"/>, <see cref="LeaveDelay"/>), or, on the board, scales with a floor.</item>
 /// <item>C, never scales: an input threshold, a physical gesture's time, or a delay that exists for correctness.</item>
 /// <item>D, reading time: text keeps the time it needs (<see cref="NoticePeek"/>; the one-time tip is a fixed 9 s).</item>
 /// <item>E, accessibility: reduced motion is the board's own job.</item>
@@ -13,33 +14,30 @@ namespace Tack.Core.Reveal;
 /// </summary>
 public static class RevealSpeedTimes
 {
-    static readonly TimeSpan PeekTime = TimeSpan.FromMilliseconds(3000);
-    static readonly TimeSpan PeekFloor = TimeSpan.FromMilliseconds(1200);
-    static readonly TimeSpan FlightPeekTime = TimeSpan.FromMilliseconds(1750);
-    static readonly TimeSpan FlightPeekFloor = TimeSpan.FromMilliseconds(800);
     static readonly TimeSpan NoticePeekTime = TimeSpan.FromMilliseconds(1600);
 
     /// <summary>The reveal swing at Slow: what a faster speed saves a notice.</summary>
     static readonly TimeSpan NoticeSwing = TimeSpan.FromMilliseconds(600);
 
-    static readonly TimeSpan LeaveDelayTime = TimeSpan.FromMilliseconds(250);
-    static readonly TimeSpan LeaveDelayFloor = TimeSpan.FromMilliseconds(120);
-
-    /// <summary>How long the pointer must rest on the top edge before the board reveals.</summary>
-    public static TimeSpan Dwell(this RevealSpeed speed) => TimeSpan.FromMilliseconds(speed switch
+    /// <summary>All that sets the speeds apart: what motion is multiplied by, and each wait in ms.</summary>
+    static (double Motion, int Dwell, int Stay, int LeaveDelay) Row(RevealSpeed speed) => speed switch
     {
-        RevealSpeed.Instant => 40,
-        RevealSpeed.Slow => 400,
-        _ => 150,
-    });
+        RevealSpeed.Instant => (0.35, 40, 350, 120),
+        RevealSpeed.Slow => (1.0, 400, 1800, 250),
+        _ => (0.65, 150, 800, 163),
+    };
 
     /// <summary>What every animation's duration is multiplied by; 1 is the original pace.</summary>
-    public static double MotionScale(this RevealSpeed speed) => speed switch
-    {
-        RevealSpeed.Instant => 0.35,
-        RevealSpeed.Slow => 1.0,
-        _ => 0.65,
-    };
+    public static double MotionScale(this RevealSpeed speed) => Row(speed).Motion;
+
+    /// <summary>How long the pointer must rest on the top edge before the board reveals.</summary>
+    public static TimeSpan Dwell(this RevealSpeed speed) => TimeSpan.FromMilliseconds(Row(speed).Dwell);
+
+    /// <summary>How long the board stays down on its own once what arrived has landed (<see cref="Landing"/>), however it arrived. Class B.</summary>
+    public static TimeSpan Stay(this RevealSpeed speed) => TimeSpan.FromMilliseconds(Row(speed).Stay);
+
+    /// <summary>The grace once the pointer is outside the board's zone, so a brief overshoot does not tuck it. Class B.</summary>
+    public static TimeSpan LeaveDelay(this RevealSpeed speed) => TimeSpan.FromMilliseconds(Row(speed).LeaveDelay);
 
     /// <summary>
     /// <paramref name="d"/> at this speed (class A, no floor), to whole
@@ -57,28 +55,8 @@ public static class RevealSpeedTimes
         return TimeSpan.FromMilliseconds((long)ms);
     }
 
-    /// <summary>
-    /// <paramref name="d"/> at this speed but not below <paramref name="floor"/>
-    /// (class B), and never above <paramref name="d"/> itself.
-    /// </summary>
-    public static TimeSpan ScaledMin(this RevealSpeed speed, TimeSpan d, TimeSpan floor)
-    {
-        var scaled = speed.Scaled(d);
-        var floored = scaled > floor ? scaled : floor;
-        return floored < d ? floored : d;
-    }
-
-    /// <summary>How long a new screenshot keeps the board down on its own. Class B.</summary>
-    public static TimeSpan Peek(this RevealSpeed speed) => speed.ScaledMin(PeekTime, PeekFloor);
-
-    /// <summary>The same for a capture that flies in: its landing must stay in view. Class B.</summary>
-    public static TimeSpan FlightPeek(this RevealSpeed speed) => speed.ScaledMin(FlightPeekTime, FlightPeekFloor);
-
     /// <summary>How long the board stays down for a notice alone. Class D: only what the quicker swing saves comes off.</summary>
     public static TimeSpan NoticePeek(this RevealSpeed speed) => NoticePeekTime - (NoticeSwing - speed.Scaled(NoticeSwing));
-
-    /// <summary>The grace once the pointer is outside the board's zone, so a brief overshoot does not tuck it. Class B.</summary>
-    public static TimeSpan LeaveDelay(this RevealSpeed speed) => speed.ScaledMin(LeaveDelayTime, LeaveDelayFloor);
 
     /// <summary>"instant", "normal" or "slow" exactly; anything else is null.</summary>
     public static RevealSpeed? Parse(string text) => text switch

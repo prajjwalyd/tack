@@ -19,8 +19,8 @@ namespace Tack.Core.Reveal;
 /// from, a drag out, the menu, a press on the board, Settings holding it, the
 /// notice offering Undo after a clear, or a reveal by the shortcut or the tray
 /// that neither the pointer has visited nor Settings has held and let go.</item>
-/// <item>A new print's peek keeps it down until the peek ends, unless the
-/// pointer has been on the board since.</item>
+/// <item>A peek, for a new print or those Undo brings back, keeps it down until
+/// the peek ends, unless the pointer has been on the board since.</item>
 /// <item>Otherwise it goes up the leave delay after the last of those ended,
 /// or after a press on the taskbar did: on the tray icon, it toggles the board
 /// as the button comes up, and one gone up under it would come straight back.</item>
