@@ -37,7 +37,9 @@ public sealed class PackagedAutostart : IAutostart
             var task = await StartupTask.GetAsync(TaskId);
             if (on)
             {
-                DevTrace.Write($"autostart: the startup task is {await task.RequestEnableAsync()}");
+                // Outside the trace call, which a release build leaves out with its argument.
+                var answer = await task.RequestEnableAsync();
+                DevTrace.Write($"autostart: the startup task is {answer}");
             }
             else
             {
