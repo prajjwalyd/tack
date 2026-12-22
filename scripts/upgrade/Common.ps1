@@ -5,7 +5,7 @@ a running Tack, a snapshot of the person's data, and checks that fail the
 run. Dot-source it: . "$PSScriptRoot/Common.ps1"
 
 .DESCRIPTION
-The upgrade check installs Tack 0.2 or 0.3, then this Tack over it, then
+The upgrade check installs a released Tack, then this Tack over it, then
 uninstalls it, for the current user. It replaces whatever Tack is installed and can
 delete its data, so it runs only on a throwaway machine: a GitHub Actions
 runner, or a virtual machine where TACK_THROWAWAY_MACHINE=1 is set by hand.
@@ -73,10 +73,11 @@ function Test-SamePath([string] $A, [string] $B) {
     [IO.Path]::GetFullPath($A).TrimEnd('\') -ieq [IO.Path]::GetFullPath($B).TrimEnd('\')
 }
 
-# Every process named tack.exe or Tack.exe, with where it runs from.
+# Every process named tack.exe or Tack.exe, with where it runs from and when it
+# started: Windows can give a new process the id of one that just ended.
 function Get-TackProcesses {
     @(Get-CimInstance Win32_Process -Filter "Name = 'tack.exe'" | ForEach-Object {
-        [pscustomobject]@{ Id = [int]$_.ProcessId; Path = [string]$_.ExecutablePath }
+        [pscustomobject]@{ Id = [int]$_.ProcessId; Path = [string]$_.ExecutablePath; Started = $_.CreationDate }
     })
 }
 

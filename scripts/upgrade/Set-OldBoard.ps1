@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-Gives the installed old Tack (0.2 or 0.3) a board as a person's would be, starts it, and
+Gives the installed old Tack a board as a person's would be, starts it, and
 writes a snapshot of that data for the later checks.
 
 .DESCRIPTION
 The board is OldBoard.ps1's, with "Start with Windows" on (the Run value as
-0.2 writes it, and 0.3 too). The old Tack is then left running, as it is when its updater
+0.2 writes it, and every Tack since). The old Tack is then left running, as it is when its updater
 starts the new installer.
 
 Part of the upgrade check (see Common.ps1): only on a throwaway machine.
