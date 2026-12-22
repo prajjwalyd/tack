@@ -84,6 +84,9 @@ Both shortcuts can be changed in Settings, under **Shortcuts** (the tray menu's 
   updates; you can turn the check at start off in Settings), and to download
   one when you choose to install it. Updates are signed, and Tack refuses any
   that aren't.
+- Text is never read on its own, only when you press Win + Alt + C. Selected
+  text is read without touching your clipboard; when the app has to copy (a
+  picture, files), your clipboard is put back as it was.
 - **Pin pictures you copy** is off by default. Turn it on in Settings under
   **Snips** to pin pictures from other apps, including a browser's **Copy image**.
   To pin selected text, press **Win + Alt + C**.

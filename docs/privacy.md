@@ -162,9 +162,10 @@ the switch off and the port closes.
 ## Text, the clipboard and notes
 
 Text reaches the board through **Win+Alt+C**, a drop on the
-board or an allowed phone. By default, automatic clipboard capture is limited to pictures
-from Snipping Tool, recognised by its Windows package or its full path in
-Windows' own folders.
+board or an allowed phone. Tack never reads text off the clipboard on its own.
+By default, automatic clipboard capture is limited to pictures from Snipping
+Tool, recognised by its Windows package or its full path in Windows' own
+folders.
 
 **Pin pictures you copy** (Settings, Snips) is off by default. Turn it on to
 save pictures copied from other apps as captures. Tack skips copied files,
