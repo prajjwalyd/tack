@@ -10,20 +10,24 @@ namespace Tack.Board.Scene;
 
 /// <summary>
 /// The drop cue's "Drop to pin" pill: a small down arrow onto a line, then the
-/// words, on a frosted fill with a hairline edge, and two soft shadows shaped
-/// by the pill (a close one 1 px down and a wide one 6 px down, 4 px smaller
-/// all round); plain system colours with a border and no shadow under high
-/// contrast. Drawn once per theme; nothing until the devices are ready.
+/// words, in the slips' paper and ink, a little see-through, with a hairline
+/// edge and two soft shadows shaped by the pill (a close one 1 px down and a
+/// wide one 6 px down, 4 px smaller all round); plain system colours with a
+/// border and no shadow under high contrast. Drawn once per theme and note
+/// paper; nothing until the devices are ready.
 /// </summary>
 sealed unsafe class DropLabel
 {
-    const float PillHeight = 6 + 16 + 7;
+    const float PillHeight = 29;
+
+    /// <summary>The words' line, down from the pill's top: their capitals sit in its middle.</summary>
+    const float Top = (PillHeight - TextStyle.SlipLine) / 2;
+
     const float Left = 11;
     const float Right = 13;
     const float Spacing = 6;
+    const double FillAlpha = 0.92;
     const string Words = "Drop to pin";
-
-    static readonly TextStyle Type = new("Segoe UI Variable Text", 12.5f, 600, 16, 0.1f);
 
     readonly CompositionSurfaceBrush _pill;
     readonly SpriteVisual _sprite;
@@ -60,29 +64,27 @@ sealed unsafe class DropLabel
             return;
         }
         Visual.IsVisible = true;
-        var key = $"{theme.IsDark} {theme.IsHighContrast} {theme.Canvas} {theme.CanvasText} {painting.Scale}";
+        var key = $"{theme.IsHighContrast} {theme.Canvas} {theme.CanvasText} {theme.Slip} {painting.Scale}";
         if (key == _drawn)
         {
             return;
         }
         _drawn = key;
-        var dark = theme.IsDark;
         var contrast = theme.IsHighContrast;
-        var fillAlpha = dark ? 0.82 : 0.84;
-        var fill = contrast ? theme.Canvas : dark ? new Rgba(30, 34, 32, fillAlpha) : new Rgba(253, 252, 250, fillAlpha);
-        var edge = contrast ? theme.CanvasText : dark ? new Rgba(255, 255, 255, 0.10) : new Rgba(0, 0, 0, 0.08);
-        var ink = contrast ? theme.CanvasText : dark ? new Rgba(242, 246, 243, 0.92) : new Rgba(28, 32, 30, 0.88);
+        var fill = contrast ? theme.Canvas : theme.Slip.Paper.At(FillAlpha);
+        var edge = contrast ? theme.CanvasText : new Rgba(0, 0, 0, 0.08);
+        var ink = contrast ? theme.CanvasText : theme.Slip.Ink;
         var pictures = painting.Pictures;
-        var textWidth = (float)Drawing.Words.Measure(pictures.Write, Words, Type);
+        var textWidth = (float)Drawing.Words.Measure(pictures.Write, Words, TextStyle.Strong);
         var width = MathF.Ceiling(Left + Icon.Arrow.Grid + Spacing + textWidth + Right);
-        using var words = Drawing.Words.Lay(pictures.Write, Words, Type, textWidth + 1, 1, wrap: false, centred: false);
+        using var words = Drawing.Words.Lay(pictures.Write, Words, TextStyle.Strong, textWidth + 1, 1, wrap: false, centred: false);
         var surface = pictures.Draw(width, PillHeight, painting.Scale, painter =>
         {
             var pill = new RectF(0, 0, width, PillHeight);
             painter.Fill(pill, PillHeight / 2, fill);
             painter.Outline(pill, PillHeight / 2, contrast ? 1 : 0.5f, edge);
             IconDrawer.Draw(painter, Icon.Arrow, Left, (PillHeight - Icon.Arrow.Grid) / 2, ink);
-            painter.Text(words.Layout, Left + Icon.Arrow.Grid + Spacing, 6, ink);
+            painter.Text(words.Layout, Left + Icon.Arrow.Grid + Spacing, Top, ink);
         });
         _surface?.Dispose();
         _surface = surface;
@@ -96,7 +98,7 @@ sealed unsafe class DropLabel
             sprite.Size = new Vector2(Math.Max(0, size.X - 2 * inset), Math.Max(0, size.Y - 2 * inset));
             sprite.IsVisible = !contrast;
             // The mask is the fill, which is partly see-through: each shadow is strengthened to keep its own alpha.
-            shadow.Opacity = (float)Math.Min(1, alpha / fillAlpha);
+            shadow.Opacity = (float)Math.Min(1, alpha / FillAlpha);
         }
     }
 

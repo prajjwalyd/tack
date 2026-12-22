@@ -60,7 +60,7 @@ sealed class PinVisual
         Glint = GlintBand(compositor, Brass);
     }
 
-    /// <summary>The pin, the head's size; placed with its centre on the print's pin point.</summary>
+    /// <summary>The pin, the head's size; placed by <see cref="At"/>.</summary>
     public ContainerVisual Visual { get; }
 
     /// <summary>Everything in the pin, larger while kept.</summary>
@@ -82,6 +82,9 @@ sealed class PinVisual
         _shadow.Surface = painting?.Themed("pin-shadow");
         _brass.Surface = painting?.Themed("brass");
     }
+
+    /// <summary>Where <see cref="Visual"/> goes on a card <paramref name="width"/> wide: the pin's centre in the card's middle, <paramref name="y"/> down it.</summary>
+    public static Vector3 At(double width, double y) => new((float)((width - Pin) / 2), (float)(y - Pin / 2), 0);
 
     static CompositionSurfaceBrush Piece(Compositor compositor, ContainerVisual parent, out SpriteVisual sprite)
     {

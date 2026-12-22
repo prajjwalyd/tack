@@ -68,8 +68,7 @@ sealed class FlightStandIn : IDisposable
 
         var pin = new PinVisual(compositor);
         pin.Show(item.PinColor, painting);
-        var size = (float)BoardMetrics.PinSize;
-        pin.Visual.Offset = new Vector3((w - size) / 2, (float)BoardMetrics.PinY - size / 2, 0);
+        pin.Visual.Offset = PinVisual.At(w, BoardMetrics.PinY);
         pin.Brass.Opacity = item.Print.Kept ? 1 : 0;
         var kept = (float)(item.Print.Kept ? BoardMetrics.KeptPinScale : 1);
         pin.Body.Scale = new Vector3(kept, kept, 1);

@@ -157,8 +157,8 @@ sealed unsafe class PrintVisual : IDisposable
         Unpin.Visual.Offset = new Vector3((float)(w - inset - BoardHits.ButtonSize), inset, 0);
         Caption.Place(w, h);
         Cover.Place(_kind == Kind.Note ? null : PhotoFit.Box(_kind, w, h));
-        var pin = BoardMetrics.PinSize;
-        _kit.Keyframer.Place(Pin.Visual, (w - pin) / 2, BoardMetrics.PinY - pin / 2);
+        var pin = PinVisual.At(w, BoardMetrics.PinY);
+        _kit.Keyframer.Place(Pin.Visual, pin.X, pin.Y);
     }
 
     /// <summary>The slot's top left in the row's track, logical px.</summary>

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Tack.Board.Chrome;
 using Tack.Board.Prints;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
@@ -38,7 +39,7 @@ sealed class BroomLook
     bool _over;
     bool _focused;
 
-    public BroomLook(Compositor compositor, ContainerVisual board, Visual veil)
+    public BroomLook(Compositor compositor, ContainerVisual board, Visual veil, ChromeWidth width)
     {
         var size = (float)BoardHits.ButtonSize;
         _visual = compositor.CreateContainerVisual();
@@ -53,6 +54,9 @@ sealed class BroomLook
         _ring.Fit(size, size);
         // Under the veil, so it dims with the rest of the board while folding.
         board.Children.InsertBelow(_visual, veil);
+        // In the corner as it is drawn, so it goes along while the board glides to a new width.
+        var (x, y) = At(0);
+        width.Corner(_visual, x, y);
     }
 
     /// <summary>Where the disc is on the board, logical px from the board's top left (the hinged layer's, 24 above the screen edge).</summary>
@@ -65,13 +69,6 @@ sealed class BroomLook
 
     /// <summary>Whether it shows: there are unkept prints to clear.</summary>
     public bool Shown => _shown;
-
-    /// <summary>The board is <paramref name="width"/> wide: the broom keeps to its bottom right corner.</summary>
-    public void Fit(double width)
-    {
-        var (x, y) = At(width);
-        _visual.Offset = new Vector3((float)x, (float)y, 0);
-    }
 
     /// <summary>Shows it while <paramref name="count"/> unkept prints are there to clear; hidden, nothing is under the pointer.</summary>
     public void Show(int count)

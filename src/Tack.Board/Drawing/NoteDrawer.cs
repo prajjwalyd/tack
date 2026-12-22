@@ -66,7 +66,7 @@ static unsafe class NoteDrawer
     /// <summary>A link note's foot: the chain link and the domain, small, on one line 8 px up from the bottom.</summary>
     static void Domain(Painter painter, string domain, double w, double h, Rgba colour, IDWriteFactory* write)
     {
-        var style = TextStyle.Domain;
+        var style = TextStyle.SmallPrint;
         var top = (float)(h - 8 - style.LineHeight);
         LinkIcon.Draw(painter, 11, top + (style.LineHeight - LinkIcon.Size) / 2, colour);
         var left = 11 + LinkIcon.Size + 4;

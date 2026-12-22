@@ -78,6 +78,10 @@ sealed class ChromeWidth
     public void Right(Visual visual, double plus, double y) =>
         Bind(visual, "Offset", $"Vector3({Drawn}{Plus(plus)}, {Number(y)}, 0)");
 
+    /// <summary><paramref name="visual"/>, on the board and not the chrome, sits at the drawn right side and <paramref name="plus"/> across, <paramref name="y"/> down.</summary>
+    public void Corner(Visual visual, double plus, double y) =>
+        Bind(visual, "Offset", $"Vector3((chrome.Width + {Drawn}) / 2{Plus(plus)}, {Number(y)}, 0)");
+
     /// <summary><paramref name="clip"/>'s sides are the drawn width's, about the board's middle, in the board's own space.</summary>
     public void Sides(RectangleClip clip)
     {

@@ -128,7 +128,7 @@ sealed class TipSlip(BoardContext board)
     {
         var (left, top) = _at;
         var (sin, cos) = Math.SinCos(angle * Math.PI / 180);
-        var (cx, cy) = (left + TipLook.Width / 2, top + TipLook.PinY);
+        var (cx, cy) = (left + TipLook.Width / 2, top + PaperSlip.PinY);
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
         foreach (var (x, y) in new[] { (left, top), (left + TipLook.Width, top), (left, top + height), (left + TipLook.Width, top + height) })
         {
