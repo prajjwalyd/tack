@@ -469,9 +469,12 @@ identity reserved for "Tack - Pinboard" (`installer/msix/Package.appxmanifest`):
 ```
 
 The package version is the app's with a fourth part of 0. The logos come
-from `docs/assets/logo.png` (`uv run installer/msix/logos.py`). The package
-holds no `resources.pri`: Settings would read it in place of its own
-`Tack.Settings.pri`. The packages are unsigned, as Partner Center wants;
+from `docs/assets/logo.png` (`uv run installer/msix/logos.py`), and the
+small one's exact sizes from `Tack.ico`, so the taskbar, Start and search show
+the installed app's icon. Windows finds them through the package's
+`resources.pri`. Settings reads that in place of its own `Tack.Settings.pri`,
+so the script puts all of it in there too: with the logos alone, no Settings
+page loads. The packages are unsigned, as Partner Center wants;
 publishing for ARM64 needs the C++ ARM64 build tools. A release run packs
 both from its own builds and keeps them with the run, as the `store-x64` and
 `store-arm64` artifacts, for uploading to Partner Center.
