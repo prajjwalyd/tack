@@ -440,7 +440,8 @@ that Tack needs Windows 11. 0.2 there keeps offering the update.
 CI checks the bridge on every push (the `upgrade` job in `ci.yml`, once from
 0.2.0 and once from 0.2.1), and the update from 0.3 too (from 0.3.1, the
 C# Tack with the XAML board, through the same steps; its updater quits as
-Tack does, and Setup removes the `Tack.pri` 0.3 had). On a clean runner it installs the released 0.2
+Tack does, and Setup removes the `Tack.pri` 0.3 had) and from the
+latest release, looked up on each run. On a clean runner it installs the released 0.2
 with a board (a capture, a note, a kept picture, every setting changed, a
 phone, Start with Windows), starts it, and runs this build's x64 installer
 with `/P /UPDATE /R /ARGS` while 0.2 quits, as 0.2's updater does. It then

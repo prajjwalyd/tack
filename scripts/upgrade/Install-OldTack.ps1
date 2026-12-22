@@ -1,25 +1,36 @@
 <#
 .SYNOPSIS
 Installs a released Tack for the current user, as a person would have: 0.2
-(its NSIS installer) or 0.3 (the first C# Tack, with the XAML board, its
-Inno Setup installer), from the GitHub release, checked against a pinned
+(its NSIS installer), 0.3 (the first C# Tack, with the XAML board, its Inno
+Setup installer) or the latest release, from GitHub, checked against its
 SHA-256, run silently.
 
 .DESCRIPTION
+"latest" is the release marked Latest on GitHub, the one people update from
+next, so a new release needs no change here. It needs the GitHub CLI, signed
+in (GH_TOKEN in a workflow).
+
 Part of the upgrade check (see Common.ps1): only on a throwaway machine.
 
 .EXAMPLE
-./scripts/upgrade/Install-OldTack.ps1 -Version 0.2.0
+./scripts/upgrade/Install-OldTack.ps1 -From 0.2.0
 #>
-param([Parameter(Mandatory)] [ValidateSet('0.2.0', '0.2.1', '0.3.1')] [string] $Version)
+param([Parameter(Mandatory)] [ValidateSet('0.2.0', '0.2.1', '0.3.1', 'latest')] [string] $From)
 . "$PSScriptRoot/Common.ps1"
 
-# GitHub's digests of the x64 installers on the releases.
+$Version = $From
+# GitHub's digests of the x64 installers on the older releases.
 $sha256 = @{
     '0.2.0' = 'fd83a6bdcc9151d8c12615b1b3aeeea7183b9a1a175bf61fa4958724370fc315'
     '0.2.1' = 'd751f4959ac52a0a92795369d286de2b8bfe82dfe2258de620ec8a08642d438e'
     '0.3.1' = 'f33655e6dcf9e126fb0dbbfd6407329f92bfdbcf00a312f4879c27d549045a51'
-}[$Version]
+}[$From]
+if ($From -eq 'latest') {
+    $release = gh api repos/prajjwalyd/tack/releases/latest | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw 'GitHub did not say which release is the latest.' }
+    $Version = $release.tag_name.TrimStart('v')
+    $sha256 = ($release.assets | Where-Object name -eq "Tack_${Version}_x64-setup.exe").digest -replace '^sha256:'
+}
 $name = "Tack_${Version}_x64-setup.exe"
 $url = "https://github.com/prajjwalyd/tack/releases/download/v$Version/$name"
 $isNsis = Test-Tack02 $Version

@@ -110,8 +110,9 @@ jobs:
       matrix:
         # 0.2.0 is the release 0.2's updater found (marked Latest then);
         # 0.2.1 is a pre-release that people may have installed by hand;
-        # 0.3.1 is the C# Tack with the XAML board, whose updater moves to this one.
-        from: ["0.2.0", "0.2.1", "0.3.1"]
+        # 0.3.1 is the C# Tack with the XAML board, whose updater moves to this one;
+        # latest is whatever release GitHub marks Latest, looked up on each run.
+        from: ["0.2.0", "0.2.1", "0.3.1", "latest"]
     defaults:
       run:
         shell: powershell
@@ -133,12 +134,14 @@ jobs:
           [IO.File]::AppendAllText($env:GITHUB_ENV, "VERSION=$version`nINSTALLER=$installer`n")
 
       - name: Install Tack ${{ matrix.from }}
-        run: ./scripts/upgrade/Install-OldTack.ps1 -Version ${{ matrix.from }}
+        run: ./scripts/upgrade/Install-OldTack.ps1 -From ${{ matrix.from }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Give Tack ${{ matrix.from }} a board and start it
         run: ./scripts/upgrade/Set-OldBoard.ps1 -Snapshot "$env:RUNNER_TEMP/before.json"
 
-      # 0.2's updater quits the moment it has started the installer; 0.3's quits
+      # 0.2's updater quits the moment it has started the installer; a later one's quits
       # as Tack does, which the installer waits for and then ends.
       - name: Update as Tack ${{ matrix.from }}'s updater does
         run: ./scripts/upgrade/Invoke-Update.ps1 -Installer $env:INSTALLER -AsTack02:$("${{ matrix.from }}".StartsWith("0.2."))

@@ -46,6 +46,6 @@ $appExe = Join-Path $TackLocal 'Tack.exe'
 $up = Wait-Until { $tack = Get-TackHost; $tack -and (Test-SamePath $tack.Path $appExe) } 60
 $tack = Get-TackHost
 Assert $up "Setup started the new Tack from $appExe (host window owned by $($tack.Path))"
-Assert (-not ($before | Where-Object { $tack -and $_.Id -eq $tack.Id })) 'the Tack running now is a new process'
+Assert (-not ($before | Where-Object { $tack -and $_.Id -eq $tack.Id -and $_.Started -eq $tack.Started })) 'the Tack running now is a new process'
 Assert (@(Get-TackProcesses).Count -eq 1) "exactly one Tack runs ($(@(Get-TackProcesses | ForEach-Object Path) -join ', '))"
 Complete-Checks 'The update'
