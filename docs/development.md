@@ -465,7 +465,7 @@ identity reserved for "Tack - Pinboard" (`installer/msix/Package.appxmanifest`):
 ```powershell
 ./scripts/release/package-msix.ps1                    # publishes x64 and arm64, packs both, bundles them
 ./scripts/release/package-msix.ps1 -Arch x64 -PublishDir artifacts/win-x64
-# artifacts/msix/Tack_0.4.0.0_x64.msix, or Tack_0.4.0.0.msixbundle for both
+# artifacts/msix/Tack_0.4.1.0_x64.msix, or Tack_0.4.1.0.msixbundle for both
 ```
 
 The package version is the app's with a fourth part of 0. The logos come
@@ -514,7 +514,7 @@ $cert = New-SelfSignedCertificate -Type Custom -KeyUsage DigitalSignature -CertS
 Export-Certificate -Cert $cert -FilePath artifacts\msix\test.cer
 Import-Certificate -FilePath artifacts\msix\test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople   # as administrator
 # Each time: sign a copy and install it.
-Copy-Item artifacts\msix\Tack_0.4.0.0_x64.msix artifacts\msix\test.msix
+Copy-Item artifacts\msix\Tack_0.4.1.0_x64.msix artifacts\msix\test.msix
 & "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint artifacts\msix\test.msix
 Add-AppxPackage artifacts\msix\test.msix
 ```
@@ -604,12 +604,12 @@ $exe = ./scripts/release/Build-Installer.ps1 -PublishDir "$scratch\win-x64" -Arc
 ./scripts/release/Sign-Installer.ps1 -Fetch
 $env:TAURI_SIGNING_PRIVATE_KEY_PATH = "$scratch\test.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = 'throwaway'
-./scripts/release/Sign-Installer.ps1 -Installer $exe -Version 0.4.0
-./scripts/release/Sign-Installer.ps1 -Installer "$scratch\Tack_0.4.0_arm64-setup.exe" -Version 0.4.0
+./scripts/release/Sign-Installer.ps1 -Installer $exe -Version 0.4.1
+./scripts/release/Sign-Installer.ps1 -Installer "$scratch\Tack_0.4.1_arm64-setup.exe" -Version 0.4.1
 
-./scripts/release/New-LatestJson.ps1 -Version 0.4.0 -Tag v0.4.0 -Repository prajjwalyd/tack `
-    -X64Signature "$exe.sig" -Arm64Signature "$scratch\Tack_0.4.0_arm64-setup.exe.sig" -OutFile "$scratch\latest.json"
-./scripts/release/Test-LatestJson.ps1 -Path "$scratch\latest.json" -Version 0.4.0 -Tag v0.4.0 `
+./scripts/release/New-LatestJson.ps1 -Version 0.4.1 -Tag v0.4.1 -Repository prajjwalyd/tack `
+    -X64Signature "$exe.sig" -Arm64Signature "$scratch\Tack_0.4.1_arm64-setup.exe.sig" -OutFile "$scratch\latest.json"
+./scripts/release/Test-LatestJson.ps1 -Path "$scratch\latest.json" -Version 0.4.1 -Tag v0.4.1 `
     -Repository prajjwalyd/tack -PublicKey (Get-Content -Raw "$scratch\test.key.pub")
 ```
 
