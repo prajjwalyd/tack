@@ -7,11 +7,9 @@ docs/assets/logo.png (which scripts/icon/build.py writes).
 
     uv run installer/msix/logos.py
 
-The package carries no resources.pri: Settings' Windows App SDK reads a
-resources.pri beside it in place of its own Tack.Settings.pri, and its pages
-would not load. Without one Windows takes each logo by the plain name the
-manifest gives, so there is one file of each, drawn at 200 % (Windows scales
-it down where it is shown smaller).
+One file of each, drawn at 200 %; Windows scales it down where it is shown
+smaller. The small logo's exact sizes, for the taskbar, Start and search, are
+not here: scripts/release/package-msix.ps1 takes them from Tack.ico.
 """
 import os
 from PIL import Image
