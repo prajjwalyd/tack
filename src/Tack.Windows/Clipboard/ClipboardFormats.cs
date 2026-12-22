@@ -3,6 +3,9 @@ namespace Tack.Windows.Clipboard;
 /// <summary>Clipboard formats Tack names, and the ones a saved clipboard leaves out.</summary>
 static class ClipboardFormats
 {
+    /// <summary>Marks Tack's own copies even after Windows takes ownership.</summary>
+    public const string FromTack = "Tack.FromBoard";
+
     /// <summary>The registered format apps put a PNG file in.</summary>
     public const string Png = "PNG";
 

@@ -16,6 +16,7 @@ public sealed class PictureTakerTests
     [Theory]
     [InlineData(Untaken.Replaced)]
     [InlineData(Untaken.Private)]
+    [InlineData(Untaken.Excluded)]
     public async Task A_capture_replaced_or_marked_private_is_given_up_at_once(Untaken why)
     {
         var calls = 0;

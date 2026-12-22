@@ -12,7 +12,7 @@ using Tack.Windows.Snips;
 namespace Tack.Services;
 
 /// <summary>
-/// Captures: Snipping Tool pictures on the clipboard. Each one is saved in
+/// Captures: snips and, optionally, pictures copied from other apps. Each one is saved in
 /// Tack's Captures folder and pinned, unless it repeats the previous copy or
 /// is the twin of a screenshot file pinned moments ago. Where on screen it was
 /// taken is looked up while its pictures are drawn, so it can fly onto the
@@ -32,7 +32,14 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
     /// <summary>Starts listening to the clipboard; on the UI thread, which owns <paramref name="host"/>.</summary>
     public void Start(HostWindow host)
     {
-        _listener = new SnipListener(host);
+        bool PinCopies()
+        {
+            lock (state.Gate)
+            {
+                return state.Settings.PinCopies;
+            }
+        }
+        _listener = new SnipListener(host, PinCopies);
         _listener.Captured += snip => _snips.Writer.TryWrite(snip);
         Background.Run("pinning captures", PinAllAsync);
     }

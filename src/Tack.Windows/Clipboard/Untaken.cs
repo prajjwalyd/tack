@@ -14,4 +14,7 @@ public enum Untaken
 
     /// <summary>Its app gave no picture.</summary>
     Unreadable,
+
+    /// <summary>A file, a cell range or Tack's own copy.</summary>
+    Excluded,
 }

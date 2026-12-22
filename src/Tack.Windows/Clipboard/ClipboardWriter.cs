@@ -99,6 +99,7 @@ public static class ClipboardWriter
         try
         {
             var package = new DataPackage();
+            package.SetData(ClipboardFormats.FromTack, new MemoryStream([1], writable: false).AsRandomAccessStream());
             fill(package);
             return ClipboardThread.Retrying(() =>
             {

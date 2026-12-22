@@ -35,6 +35,15 @@ public class MessageTests
         Assert.NotEmpty(kind);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Settings_can_switch_automatic_pinning(bool on)
+    {
+        var message = new SetSwitch(SettingSwitch.PinCopies, on);
+        Assert.Equal(message, LinkFrames.Parse(LinkFrames.Frame(message).AsSpan(4)));
+    }
+
     [Fact]
     public void The_samples_cover_every_kind_of_message()
     {

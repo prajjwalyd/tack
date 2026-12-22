@@ -71,13 +71,14 @@ sealed class SnipReader
         // has the whole picture and need not ask Snipping Tool to draw it.
         await Task.Delay(Settle).ConfigureAwait(false);
         var (picture, why) = await PictureTaker.TakeAsync(
-            () => ClipboardView.TakePictureAsync(heard.Sequence), ReadTries, ReadGap).ConfigureAwait(false);
+            () => ClipboardView.TakePictureAsync(heard.Sequence, heard.Enabled), ReadTries, ReadGap).ConfigureAwait(false);
         if (picture == null)
         {
             return why switch
             {
                 Untaken.Busy => "ignored (the clipboard stayed busy)",
                 Untaken.Replaced => "ignored (replaced before it was read)",
+                Untaken.Excluded => "ignored (file, cells or own copy)",
                 Untaken.Private => "ignored (marked private)",
                 _ => "ignored (unreadable)",
             };
@@ -85,6 +86,10 @@ sealed class SnipReader
         if (await picture.DecodeAsync().ConfigureAwait(false) is not { } decoded)
         {
             return "ignored (undecodable)";
+        }
+        if (heard.Enabled?.Invoke() == false)
+        {
+            return "ignored (turned off)";
         }
         _deliver(new Snip(decoded, heard.Pointer));
         return "read";

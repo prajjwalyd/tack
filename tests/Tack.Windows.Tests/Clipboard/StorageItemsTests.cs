@@ -19,6 +19,7 @@ public class StorageItemsTests
         var path = scratch.SmallFile("a.csv");
         var package = new DataPackage();
         ClipboardWriter.SetFile(package, await StorageFile.GetFileFromPathAsync(path));
+        Assert.Equal(Untaken.Excluded, ClipboardView.SkipPicture(package.GetView(), copied: true));
         var items = await package.GetView().GetStorageItemsAsync();
         Assert.Equal(path, Assert.Single(items).Path);
     }

@@ -30,7 +30,7 @@ static class PictureTaker
             }
             switch (reason)
             {
-                case Untaken.Replaced or Untaken.Private:
+                case Untaken.Replaced or Untaken.Private or Untaken.Excluded:
                     return (null, reason);
                 case Untaken.Unreadable:
                     why = reason;

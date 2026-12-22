@@ -161,14 +161,21 @@ the switch off and the port closes.
 
 ## Text, the clipboard and notes
 
-Text reaches the board only when you put it there: **Win+Alt+C** (or the pin
-shortcut you chose) on a selection, text or a link dropped on the board, or
-text pinned from an allowed phone. Tack never reads text off the clipboard
-on its own. Its clipboard listener only looks at
-pictures Snipping Tool puts there (see the README), recognised by its
-Windows package or by its program's full path in Windows' own folders, never
-by name alone, and skips any copy marked private. It ignores the clipboard
-altogether while Win+Alt+C runs.
+Text reaches the board through **Win+Alt+C**, a drop on the
+board or an allowed phone. By default, automatic clipboard capture is limited to pictures
+from Snipping Tool, recognised by its Windows package or its full path in
+Windows' own folders.
+
+**Pin pictures you copy** (Settings, Snips) is off by default. Turn it on to
+save pictures copied from other apps as captures. Tack skips copied files,
+Excel cell ranges, its own copies and copies marked private as described below.
+It ignores changes while it copies and restores a selection for Win+Alt+C.
+It does not read clipboard history or change what you can paste.
+
+An app may leave a sensitive picture unmarked.
+Like other pins, these copies are saved on disk and can appear on an allowed
+phone. Turn the switch off before copying secrets. Turning it off stops
+new copies from being pinned and leaves existing pins on the board.
 
 What Win+Alt+C does, and when it touches the clipboard:
 

@@ -75,6 +75,7 @@ sealed class SettingsCommands(SettingsChanges settings, Reveal reveal, Previews 
         {
             SettingSwitch.Sound => settings.SetSound,
             SettingSwitch.EdgeReveal => settings.SetEdgeReveal,
+            SettingSwitch.PinCopies => settings.SetPinCopies,
             SettingSwitch.Flight => settings.SetFlight,
             SettingSwitch.Slide => settings.SetSlide,
             SettingSwitch.Welcome => settings.SetWelcome,

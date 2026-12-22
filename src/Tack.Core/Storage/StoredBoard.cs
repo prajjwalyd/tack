@@ -43,6 +43,9 @@ internal sealed class StoredBoard
 
     public bool Welcome { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PinCopies { get; set; }
+
     public string ToggleShortcut { get; set; } = Chord.DefaultToggle;
 
     public string PinShortcut { get; set; } = Chord.DefaultPin;
@@ -61,6 +64,7 @@ internal sealed class StoredBoard
         Updates = Updates.ToSettings(),
         SnipTipShown = SnipTipShown,
         Welcome = Welcome,
+        PinCopies = PinCopies,
         ToggleShortcut = ToggleShortcut,
         PinShortcut = PinShortcut,
         Phone = Phone.ToSettings(),
@@ -80,6 +84,7 @@ internal sealed class StoredBoard
         Updates = StoredUpdates.Of(settings.Updates),
         SnipTipShown = settings.SnipTipShown,
         Welcome = settings.Welcome,
+        PinCopies = settings.PinCopies,
         ToggleShortcut = settings.ToggleShortcut,
         PinShortcut = settings.PinShortcut,
         Phone = StoredPhone.Of(settings.Phone),

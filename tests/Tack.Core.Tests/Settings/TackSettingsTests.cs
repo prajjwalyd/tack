@@ -34,6 +34,18 @@ public class TackSettingsTests
     }
 
     [Fact]
+    public void Pinning_copies_is_opt_in_and_survives_a_restart()
+    {
+        Assert.False(new TackSettings().PinCopies);
+        Assert.False(Read("\"sound\": true").PinCopies);
+        foreach (var on in new[] { true, false })
+        {
+            var json = Written(new TackSettings { PinCopies = on });
+            Assert.Equal(on, Parse(json).Saved.Settings.PinCopies);
+        }
+    }
+
+    [Fact]
     public void They_are_saved_as_camel_case_json()
     {
         var json = Written(new TackSettings());

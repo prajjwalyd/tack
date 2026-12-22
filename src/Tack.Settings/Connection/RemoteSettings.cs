@@ -52,6 +52,8 @@ sealed class RemoteSettings
 
     public void SetEdgeReveal(bool on) => Switch(SettingSwitch.EdgeReveal, on);
 
+    public void SetPinCopies(bool on) => Switch(SettingSwitch.PinCopies, on);
+
     public void SetFlight(bool on) => Switch(SettingSwitch.Flight, on);
 
     public void SetSlide(bool on) => Switch(SettingSwitch.Slide, on);

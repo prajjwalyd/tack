@@ -6,4 +6,5 @@ namespace Tack.Windows.Snips;
 /// still the same once read, so it is the very copy that was judged.
 /// </param>
 /// <param name="Pointer">Where the pointer was then (physical px).</param>
-readonly record struct HeardSnip(uint Sequence, (int X, int Y)? Pointer);
+/// <param name="Enabled">Recheck the preference for queued copies. Snips are always enabled.</param>
+readonly record struct HeardSnip(uint Sequence, (int X, int Y)? Pointer, Func<bool>? Enabled);

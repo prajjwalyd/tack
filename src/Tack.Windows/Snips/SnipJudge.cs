@@ -4,14 +4,14 @@ namespace Tack.Windows.Snips;
 static class SnipJudge
 {
     /// <summary>Why the change is ignored, for the development trace; null when it is to be read.</summary>
-    public static string? Ignored(bool grabbing, bool fromSnippingTool, bool hasPicture)
+    public static string? Ignored(bool grabbing, bool fromSnippingTool, bool hasPicture, bool pinCopies = false)
     {
         if (grabbing)
         {
             // Pinning the selection copies and restores the clipboard itself.
             return "ignored (pinning the selection)";
         }
-        if (!fromSnippingTool)
+        if (!fromSnippingTool && !pinCopies)
         {
             return "ignored";
         }

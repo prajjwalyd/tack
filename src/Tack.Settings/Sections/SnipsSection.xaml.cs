@@ -12,12 +12,14 @@ public sealed partial class SnipsSection : UserControl, ISettingsSection
 
     void ISettingsSection.Start(SettingsContext context)
     {
+        PinCopies.Toggled += context.Settings.SetPinCopies;
         Flight.Toggled += context.Settings.SetFlight;
         Sound.Toggled += context.Settings.SetSound;
     }
 
     void ISettingsSection.Render(TackSettings settings)
     {
+        PinCopies.IsOn = settings.PinCopies;
         Flight.IsOn = settings.Flight;
         Sound.IsOn = settings.Sound;
     }

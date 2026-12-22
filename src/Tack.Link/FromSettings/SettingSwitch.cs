@@ -26,4 +26,7 @@ public enum SettingSwitch
 
     /// <summary>The welcome at the top of Settings, still to be shown: Settings turns it off once it has shown it.</summary>
     Welcome,
+
+    /// <summary>Automatically pinning copied pictures.</summary>
+    PinCopies,
 }
