@@ -4,61 +4,43 @@ using Windows.ApplicationModel.DataTransfer;
 
 namespace Tack.Windows.Tests.Clipboard;
 
-/// <summary>Use local packages so the tests leave the person's clipboard alone.</summary>
+/// <summary>Local packages leave the person's clipboard alone.</summary>
 public class CopyTests
 {
     [Fact]
-    public async Task Copy_image_prefers_the_picture_to_the_web_address()
+    public async Task A_browser_image_can_have_a_web_address_too()
     {
         var picture = Samples.Picture(128);
         var png = await PictureEncoder.PngAsync(picture);
         var package = new DataPackage();
         package.SetText("https://example.org/photo.png");
         package.SetData(ClipboardFormats.Png, new MemoryStream(png).AsRandomAccessStream());
-        var copy = await ReadAsync(package);
-        Samples.AssertSame(picture, Assert.IsType<ClipboardContent.PictureContent>(copy).Picture);
-    }
-
-    [Fact]
-    public async Task A_broken_image_does_not_pin_the_fallback_address()
-    {
-        var package = new DataPackage();
-        package.SetText("https://example.org/photo.png");
-        package.SetData(ClipboardFormats.Png, new MemoryStream(new byte[4]).AsRandomAccessStream());
-        Assert.Equal(ClipboardContent.Empty, await ReadAsync(package));
+        var copy = await ClipboardThread.RunAsync(() =>
+        {
+            var view = package.GetView();
+            Assert.Null(ClipboardView.SkipPicture(view, copied: true));
+            return ClipboardView.Picture(view);
+        });
+        Assert.NotNull(copy);
+        Samples.AssertSame(picture, await copy.DecodeAsync());
     }
 
     [Theory]
-    [InlineData("A note")]
-    [InlineData("https://example.org")]
-    public async Task A_copy_can_be_text_or_a_link(string text)
-    {
-        var package = new DataPackage();
-        package.SetText(text);
-        Assert.Equal(new ClipboardContent.TextContent(text), await ReadAsync(package));
-    }
-
-    [Theory]
+    [InlineData("Biff12")]
+    [InlineData("Biff8")]
+    [InlineData("Biff5")]
+    [InlineData("XML Spreadsheet")]
     [InlineData("ExcludeClipboardContentFromMonitorProcessing")]
     [InlineData("Clipboard Viewer Ignore")]
     [InlineData("CanIncludeInClipboardHistory")]
     [InlineData(ClipboardFormats.FromTack)]
-    public async Task Private_and_own_copies_are_ignored(string marker)
+    public async Task Spreadsheet_private_and_own_pictures_are_ignored(string marker)
     {
         var package = new DataPackage();
-        package.SetText("do not pin");
+        package.SetText("Name\tMarks");
+        var png = await PictureEncoder.PngAsync(Samples.Picture(255));
+        package.SetData(ClipboardFormats.Png, new MemoryStream(png).AsRandomAccessStream());
         package.SetData(marker, new MemoryStream(new byte[4]).AsRandomAccessStream());
-        Assert.Equal(ClipboardContent.Empty, await ReadAsync(package));
+        Assert.NotNull(await ClipboardThread.RunAsync(() => ClipboardView.SkipPicture(package.GetView(), copied: true)));
     }
-
-    [Fact]
-    public async Task Blank_text_is_ignored()
-    {
-        var package = new DataPackage();
-        package.SetText(" \r\n ");
-        Assert.Equal(ClipboardContent.Empty, await ReadAsync(package));
-    }
-
-    static Task<ClipboardContent> ReadAsync(DataPackage package) =>
-        ClipboardThread.RunAsync(() => ClipboardView.ReadCopy(package.GetView()));
 }

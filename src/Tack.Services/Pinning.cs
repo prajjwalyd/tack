@@ -13,7 +13,8 @@ namespace Tack.Services;
 /// <summary>
 /// Pinning the selection on purpose (Win+Alt+C): text becomes a note, a
 /// picture a capture, image files prints of those files. Anything that cannot
-/// be pinned gets a short notice instead. The selection is read only right after the pin
+/// be pinned gets a short notice instead. Text only ever reaches the board this
+/// way, because the user asked: the selection is read only right after the pin
 /// shortcut, as text through UI Automation where the app offers it, and
 /// otherwise as the app's own copy, with what the user had on the clipboard
 /// before put back.
@@ -57,9 +58,6 @@ public sealed class Pinning(AppState state, Prints prints, CaptureFlow captures,
         var outcome = await PinTextAsync(text).ConfigureAwait(false);
         DevTrace.Write($"phone text: {outcome}");
     }
-
-    /// <summary>Automatic copies should not interrupt the user with duplicate notices.</summary>
-    internal Task PinCopiedTextAsync(string text) => PinTextAsync(text, automatic: true);
 
     /// <summary>Copies the selection in <paramref name="target"/> and pins what it was. Takes up to about two seconds.</summary>
     async Task PinSelectionAsync(Target? target)
@@ -107,7 +105,7 @@ public sealed class Pinning(AppState state, Prints prints, CaptureFlow captures,
     }
 
     /// <summary>Pins <paramref name="text"/> as a note (a link if it is one), live. Returns what happened, for the trace.</summary>
-    async Task<string> PinTextAsync(string text, bool automatic = false)
+    async Task<string> PinTextAsync(string text)
     {
         if (NoteText.Body(text) is not { } body)
         {
@@ -121,10 +119,7 @@ public sealed class Pinning(AppState state, Prints prints, CaptureFlow captures,
         }
         if (pinned)
         {
-            if (!automatic)
-            {
-                notices.Show(Notices.AlreadyPinned);
-            }
+            notices.Show(Notices.AlreadyPinned);
             return "already pinned";
         }
         string path;
@@ -146,10 +141,7 @@ public sealed class Pinning(AppState state, Prints prints, CaptureFlow captures,
         }
         // Never shown: the same text was pinned a moment ago.
         DeleteUnshown(path);
-        if (!automatic)
-        {
-            notices.Show(Notices.AlreadyPinned);
-        }
+        notices.Show(Notices.AlreadyPinned);
         return "already pinned";
     }
 

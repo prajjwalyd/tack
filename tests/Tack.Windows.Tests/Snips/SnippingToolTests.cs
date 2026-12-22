@@ -32,7 +32,15 @@ public sealed class SnippingToolTests
     }
 
     [Fact]
-    public void Only_a_picture_from_snipping_tool_outside_a_grab_is_read()
+    public void Opting_in_adds_pictures_but_never_text_or_a_selection_grab()
+    {
+        Assert.Null(SnipJudge.Ignored(false, false, true, pinCopies: true));
+        Assert.NotNull(SnipJudge.Ignored(false, false, false, pinCopies: true));
+        Assert.NotNull(SnipJudge.Ignored(true, false, true, pinCopies: true));
+    }
+
+    [Fact]
+    public void By_default_only_a_picture_from_snipping_tool_outside_a_grab_is_read()
     {
         Assert.Null(SnipJudge.Ignored(grabbing: false, fromSnippingTool: true, hasPicture: true));
         Assert.Equal("ignored (pinning the selection)", SnipJudge.Ignored(true, true, true));

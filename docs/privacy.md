@@ -161,18 +161,18 @@ the switch off and the port closes.
 
 ## Text, the clipboard and notes
 
-By default, text reaches the board through **Win+Alt+C**, a drop on the
-board or an allowed phone. Automatic clipboard capture is limited to pictures
+Text reaches the board through **Win+Alt+C**, a drop on the
+board or an allowed phone. By default, automatic clipboard capture is limited to pictures
 from Snipping Tool, recognised by its Windows package or its full path in
 Windows' own folders.
 
-**Pin what you copy** (Settings, Snips) is off by default. Turn it on to
-save new copies of text and images from other apps as notes and captures.
-Tack skips files, its own copies and copies marked private as described below.
+**Pin pictures you copy** (Settings, Snips) is off by default. Turn it on to
+save pictures copied from other apps as captures. Tack skips copied files,
+Excel cell ranges, its own copies and copies marked private as described below.
 It ignores changes while it copies and restores a selection for Win+Alt+C.
 It does not read clipboard history or change what you can paste.
 
-An app may leave a password or other sensitive information unmarked.
+An app may leave a sensitive picture unmarked.
 Like other pins, these copies are saved on disk and can appear on an allowed
 phone. Turn the switch off before copying secrets. Turning it off stops
 new copies from being pinned and leaves existing pins on the board.

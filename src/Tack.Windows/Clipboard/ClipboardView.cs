@@ -44,19 +44,19 @@ static class ClipboardView
     /// private, and only if it is still that very copy once read. The reason
     /// is meaningful only when there is no picture.
     /// </summary>
-    public static Task<(CopiedPicture? Picture, Untaken Why)> TakePictureAsync(uint since) => RunAsync(() =>
+    public static Task<(CopiedPicture? Picture, Untaken Why)> TakePictureAsync(uint since, Func<bool>? enabled) => RunAsync(() =>
     {
         // Looked at first, so a stale copy is never fetched.
-        if (SystemClipboard.Sequence() != since)
+        if (enabled?.Invoke() == false || SystemClipboard.Sequence() != since)
         {
             return (null, Untaken.Replaced);
         }
         try
         {
             var view = WindowsClipboard.GetContent();
-            if (PrivacyMarkers.IsPrivate(view))
+            if (SkipPicture(view, copied: enabled != null) is { } reason)
             {
-                return (null, Untaken.Private);
+                return (null, reason);
             }
             var picture = Picture(view);
             if (SystemClipboard.Sequence() != since)
@@ -72,26 +72,15 @@ static class ClipboardView
         }
     });
 
-    /// <summary>Only read the copy that was heard, including on retries after a busy clipboard.</summary>
-    public static Task<ClipboardContent> ReadCopyAsync(uint sequence, Func<bool> active) => RunAsync(() =>
-        Retrying(() => active() && SystemClipboard.Sequence() == sequence
-            ? ReadCopy(WindowsClipboard.GetContent())
-            : Empty));
-
-    /// <summary>Browsers may offer a web address alongside the image. Prefer the image.</summary>
-    internal static ClipboardContent ReadCopy(DataPackageView view)
+    /// <summary>Excel offers a bitmap alongside cells. Browsers can offer text alongside a genuine picture.</summary>
+    internal static Untaken? SkipPicture(DataPackageView view, bool copied)
     {
-        if (view.Contains(ClipboardFormats.FromTack) || PrivacyMarkers.IsPrivate(view)
-            || view.Contains(StandardDataFormats.StorageItems))
+        if (copied && (view.Contains(ClipboardFormats.FromTack) || view.Contains(StandardDataFormats.StorageItems)
+            || view.Contains("Biff12") || view.Contains("Biff8") || view.Contains("Biff5") || view.Contains("XML Spreadsheet")))
         {
-            return Empty;
+            return Untaken.Excluded;
         }
-        if (Picture(view) is { } picture)
-        {
-            return picture.DecodeAsync().GetAwaiter().GetResult() is { } decoded ? new PictureContent(decoded) : Empty;
-        }
-        return view.Contains(StandardDataFormats.Text) && Wait(view.GetTextAsync()) is { } text && HasContent(text)
-            ? new TextContent(text) : Empty;
+        return PrivacyMarkers.IsPrivate(view) ? Untaken.Private : null;
     }
 
     /// <summary>The bytes of a stream Windows handed over.</summary>
@@ -129,7 +118,7 @@ static class ClipboardView
     /// other bitmap format, which it hands over as a .bmp file. Only one is
     /// asked for, as its app may have to draw each one on demand.
     /// </summary>
-    static CopiedPicture? Picture(DataPackageView view)
+    internal static CopiedPicture? Picture(DataPackageView view)
     {
         if (view.Contains(ClipboardFormats.Png))
         {

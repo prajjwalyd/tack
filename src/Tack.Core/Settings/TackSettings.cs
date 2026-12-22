@@ -25,7 +25,7 @@ public sealed record TackSettings
     /// <summary>How big the board is drawn, a percentage (<see cref="BoardSizes"/>): 100 as it always was.</summary>
     public int BoardSize { get; init; } = BoardSizes.Default;
 
-    /// <summary>Automatically pin text and images copied in other apps.</summary>
+    /// <summary>Automatically pin pictures copied in other apps.</summary>
     public bool PinCopies { get; init; }
 
     public AppearanceSettings Appearance { get; init; } = new();

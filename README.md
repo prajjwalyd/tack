@@ -84,10 +84,9 @@ Both shortcuts can be changed in Settings, under **Shortcuts** (the tray menu's 
   updates; you can turn the check at start off in Settings), and to download
   one when you choose to install it. Updates are signed, and Tack refuses any
   that aren't.
-- **Pin what you copy** is off by default. Turn it on in Settings under
-  **Snips** to pin new text and images, including a browser's **Copy image**.
-  Apps can mark copies private, but unmarked passwords and other sensitive
-  information can end up on the board. Turn it off before copying secrets.
+- **Pin pictures you copy** is off by default. Turn it on in Settings under
+  **Snips** to pin pictures from other apps, including a browser's **Copy image**.
+  To pin selected text, press **Win + Alt + C**.
 - Tack's own copies of your snips and notes go to the Recycle Bin when they
   leave the board; your Screenshots folder is never touched.
 

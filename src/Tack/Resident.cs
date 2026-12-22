@@ -119,7 +119,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         _ = restore.Done.ContinueWith(_ => ui.Post(() => GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true)), TaskScheduler.Default);
         _screenshots = new ScreenshotFiles(state, prints, unpinning, saves, reveal);
         _screenshots.Watch(ScreenshotsFolder.Find());
-        _captures.Start(_host, changes, pinning);
+        _captures.Start(_host);
         // Serves the board to the person's phone now if the switch was left on.
         _phone.Start(new PhoneHost(state, saves, pinning, drops, _phone), feed);
         _poller = StartPoller(state, reveal);

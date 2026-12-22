@@ -55,7 +55,7 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
     /// <summary>How soon the board appears at the top edge and how quickly it moves.</summary>
     public void SetReveal(RevealSpeed speed) => Change(s => s with { Reveal = speed });
 
-    /// <summary>Whether to pin new copies from other apps.</summary>
+    /// <summary>Whether to pin pictures copied from other apps.</summary>
     public void SetPinCopies(bool on) => Change(s => s with { PinCopies = on });
 
     /// <summary>Whether a Snipping Tool capture flies onto the board; the board follows at once.</summary>

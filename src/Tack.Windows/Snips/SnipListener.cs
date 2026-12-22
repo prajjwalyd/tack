@@ -14,39 +14,26 @@ namespace Tack.Windows.Snips;
 /// <summary>
 /// Hears Snipping Tool captures arrive on the clipboard. With "Automatically
 /// save original screenshots" off, Win + Shift + S never writes a file, so
-/// watching the Screenshots folder alone would miss them. Other copies go to a
-/// separate reader only while "Pin what you copy" is on.
+/// watching the Screenshots folder alone would miss them. Other pictures are
+/// opt-in. It listens through the host window, so it sleeps
+/// until the clipboard changes.
 /// </summary>
 public sealed class SnipListener : IDisposable
 {
     readonly HostWindow _host;
     readonly SnipReader _reader;
     readonly bool _listening;
-    bool _disposed;
-    CopyReader? _copies;
-
-    /// <summary>Start with the next change. Turning off drops any copy still being read.</summary>
-    public void SetPinCopies(bool on, Func<ClipboardContent, Task> pin)
-    {
-        if (!on)
-        {
-            _copies?.Stop();
-            _copies = null;
-        }
-        else if (!_disposed && _copies is null)
-        {
-            _copies = new CopyReader();
-            _ = _copies.RunAsync(ClipboardView.ReadCopyAsync, SystemClipboard.Sequence, pin);
-        }
-    }
+    readonly Func<bool> _pinCopies;
+    volatile bool _disposed;
 
     /// <summary>
     /// Starts listening; create it on the UI thread, which owns the host window.
     /// If Windows will not let it listen, that is traced and no snip ever arrives.
     /// </summary>
-    public SnipListener(HostWindow host)
+    public SnipListener(HostWindow host, Func<bool> pinCopies)
     {
         _host = host;
+        _pinCopies = () => !_disposed && pinCopies();
         _reader = new SnipReader(snip => Captured?.Invoke(snip));
         host.Listen(PInvoke.WM_CLIPBOARDUPDATE, (_, _) => OnChanged());
         // As in Tack 0.2, Tack runs on without snips rather than not at all;
@@ -81,19 +68,14 @@ public sealed class SnipListener : IDisposable
         var sequence = SystemClipboard.Sequence();
         var pointer = Pointer.Position();
         var owner = SystemClipboard.Owner();
-        var grabbing = SelectionGrab.Grabbing;
-        var ignored = SnipJudge.Ignored(
-            grabbing,
-            owner != 0 && SnippingTool.Owns(owner),
-            SystemClipboard.HasPicture());
+        var snip = owner != 0 && SnippingTool.Owns(owner);
+        var picture = SystemClipboard.HasPicture();
+        var ignored = SnipJudge.Ignored(SelectionGrab.Grabbing, snip, picture, picture && _pinCopies());
         Trace(sequence, owner, ignored ?? "reading");
         if (ignored == null)
         {
-            _reader.Add(new HeardSnip(sequence, pointer));
-        }
-        else if (!grabbing)
-        {
-            _copies?.Add(sequence);
+            // Only a snip has a screen location to animate from.
+            _reader.Add(new HeardSnip(sequence, snip ? pointer : null, snip ? null : _pinCopies));
         }
     }
 
@@ -120,7 +102,6 @@ public sealed class SnipListener : IDisposable
         {
             PInvoke.RemoveClipboardFormatListener((HWND)_host.Handle);
         }
-        _copies?.Stop();
         _reader.Complete();
     }
 }

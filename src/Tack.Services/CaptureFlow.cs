@@ -5,7 +5,6 @@ using Tack.Core.Prints;
 using Tack.Core.Reveal;
 using Tack.Services.Pinboard;
 using Tack.Windows.Capture;
-using Tack.Windows.Clipboard;
 using Tack.Windows.Host;
 using Tack.Windows.Imaging;
 using Tack.Windows.Snips;
@@ -13,7 +12,7 @@ using Tack.Windows.Snips;
 namespace Tack.Services;
 
 /// <summary>
-/// Captures: Snipping Tool pictures on the clipboard. Each one is saved in
+/// Captures: snips and, optionally, pictures copied from other apps. Each one is saved in
 /// Tack's Captures folder and pinned, unless it repeats the previous copy or
 /// is the twin of a screenshot file pinned moments ago. Where on screen it was
 /// taken is looked up while its pictures are drawn, so it can fly onto the
@@ -29,30 +28,19 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
     readonly RepeatFilter _repeats = new();
 
     SnipListener? _listener;
-    SettingsChanges? _settings;
-    Action? _followCopies;
 
     /// <summary>Starts listening to the clipboard; on the UI thread, which owns <paramref name="host"/>.</summary>
-    public void Start(HostWindow host, SettingsChanges settings, Pinning pinning)
+    public void Start(HostWindow host)
     {
-        _listener = new SnipListener(host);
-        _listener.Captured += snip => _snips.Writer.TryWrite(snip);
-        var copies = new RepeatFilter();
-        async Task PinCopyAsync(ClipboardContent copy)
+        bool PinCopies()
         {
-            if (copy is ClipboardContent.PictureContent picture)
+            lock (state.Gate)
             {
-                await PinCaptureAsync(copies, picture.Picture, null).ConfigureAwait(false);
-            }
-            else if (copy is ClipboardContent.TextContent text)
-            {
-                await pinning.PinCopiedTextAsync(text.Text).ConfigureAwait(false);
+                return state.Settings.PinCopies;
             }
         }
-        _settings = settings;
-        _followCopies = () => _listener.SetPinCopies(settings.Current.PinCopies, PinCopyAsync);
-        _followCopies();
-        settings.Changed += _followCopies;
+        _listener = new SnipListener(host, PinCopies);
+        _listener.Captured += snip => _snips.Writer.TryWrite(snip);
         Background.Run("pinning captures", PinAllAsync);
     }
 
@@ -222,10 +210,6 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
 
     public void Dispose()
     {
-        if (_settings != null)
-        {
-            _settings.Changed -= _followCopies;
-        }
         _listener?.Dispose();
         _snips.Writer.TryComplete();
     }
