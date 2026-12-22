@@ -72,6 +72,28 @@ static class ClipboardView
         }
     });
 
+    /// <summary>Only read the copy that was heard, including on retries after a busy clipboard.</summary>
+    public static Task<ClipboardContent> ReadCopyAsync(uint sequence, Func<bool> active) => RunAsync(() =>
+        Retrying(() => active() && SystemClipboard.Sequence() == sequence
+            ? ReadCopy(WindowsClipboard.GetContent())
+            : Empty));
+
+    /// <summary>Browsers may offer a web address alongside the image. Prefer the image.</summary>
+    internal static ClipboardContent ReadCopy(DataPackageView view)
+    {
+        if (view.Contains(ClipboardFormats.FromTack) || PrivacyMarkers.IsPrivate(view)
+            || view.Contains(StandardDataFormats.StorageItems))
+        {
+            return Empty;
+        }
+        if (Picture(view) is { } picture)
+        {
+            return picture.DecodeAsync().GetAwaiter().GetResult() is { } decoded ? new PictureContent(decoded) : Empty;
+        }
+        return view.Contains(StandardDataFormats.Text) && Wait(view.GetTextAsync()) is { } text && HasContent(text)
+            ? new TextContent(text) : Empty;
+    }
+
     /// <summary>The bytes of a stream Windows handed over.</summary>
     public static byte[] Bytes(IRandomAccessStream stream)
     {

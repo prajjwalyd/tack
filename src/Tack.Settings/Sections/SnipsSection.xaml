@@ -11,6 +11,8 @@
             <controls:SwitchRow x:Name="Flight" Glyph="&#xE724;" Title="Fly snips onto the board"
                                 Description="A snip flies from where you took it to its place" />
             <controls:SwitchRow x:Name="Sound" Glyph="&#xE767;" Title="Sound" Description="A soft sound when a snip is pinned" />
+            <controls:SwitchRow x:Name="PinCopies" Glyph="&#xE77F;" Title="Pin what you copy"
+                                Description="Save copied text and images, even if sensitive" />
         </StackPanel>
     </StackPanel>
 </UserControl>

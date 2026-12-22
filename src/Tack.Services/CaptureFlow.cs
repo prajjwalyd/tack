@@ -5,6 +5,7 @@ using Tack.Core.Prints;
 using Tack.Core.Reveal;
 using Tack.Services.Pinboard;
 using Tack.Windows.Capture;
+using Tack.Windows.Clipboard;
 using Tack.Windows.Host;
 using Tack.Windows.Imaging;
 using Tack.Windows.Snips;
@@ -28,12 +29,30 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
     readonly RepeatFilter _repeats = new();
 
     SnipListener? _listener;
+    SettingsChanges? _settings;
+    Action? _followCopies;
 
     /// <summary>Starts listening to the clipboard; on the UI thread, which owns <paramref name="host"/>.</summary>
-    public void Start(HostWindow host)
+    public void Start(HostWindow host, SettingsChanges settings, Pinning pinning)
     {
         _listener = new SnipListener(host);
         _listener.Captured += snip => _snips.Writer.TryWrite(snip);
+        var copies = new RepeatFilter();
+        async Task PinCopyAsync(ClipboardContent copy)
+        {
+            if (copy is ClipboardContent.PictureContent picture)
+            {
+                await PinCaptureAsync(copies, picture.Picture, null).ConfigureAwait(false);
+            }
+            else if (copy is ClipboardContent.TextContent text)
+            {
+                await pinning.PinCopiedTextAsync(text.Text).ConfigureAwait(false);
+            }
+        }
+        _settings = settings;
+        _followCopies = () => _listener.SetPinCopies(settings.Current.PinCopies, PinCopyAsync);
+        _followCopies();
+        settings.Changed += _followCopies;
         Background.Run("pinning captures", PinAllAsync);
     }
 
@@ -203,6 +222,10 @@ public sealed class CaptureFlow(AppState state, Prints prints, OwnedFiles files,
 
     public void Dispose()
     {
+        if (_settings != null)
+        {
+            _settings.Changed -= _followCopies;
+        }
         _listener?.Dispose();
         _snips.Writer.TryComplete();
     }
