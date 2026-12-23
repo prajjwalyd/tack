@@ -33,6 +33,7 @@ IDC_ARROW
 IDWriteFactory
 IDWriteTextFormat
 IDWriteTextLayout1
+IDWriteTextLayout4
 IDWriteTextFormat3
 DWRITE_FONT_AXIS_TAG
 IDXGIDevice

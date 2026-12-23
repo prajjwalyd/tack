@@ -89,7 +89,7 @@ static unsafe class FaceDrawer
     /// <summary>A file's name on one line under its thumbnail, cut in the middle so its start and extension both show.</summary>
     static void FileName(Painter painter, string name, double w, double h, FaceInk ink, IDWriteFactory* write)
     {
-        var style = TextStyle.FileName;
+        var style = TextStyle.SmallPrint;
         var side = BoardMetrics.PrintBorder + 2;
         var width = (float)(w - 2 * side);
         var fitted = FileNameFit.Fit(name, width > 1 ? width - 1 : 0, text => Words.Measure(write, text, style));

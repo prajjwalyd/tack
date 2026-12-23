@@ -16,8 +16,9 @@ namespace Tack.Board.Feedback;
 /// its devices; the tuck takes a shown one away at once. After a clear it
 /// offers Undo for five seconds, its line counting them down
 /// (<see cref="Offer"/>); other notices wait meanwhile, and the board takes
-/// the pointer down to it. When it goes without Undo, by its time or a tuck,
-/// the clear is let go (<c>dismiss</c>). UI thread only.
+/// the pointer down to it. Undo pressed, it goes as any other. When it goes
+/// without Undo, by its time or a tuck, the clear is let go (<c>dismiss</c>).
+/// UI thread only.
 /// </summary>
 /// <param name="tip">The one-time tip: the slip hangs under it while it shows.</param>
 sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
@@ -46,9 +47,6 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
     Action? _undo;
     Action? _dismiss;
     double _clearedWidth;
-    bool _undoOver;
-    bool _undoPressed;
-    bool _undoFocused;
 
     /// <summary>The words on the slip now, or null when it is not up.</summary>
     public string? Showing { get; private set; }
@@ -94,34 +92,26 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         Show(ClearLabels.Shown, undo, dismiss, ClearLabels.Said(count));
     }
 
-    /// <summary>Undoes the clear the slip offers; false if it offers none.</summary>
+    /// <summary>Undoes the clear the slip offers at once, Undo gone with it, while the slip fades out as ever; false if it offers none.</summary>
     public bool TryUndo()
     {
         if (_undo is not { } undo)
         {
             return false;
         }
-        (_undo, _dismiss) = (null, null);
-        Tucking();
+        (_undo, _dismiss, _held) = (null, null, null);
+        Dismiss();
+        SetUndoPointer(false, false);
+        Fade();
         undo();
         return true;
     }
 
     /// <summary>Undo is under the pointer (<paramref name="over"/>) and held down by it (<paramref name="pressed"/>), or not.</summary>
-    public void SetUndoPointer(bool over, bool pressed)
-    {
-        (_undoOver, _undoPressed) = (over, pressed);
-        PaintUndo();
-    }
+    public void SetUndoPointer(bool over, bool pressed) => _look?.Undo.Point(over && _undo is not null, pressed);
 
     /// <summary>The keyboard is on Undo, ringed, or not.</summary>
-    public void SetUndoFocused(bool on)
-    {
-        _undoFocused = on;
-        PaintUndo();
-    }
-
-    void PaintUndo() => _look?.Undo.Set(_undoOver && _undo is not null, _undoPressed, _undoFocused && _undo is not null);
+    public void SetUndoFocused(bool on) => _look?.Undo.Focus(on && _undo is not null);
 
     /// <summary>The board comes down (or was down): a notice held while it was tucked shows once it is at rest.</summary>
     public void Revealed(bool wasRevealed)
@@ -224,8 +214,7 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         (_undo, _dismiss) = (undo, dismiss);
         look.Show(text, frame.Place.LogicalWidth, Top, painting, undo is not null);
         frame.NoticeFoot = look.Foot;
-        (_undoOver, _undoPressed) = (false, false);
-        PaintUndo();
+        SetUndoPointer(false, false);
         Showing = text;
         if (undo is not null)
         {
@@ -239,15 +228,23 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         }
         _motion = frame.Keyframer.Play(NoticeMotions.In(board.Clock, board.Reduced).Sample(), look.Visual);
         var stay = undo is null ? ShowMs : UndoShowMs;
-        _hideTimer = board.Timers.Later(MotionClock.Fixed(stay, "reading time for the text on it"), () =>
+        _hideTimer = board.Timers.Later(MotionClock.Fixed(stay, "reading time for the text on it"), Fade);
+    }
+
+    /// <summary>The slip fades out and is gone, and a clear it still offers is let go; one already on its way out goes on.</summary>
+    void Fade()
+    {
+        if (_hideTimer is null || _look is not { } look || board.Keyframer is not { } keyframer)
         {
-            _hideTimer = null;
-            _motion = frame.Keyframer.Play(NoticeMotions.Out(board.Clock, board.Reduced).Sample(), look.Visual, () =>
-            {
-                _motion = null;
-                Hide();
-                Dismiss();
-            });
+            return;
+        }
+        board.Timers.Cancel(_hideTimer);
+        _hideTimer = null;
+        _motion = keyframer.Play(NoticeMotions.Out(board.Clock, board.Reduced).Sample(), look.Visual, () =>
+        {
+            _motion = null;
+            Hide();
+            Dismiss();
         });
     }
 

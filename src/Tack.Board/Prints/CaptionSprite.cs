@@ -20,7 +20,6 @@ sealed unsafe class CaptionSprite : IDisposable
     const double BoxWidth = 240;
     const double LinkWidth = 184;
     const double Gap = 3;
-    const string Small = "Segoe UI Variable Small";
 
     static readonly Rgba Emboss = new(0, 10, 4, 0.45);
 
@@ -68,12 +67,12 @@ sealed unsafe class CaptionSprite : IDisposable
         var theme = painting.Theme;
         var pictures = painting.Pictures;
         var write = pictures.Write;
-        var ageStyle = new TextStyle(Small, 12, 600, line is null ? 14 : 13, 0.15f);
-        using var url = line is null ? null : Words.Lay(write, line, new TextStyle(Small, 11, 500, 13, 0.15f), (float)LinkWidth, 2, wrap: true, centred: true);
+        var (ageStyle, urlStyle) = (TextStyle.Caption, TextStyle.SmallPrint);
+        using var url = line is null ? null : Words.Lay(write, line, urlStyle, (float)LinkWidth, 2, wrap: true, centred: true);
         using var ageWords = Words.Lay(write, age, ageStyle, (float)BoxWidth, 1, wrap: false, centred: true);
         var (lines, urlWidth) = Measure(url);
         var urlLines = Math.Min(2, lines);
-        var urlHeight = urlLines * 13f;
+        var urlHeight = urlLines * urlStyle.LineHeight;
         var height = urlHeight + ageStyle.LineHeight + 1;
         var contrast = theme.IsHighContrast;
         var (_, ageWidth) = Measure(ageWords);

@@ -1,29 +1,38 @@
 namespace Tack.Board.Drawing;
 
 /// <summary>
-/// A cut of type, set to match 0.3's text: Segoe UI Variable's Text cut for
-/// notes and its Small cut for the small print, on fixed lines, with a
-/// little letter spacing (px).
+/// A cut of the board's type, each with one job; no other file names a
+/// family, a size or a spacing. Segoe UI Variable's Text cut is for what is
+/// read, notes and what the board itself says, and its Small cut for the small
+/// print; on fixed lines, with a little letter spacing (px).
 /// </summary>
 /// <param name="Baseline">
 /// Where the baseline sits on each line, as a share of its height. Three
-/// quarters down matches 0.3's fixed lines, measured beside them; a line of the
-/// font's own height puts it at the font's ascent.
+/// quarters down matches 0.3's fixed lines, measured beside them.
 /// </param>
 sealed record TextStyle(string Family, float Size, int Weight, float LineHeight, float Spacing, float Baseline = 0.75f)
 {
     const string Text = "Segoe UI Variable Text";
     const string Small = "Segoe UI Variable Small";
 
-    /// <summary>Segoe UI's ascent over its ascent and descent: the baseline of a line as tall as the font's own.</summary>
-    public const float FontBaseline = 0.8f;
+    /// <summary>The one line of a slip: tall enough to hit Undo on easily.</summary>
+    public const float SlipLine = 24;
 
     /// <summary>A note's words, on lines 15 px apart.</summary>
     public static TextStyle Note { get; } = new(Text, 12, 400, 15, 0.05f);
 
-    /// <summary>A link note's domain, at its foot.</summary>
-    public static TextStyle Domain { get; } = new(Small, 10, 600, 12, 0.3f);
+    /// <summary>What the board itself says: a slip's words, capitals centred on their line.</summary>
+    public static TextStyle Slip { get; } = new(Text, 12.5f, 400, SlipLine, 0.1f, 0.69f);
 
-    /// <summary>A linked file's name, under its thumbnail.</summary>
-    public static TextStyle FileName { get; } = new(Small, 11, 500, 14, 0.1f);
+    /// <summary>What the board stresses: the keys to press, Undo, "Drop to pin".</summary>
+    public static TextStyle Strong { get; } = Slip with { Weight = 600 };
+
+    /// <summary>A slip's words over several lines.</summary>
+    public static TextStyle SlipLines { get; } = Slip with { LineHeight = 18, Baseline = 0.75f };
+
+    /// <summary>The age under a hovered print, on the felt.</summary>
+    public static TextStyle Caption { get; } = new(Small, 12, 600, 13, 0.1f);
+
+    /// <summary>What a print is, in small print: a link's domain and its whole address, a file's name.</summary>
+    public static TextStyle SmallPrint { get; } = new(Small, 11, 500, 13, 0.1f);
 }

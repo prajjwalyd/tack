@@ -40,7 +40,7 @@ sealed record Icon(float Grid, float Stroke, IconFigure[] Figures)
     public static Icon Check { get; } = new(28, 1.9f, [new((9.6f, 14.4f), false, [new(12.6f, 17.4f), new(18.5f, 10.8f)])]);
 
     /// <summary>The drop label's down arrow onto a line.</summary>
-    public static Icon Arrow { get; } = new(12, 1.3f,
+    public static Icon Arrow { get; } = new(12, 1.5f,
     [
         new((6, 2.2f), false, [new(6, 7.8f)]),
         new((3.6f, 5.6f), false, [new(6, 8), new(8.4f, 5.6f)]),

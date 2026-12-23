@@ -27,13 +27,13 @@ sealed class BoardFrame : IDisposable
 {
     /// <summary>
     /// How far past the board its drawing reaches, logical px: the wide drop
-    /// shadow (45 px past the sides, down to 209 px below the edge) and the
-    /// swing's overshoot. The window's region is the board and this, so the
-    /// shadow is drawn. The pointer is the board's only over the board and its
-    /// lift margin, the input window's region.
+    /// shadow (45 px past the sides) and the swing's overshoot, and down as far
+    /// as the tip's own shadow (258 px below the edge). The window's region is
+    /// the board and this, so all of it is drawn. The pointer is the board's
+    /// only over the board and its lift margin, the input window's region.
     /// </summary>
     const double ReachSides = 56;
-    const double ReachDown = 216;
+    const double ReachDown = 264;
 
     readonly DesktopWindowTarget _target;
     readonly RailFades _fades;
@@ -63,7 +63,7 @@ sealed class BoardFrame : IDisposable
         // While the cork glides, the rail is clipped at its drawn sides and the window draws as wide.
         _cork = new CorkSlide(Scene.Chrome, on => { _fades.Glide(on); DrawRegion(); });
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
-        Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil);
+        Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil, Scene.Chrome.Width);
         Place = place;
     }
 
@@ -200,7 +200,6 @@ sealed class BoardFrame : IDisposable
         Views.Place(row, glideMs);
         _cork.Resize(before, Width, glideMs);
         Hint.Fit(Width);
-        Broom.Fit(Width);
         DrawRegion();
         Input.SetRegion(PointerRect, _tip);
         TipBroom();

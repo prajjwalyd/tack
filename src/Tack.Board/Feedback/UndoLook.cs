@@ -20,7 +20,7 @@ namespace Tack.Board.Feedback;
 sealed unsafe class UndoLook : IDisposable
 {
     /// <summary>Its line: tall enough to hit easily.</summary>
-    public const float Height = 24;
+    public const float Height = TextStyle.SlipLine;
 
     /// <summary>How far in from its sides the word sits.</summary>
     public const float Inset = 6;
@@ -55,16 +55,13 @@ sealed unsafe class UndoLook : IDisposable
     /// <summary>Its width, logical px.</summary>
     public float Width { get; private set; }
 
-    /// <summary>Undo's type: the slip's words, semibold.</summary>
-    public static TextStyle Type { get; } = NoticeLook.Type with { Weight = 600 };
-
     /// <summary>The ink of the words at rest, which the countdown line shares: the felt, readable on the slip.</summary>
     public static Rgba Ink(Theme.BoardTheme theme) =>
-        theme.IsHighContrast ? theme.CanvasText : SlipInk.On(theme.FeltTones.Felt, theme.Hint.Paper).At(1);
+        theme.IsHighContrast ? theme.CanvasText : SlipInk.On(theme.FeltTones.Felt, theme.Slip.Paper).At(1);
 
     /// <summary>How wide it is drawn with <paramref name="painting"/>, logical px.</summary>
     public static float Measure(Painting painting) =>
-        MathF.Ceiling(2 * Inset + (float)Words.Measure(painting.Pictures.Write, ClearLabels.Undo, Type));
+        MathF.Ceiling(2 * Inset + (float)Words.Measure(painting.Pictures.Write, ClearLabels.Undo, TextStyle.Strong));
 
     /// <summary>Draws its three looks with <paramref name="painting"/>.</summary>
     public void Draw(Painting painting)
@@ -74,7 +71,7 @@ sealed unsafe class UndoLook : IDisposable
         Width = Measure(painting);
         var theme = painting.Theme;
         var ink = Ink(theme);
-        using var words = Words.Lay(painting.Pictures.Write, ClearLabels.Undo, Type, Width - 2 * Inset + 1, 1, wrap: false, centred: false);
+        using var words = Words.Lay(painting.Pictures.Write, ClearLabels.Undo, TextStyle.Strong, Width - 2 * Inset + 1, 1, wrap: false, centred: false);
         words.Layout->SetUnderline(true, new DWRITE_TEXT_RANGE { startPosition = 0, length = (uint)ClearLabels.Undo.Length });
         var looks = theme.IsHighContrast
             ? new (Rgba? Fill, Rgba Ink)[] { (null, ink), (theme.Highlight, theme.HighlightText), (theme.Highlight, theme.HighlightText) }
@@ -97,10 +94,17 @@ sealed unsafe class UndoLook : IDisposable
         Paint();
     }
 
-    /// <summary>Under the pointer (<paramref name="over"/>), held down (<paramref name="pressed"/>), and with the keyboard (<paramref name="focused"/>).</summary>
-    public void Set(bool over, bool pressed, bool focused)
+    /// <summary>Under the pointer (<paramref name="over"/>) and held down by it (<paramref name="pressed"/>), or not.</summary>
+    public void Point(bool over, bool pressed)
     {
-        (_over, _pressed, _focused) = (over, pressed, focused);
+        (_over, _pressed) = (over, pressed);
+        Paint();
+    }
+
+    /// <summary>The keyboard is on it, or not.</summary>
+    public void Focus(bool on)
+    {
+        _focused = on;
         Paint();
     }
 

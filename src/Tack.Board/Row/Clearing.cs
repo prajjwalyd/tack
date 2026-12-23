@@ -8,8 +8,8 @@ namespace Tack.Board.Row;
 /// <summary>
 /// Clear board, on the board: the unkept prints in view fall one after another
 /// (the rest simply go), the notice slip offers Undo, and Undo hangs each one
-/// back with the tilt and pin colour it had, the row laid out at once and
-/// scrolled back where it was. UI thread only.
+/// back with the tilt and pin colour it had, the board and its row gliding
+/// open together, scrolled back where it was. UI thread only.
 /// </summary>
 sealed class Clearing(BoardContext board, NoticeSlip notice, Announcer announcer, OrderHold order)
 {
@@ -64,11 +64,11 @@ sealed class Clearing(BoardContext board, NoticeSlip notice, Announcer announcer
     /// <summary>The looks a print brought back by Undo had, taken once; null for any other print.</summary>
     public (double Tilt, PinColor Color)? Joining(string id) => _looks.Remove(id, out var look) ? look : null;
 
-    /// <summary>Every restored print is in: the row is laid out at once, back where it was scrolled.</summary>
+    /// <summary>Every restored print is in: the row is laid out, still gliding open, back where it was scrolled.</summary>
     void Restored(int count, double scroll)
     {
         order.Flush();
-        Lay(false);
+        Lay(true);
         board.Input.Sight.Scroller.ScrollTo(scroll);
         announcer.Say(ClearLabels.Restored(count));
     }

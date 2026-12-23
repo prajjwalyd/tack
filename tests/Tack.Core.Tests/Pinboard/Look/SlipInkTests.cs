@@ -26,7 +26,7 @@ public class SlipInkTests
     public void Every_felt_reads_on_every_slip_in_both_themes(string felt, string paper, bool dark)
     {
         var tones = FeltTones.For(Felt.Parse(felt), default, dark);
-        var slip = HintTones.For(NotePaper.Parse(paper), dark).Paper;
+        var slip = SlipTones.For(NotePaper.Parse(paper), dark).Paper;
         var ink = SlipInk.On(tones.Felt, slip);
         Assert.True(Contrast.Ratio(ink, slip) >= SlipInk.MinContrast, $"{felt} on {paper}: {ink}");
         AssertDarkerOrSame(tones.Felt, ink);
@@ -37,7 +37,7 @@ public class SlipInkTests
     [InlineData(true)]
     public void A_pale_custom_felt_is_darkened_until_it_reads_on_sky_paper(bool dark)
     {
-        var slip = HintTones.For(NotePaper.Parse("sky"), dark).Paper;
+        var slip = SlipTones.For(NotePaper.Parse("sky"), dark).Paper;
         var pale = new Rgb(0xcf, 0xe8, 0xff);
         var raw = SlipInk.On(pale, slip);
         Assert.NotEqual(pale, raw);
