@@ -47,7 +47,6 @@ sealed class DropCue
     readonly ShapeVisual _lines;
     readonly SpriteVisual _washSprite;
     readonly DropLabel _label;
-    bool _shown;
 
     public DropCue(BoardScene scene, MotionKit kit)
     {
@@ -87,6 +86,9 @@ sealed class DropCue
     /// <summary>The cue's area, the felt inside the frame.</summary>
     public ContainerVisual Area { get; }
 
+    /// <summary>It is up, or on its way up.</summary>
+    public bool Shown { get; private set; }
+
     /// <summary>
     /// Shows the cue, or takes it away, easing either way, for a board
     /// <paramref name="width"/> wide in <paramref name="theme"/>; the label is
@@ -94,11 +96,11 @@ sealed class DropCue
     /// </summary>
     public void Show(bool on, double width, BoardTheme theme, Painting? painting)
     {
-        if (_shown == on)
+        if (Shown == on)
         {
             return;
         }
-        _shown = on;
+        Shown = on;
         var keyframer = _kit.Keyframer;
         var fade = _kit.Clock.Scaled(FadeMs);
         if (on)
@@ -109,7 +111,7 @@ sealed class DropCue
         }
         keyframer.Transition(Area, Channel.Opacity, on ? 1 : 0, fade, CubicBezier.Ease, done: () =>
         {
-            if (!_shown)
+            if (!Shown)
             {
                 Area.IsVisible = false;
             }
@@ -123,10 +125,19 @@ sealed class DropCue
         }
     }
 
+    /// <summary>Draws the label of a cue that is up: the drag may have come before the devices were ready.</summary>
+    public void PaintLabel(Painting? painting)
+    {
+        if (Shown)
+        {
+            _label.Paint(painting);
+        }
+    }
+
     /// <summary>Puts everything where it rests while no drag is over the board (after the motions are cancelled).</summary>
     public void Settle()
     {
-        _shown = false;
+        Shown = false;
         Area.IsVisible = false;
         var keyframer = _kit.Keyframer;
         keyframer.Set(Area, Channel.Opacity, 0);
@@ -183,7 +194,7 @@ sealed class DropCue
             _glows[i].Brush = gradient;
             _glows[i].IsVisible = !contrast;
         }
-        _label.Paint(theme, painting);
+        _label.Paint(painting);
     }
 
     (CompositionSpriteShape Shape, CompositionRoundedRectangleGeometry Geometry) Line(double thickness)

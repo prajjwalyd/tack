@@ -22,6 +22,8 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
     const uint Copy = 1;
 
     readonly DropHelper _helper = new();
+
+    /// <summary>What the drag over the board could do, whether or not the board takes it now.</summary>
     uint _effect;
 
     /// <summary>A short message for under the board ("Can't pin that image"), for the notice.</summary>
@@ -35,18 +37,26 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
 
     bool Takes => sight.Revealed && sight.DraggingId is null && sight.Frame is not null;
 
+    uint Effect(uint offered) => Takes ? _effect & offered : None;
+
     public uint Enter(nint data, long point, uint offered)
     {
-        _effect = Takes && DropData.Pinnable(data) && (offered & Copy) != 0 ? Copy : None;
-        _helper.Enter(sight.Frame?.Input.Handle ?? 0, data, point, _effect);
-        Cue(_effect != None);
-        return _effect;
+        _effect = DropData.Pinnable(data) ? Copy : None;
+        var effect = Effect(offered);
+        _helper.Enter(sight.Frame?.Input.Handle ?? 0, data, point, effect);
+        Cue(effect != None);
+        return effect;
     }
 
     public uint Over(long point, uint offered)
     {
-        var effect = Takes && (offered & Copy) != 0 ? _effect : None;
+        var effect = Effect(offered);
         _helper.Over(point, effect);
+        // A drag enters once: over a board going up that comes down again under it, the cue comes with the board.
+        if (sight.Frame is { } frame && frame.Cue.Shown != (effect != None))
+        {
+            Cue(effect != None);
+        }
         return effect;
     }
 
@@ -60,9 +70,10 @@ sealed class BoardDrop(BoardSight sight, IBoardActions actions, IUiQueue ui)
 
     public uint Dropped(nint data, long point, uint offered)
     {
-        _helper.Drop(data, point, _effect);
+        var effect = Effect(offered);
+        _helper.Drop(data, point, effect);
         Cue(false, dropped: true);
-        if (!Takes || _effect == None)
+        if (effect == None)
         {
             return None;
         }
