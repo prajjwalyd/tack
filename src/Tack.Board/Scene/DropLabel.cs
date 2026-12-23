@@ -34,6 +34,7 @@ sealed unsafe class DropLabel
     readonly (SpriteVisual Sprite, DropShadow Shadow, float Alpha, float Inset)[] _shadows;
     CompositionDrawingSurface? _surface;
     string? _drawn;
+    Vector2 _area;
     readonly Motion.Keyframer _keyframer;
 
     public DropLabel(Compositor compositor, Motion.Keyframer keyframer)
@@ -51,12 +52,15 @@ sealed unsafe class DropLabel
     /// <summary>The pill and its shadows, scaling about its middle.</summary>
     public ContainerVisual Visual { get; }
 
-    /// <summary>Centres it in an area <paramref name="size"/> big.</summary>
-    public void Centre(Vector2 size) =>
+    /// <summary>Centres it in an area <paramref name="size"/> big, now and when it is drawn: only then is its width known.</summary>
+    public void Centre(Vector2 size)
+    {
+        _area = size;
         _keyframer.Place(Visual, MathF.Round((size.X - Visual.Size.X) / 2), MathF.Round((size.Y - PillHeight) / 2));
+    }
 
-    /// <summary>Draws it for <paramref name="theme"/>, unless it already is; nothing without <paramref name="painting"/>.</summary>
-    public void Paint(BoardTheme theme, Painting? painting)
+    /// <summary>Draws it in <paramref name="painting"/>'s theme, unless it already is; nothing without it.</summary>
+    public void Paint(Painting? painting)
     {
         if (painting is null)
         {
@@ -64,6 +68,7 @@ sealed unsafe class DropLabel
             return;
         }
         Visual.IsVisible = true;
+        var theme = painting.Theme;
         var key = $"{theme.IsHighContrast} {theme.Canvas} {theme.CanvasText} {theme.Slip} {painting.Scale}";
         if (key == _drawn)
         {
@@ -92,6 +97,7 @@ sealed unsafe class DropLabel
         var size = new Vector2(width, PillHeight);
         Visual.Size = _sprite.Size = size;
         Visual.CenterPoint = new Vector3(size / 2, 0);
+        Centre(_area);
         foreach (var (sprite, shadow, alpha, inset) in _shadows)
         {
             sprite.Offset = new Vector3(inset, inset, 0);

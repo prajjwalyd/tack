@@ -91,11 +91,12 @@ sealed class BoardFrame : IDisposable
     /// <summary>The empty board's card.</summary>
     public HintCard Hint { get; }
 
-    /// <summary>Draws the cards that carry pictures of their own, the hint and the broom, with <paramref name="painting"/>.</summary>
+    /// <summary>Draws the cards that carry pictures of their own, the hint, the broom and the drop cue's label, with <paramref name="painting"/>.</summary>
     public void PaintCards(Prints.Painting? painting)
     {
         Hint.Paint(painting);
         Broom.Paint(painting);
+        _cue?.PaintLabel(painting);
     }
 
     /// <summary>The broom in the felt's corner: Clear board.</summary>
