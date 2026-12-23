@@ -40,40 +40,25 @@ public class RevealSpeedTests
     {
         var waits = new (string Name, Func<RevealSpeed, TimeSpan> Wait)[]
         {
-            ("peek", s => s.Peek()),
-            ("flight peek", s => s.FlightPeek()),
+            ("stay", s => s.Stay()),
             ("notice peek", s => s.NoticePeek()),
             ("leave delay", s => s.LeaveDelay()),
         };
         foreach (var (name, wait) in waits)
         {
             var (instant, normal, slow) = (wait(RevealSpeed.Instant), wait(RevealSpeed.Normal), wait(RevealSpeed.Slow));
-            Assert.True(instant <= normal && normal <= slow, $"{name}: {instant} {normal} {slow}");
-            Assert.True(instant < slow, $"{name}: Instant must be quicker than Slow");
-        }
-        // Where no floor interferes they are strictly ordered.
-        foreach (var wait in new Func<RevealSpeed, TimeSpan>[] { s => s.Peek(), s => s.NoticePeek() })
-        {
-            Assert.True(wait(RevealSpeed.Instant) < wait(RevealSpeed.Normal));
-            Assert.True(wait(RevealSpeed.Normal) < wait(RevealSpeed.Slow));
+            Assert.True(instant < normal && normal < slow, $"{name}: {instant} {normal} {slow}");
         }
     }
 
     [Fact]
-    public void A_peek_stays_long_enough_to_see()
+    public void The_stay_is_a_clear_step_from_one_speed_to_the_next()
     {
-        foreach (var speed in All)
-        {
-            Assert.True(speed.Peek() >= Ms(1200));
-            Assert.True(speed.FlightPeek() >= Ms(800));
-            Assert.True(speed.LeaveDelay() >= Ms(120));
-            // The capture's landing is seen before its board rests: the flight
-            // (about 890 ms at Slow) plus a beat.
-            Assert.True(speed.FlightPeek() > speed.Scaled(Ms(890)), speed.ToString());
-        }
-        Assert.Equal(Ms(1200), RevealSpeed.Instant.Peek());
-        Assert.Equal(Ms(800), RevealSpeed.Instant.FlightPeek());
-        Assert.Equal(Ms(120), RevealSpeed.Instant.LeaveDelay());
+        // Seen as different paces, not nearly the same: each at least twice the one before.
+        Assert.True(RevealSpeed.Normal.Stay() >= 2 * RevealSpeed.Instant.Stay());
+        Assert.True(RevealSpeed.Slow.Stay() >= 2 * RevealSpeed.Normal.Stay());
+        // At Instant there is still a moment to see what landed.
+        Assert.True(RevealSpeed.Instant.Stay() >= Ms(300));
     }
 
     [Fact]
@@ -101,26 +86,20 @@ public class RevealSpeedTests
             }
         }
         Assert.Equal(Ms(1), RevealSpeed.Instant.Scaled(Ms(1)));
-        // A floor above the duration never lengthens it.
-        Assert.Equal(Ms(100), RevealSpeed.Instant.ScaledMin(Ms(100), Ms(500)));
-        Assert.Equal(RevealSpeed.Normal.Scaled(Ms(1000)), RevealSpeed.Normal.ScaledMin(Ms(1000), Ms(100)));
-        Assert.Equal(Ms(600), RevealSpeed.Instant.ScaledMin(Ms(1000), Ms(600)));
     }
 
     [Fact]
-    public void The_waits_are_the_milliseconds_tack_0_2_used()
+    public void Reading_time_and_the_leave_delay_are_the_milliseconds_tack_0_2_used()
     {
         // Pinned to Tack 0.2's arithmetic: halves round away from zero, and
         // 190 x 0.35 comes out at exactly 66.5 in doubles, so 67.
-        int[] Row(RevealSpeed s) => [.. new[] { s.Peek(), s.FlightPeek(), s.NoticePeek(), s.LeaveDelay() }
-            .Select(t => (int)t.TotalMilliseconds)];
-        Assert.Equal([3000, 1750, 1600, 250], Row(RevealSpeed.Slow));
-        Assert.Equal([1950, 1138, 1390, 163], Row(RevealSpeed.Normal));
-        Assert.Equal([1200, 800, 1210, 120], Row(RevealSpeed.Instant));
+        int[] Row(RevealSpeed s) => [.. new[] { s.NoticePeek(), s.LeaveDelay() }.Select(t => (int)t.TotalMilliseconds)];
+        Assert.Equal([1600, 250], Row(RevealSpeed.Slow));
+        Assert.Equal([1390, 163], Row(RevealSpeed.Normal));
+        Assert.Equal([1210, 120], Row(RevealSpeed.Instant));
         Assert.Equal(Ms(67), RevealSpeed.Instant.Scaled(Ms(190)));
         // Slow plays any time as written.
         Assert.Equal(Ms(1234), RevealSpeed.Slow.Scaled(Ms(1234)));
-        Assert.Equal(Ms(1234), RevealSpeed.Slow.ScaledMin(Ms(1234), Ms(5000)));
     }
 
     [Fact]

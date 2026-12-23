@@ -207,14 +207,15 @@ Chrome or Edge).
   clear keeps it down while the notice offers it, wherever the pointer
   goes (though a click elsewhere or a full-screen app still sends it up),
   and the app says when Undo goes, so a pointer off the board by then
-  tucks it a leave delay later. Settings holds it down while it has the
-  keyboard, and letting go also ends the wait for the pointer's first visit
-  that a reveal by the shortcut or the tray starts, so a board the pointer
-  never came to goes up too. There are two exceptions. A mouse button held
-  on the taskbar keeps a board down that was about to go up, since on the
-  tray icon it toggles the board as it comes up; nothing tells Tack of that
-  release, so the poller looks once every leave delay until then. And
-  fresh from the edge under a taskbar docked at the top, the
+  tucks it a leave delay later; pressed, its prints come back and the
+  board stays to show them, as it does for new ones. Settings holds it
+  down while it has the keyboard, and letting go also ends the wait for the
+  pointer's first visit that a reveal by the shortcut or the tray starts, so
+  a board the pointer never came to goes up too. There are two exceptions. A
+  mouse button held on the taskbar keeps a board down that was about to go
+  up, since on the tray icon it toggles the board as it comes up; nothing
+  tells Tack of that release, so the poller looks once every leave delay
+  until then. And fresh from the edge under a taskbar docked at the top, the
   strip the pointer came from lies above the board's window, where no
   window of Tack's can say when the pointer leaves, so while it rests
   there the poller looks once every leave delay, and the board goes up
@@ -320,6 +321,14 @@ the monitor's DPI times the size, so the board lays out in the same logical
 px and draws everything, its words and pictures, at that scale, and a
 change while it is down lays it out again at once (`Reveal.Resize`).
 Settings sits below a board of the size it is drawn at.
+
+The speed (Settings, Board, Speed) is one row of numbers in
+`RevealSpeedTimes`: what every motion is multiplied by, the rest at the top
+edge, the stay and the leave delay. Whatever arrives, a capture, a note, a
+file or the prints Undo brings back, the board stays down until it has landed
+(`Landing`, from the motions' own lengths) and the speed's stay after that,
+so about 0.8, 1.6 and 3 s in all for a capture that flies in. Time to read
+words and a gesture's times never follow the speed.
 
 Changing a motion setting in Settings shows it on the live board
 (`Previews`, `MotionPreviews`): turning Slide on or off brings the board

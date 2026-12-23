@@ -99,15 +99,16 @@ public sealed class Reveal
     {
         if (await MayRevealNewAsync().ConfigureAwait(false))
         {
-            Show(RevealReason.New, Placement.UnderPointer(_state.BoardScale), _state.RevealSpeed.Peek());
+            var speed = _state.RevealSpeed;
+            Show(RevealReason.New, Placement.UnderPointer(_state.BoardScale), Landing.PinOn(speed) + speed.Stay());
         }
         // Otherwise the print is pinned all the same, and shows at the next reveal.
     }
 
     /// <summary>
     /// A new capture: the board comes down at <paramref name="place"/>, where
-    /// it was taken, and the capture flies in from there, or pins on and stays
-    /// in view as long as a screenshot does with the flight off.
+    /// it was taken, and the capture flies in from there, or pins on as a
+    /// screenshot does with the flight off.
     /// </summary>
     public void ForCapture(Placement place)
     {
@@ -116,7 +117,7 @@ public sealed class Reveal
         {
             settings = _state.Settings;
         }
-        Show(RevealReason.New, place, settings.Flight ? settings.Reveal.FlightPeek() : settings.Reveal.Peek());
+        Show(RevealReason.New, place, (settings.Flight ? Landing.Flight(settings.Reveal) : Landing.PinOn(settings.Reveal)) + settings.Reveal.Stay());
     }
 
     /// <summary>A notice is to be shown: the board comes down briefly under the pointer (the full-screen check is the caller's).</summary>
@@ -158,19 +159,18 @@ public sealed class Reveal
             {
                 view.StayOpen = true;
             }
-            else if (reason == RevealReason.New && EdgePoller.Now + peek is var until && (view.PeekUntil ?? TimeSpan.Zero) < until)
+            else if (reason == RevealReason.New)
             {
-                // Never cuts short a longer peek already running.
-                view.PeekUntil = until;
+                view.Peek(EdgePoller.Now + peek);
             }
             if (view.Shown)
             {
                 if (reason == RevealReason.New && (view.WindowPos != place.Position || view.WindowSize != place.Size))
                 {
                     MoveTo(view, place);
-                    // Moved from under the pointer, perhaps.
-                    _poller?.Wake();
                 }
+                // The pointer may be on the board, which visits it afresh, or the board moved from under it.
+                _poller?.Wake();
                 return false;
             }
             view.Shown = true;

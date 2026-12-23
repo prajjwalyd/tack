@@ -52,7 +52,7 @@ public sealed class SettingsChanges(AppState state, Reveal reveal, BoardFeed fee
     /// <summary>Turns revealing at the top edge on or off; the edge poller follows at once.</summary>
     public void SetEdgeReveal(bool on) => Change(s => s with { EdgeReveal = on });
 
-    /// <summary>How soon the board appears at the top edge and how quickly it moves.</summary>
+    /// <summary>How soon the board appears at the top edge, how fast it moves and how long it stays.</summary>
     public void SetReveal(RevealSpeed speed) => Change(s => s with { Reveal = speed });
 
     /// <summary>Whether to pin pictures copied from other apps.</summary>

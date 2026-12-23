@@ -165,6 +165,24 @@ public class ShownWatchTests
     }
 
     [Fact]
+    public void Prints_arriving_on_a_board_visited_before_are_seen_and_a_visit_after_them_counts_again()
+    {
+        var (watch, view) = (new ShownWatch(), Down());
+        Assert.Null(watch.TuckAt(view, s_t0, s_on, false, s_delay));
+        // Off it, about to go up: then prints come (a new one, or Undo's).
+        Assert.Equal(s_t0 + Ms(100) + s_delay, watch.TuckAt(view, s_t0 + Ms(100), s_off, false, s_delay));
+        view.Peek(s_t0 + Ms(2000));
+        Assert.Equal(s_t0 + Ms(2000) + s_delay, watch.TuckAt(view, s_t0 + Ms(150), s_off, false, s_delay));
+        // A shorter peek never cuts it short, and a click elsewhere still sends the board up at once.
+        view.Peek(s_t0 + Ms(1000));
+        Assert.Equal(s_t0 + Ms(2000) + s_delay, watch.TuckAt(view, s_t0 + Ms(200), s_off, false, s_delay));
+        Assert.Equal(s_t0 + Ms(250), watch.TuckAt(view, s_t0 + Ms(250), s_off, clicked: true, s_delay));
+        // Onto the board and off again: it leaves as after any visit.
+        Assert.Null(watch.TuckAt(view, s_t0 + Ms(300), s_on, false, s_delay));
+        Assert.Equal(s_t0 + Ms(400) + s_delay, watch.TuckAt(view, s_t0 + Ms(400), s_off, false, s_delay));
+    }
+
+    [Fact]
     public void Fresh_from_the_edge_the_way_to_the_board_keeps_it_down_until_the_pointer_reaches_the_board()
     {
         var (watch, view) = (new ShownWatch(), Down());

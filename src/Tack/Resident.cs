@@ -67,7 +67,6 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         var saves = new PendingSaves();
         var files = new OwnedFiles(_storage, saves);
         var prints = new Prints(state, files, feed, ui);
-        var unpinning = _unpinning = new Unpinning(state, _storage, saves, files, feed);
         FileDrops? linked = null;
         var reveal = new Reveal(state, ui, board, feed, () =>
         {
@@ -75,6 +74,7 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
             _screenshots?.CheckOwned();
             linked?.CheckGone();
         });
+        var unpinning = _unpinning = new Unpinning(state, _storage, saves, files, feed, reveal);
         var notices = new Notices(state, reveal, feed);
         var saving = new CaptureSaving(state, unpinning, saves, paths.Captures);
         _captures = new CaptureFlow(state, prints, files, saving, saves, reveal);

@@ -23,10 +23,10 @@ public sealed class View
     /// <summary>Revealed by the hotkey or the tray: the leave timer waits until the pointer has been over the board once, or Settings has held it and let go.</summary>
     public bool StayOpen { get; set; }
 
-    /// <summary>End of a new screenshot's peek, on the monotonic clock; after it the board tucks unless the pointer came over it.</summary>
+    /// <summary>End of a peek (<see cref="Peek"/>), on the monotonic clock; after it the board tucks unless the pointer came over it.</summary>
     public TimeSpan? PeekUntil { get; set; }
 
-    /// <summary>The pointer has been over the board since it was revealed.</summary>
+    /// <summary>The pointer has been over the board since it was revealed, or since the last peek started.</summary>
     public bool Entered { get; set; }
 
     /// <summary>After a tuck the pointer has to leave the top edge before the edge can bring the board back.</summary>
@@ -122,6 +122,21 @@ public sealed class View
     /// tray icon toggles the board itself when the button comes up.
     /// </summary>
     public bool LosingKeyboardTucks(bool clicking) => !clicking && Shown && StayOpen && Dragging == null && !MenuOpen && !SettingsHeld;
+
+    /// <summary>
+    /// Something came to be seen (a new print, those Undo brings back, a notice):
+    /// the board stays down on its own until <paramref name="until"/>, or longer
+    /// if a longer peek already runs. A visit before does not count, so the board
+    /// does not go up under it; one after does.
+    /// </summary>
+    public void Peek(TimeSpan until)
+    {
+        Entered = false;
+        if ((PeekUntil ?? TimeSpan.Zero) < until)
+        {
+            PeekUntil = until;
+        }
+    }
 
     /// <summary>
     /// The pointer came onto the board: visited, it leaves like any other

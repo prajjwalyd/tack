@@ -39,7 +39,7 @@
                     <FontIcon Glyph="&#xE916;" Style="{StaticResource SettingsRowIcon}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="Speed" Style="{StaticResource SettingsRowTitle}" />
-                        <TextBlock x:Name="SpeedDescription" Text="How quickly it comes and goes"
+                        <TextBlock x:Name="SpeedDescription" Text="How fast it moves and how long it stays"
                                    Style="{StaticResource SettingsRowDescription}" />
                     </StackPanel>
                     <ComboBox x:Name="Speeds" Grid.Column="2" Width="164" VerticalAlignment="Center" AutomationProperties.Name="Speed">

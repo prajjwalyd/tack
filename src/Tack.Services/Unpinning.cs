@@ -3,6 +3,7 @@ using Tack.Core.Files;
 using Tack.Core.Prints;
 using Tack.Core.Reveal;
 using Tack.Services.Pinboard;
+using Tack.Windows.Edge;
 
 namespace Tack.Services;
 
@@ -12,7 +13,7 @@ namespace Tack.Services;
 /// board and into the Recycle Bin. Each is unpinned under the app's lock,
 /// saved, and told to the board.
 /// </summary>
-public sealed class Unpinning(AppState state, Storage storage, PendingSaves saves, OwnedFiles files, BoardFeed feed)
+public sealed class Unpinning(AppState state, Storage storage, PendingSaves saves, OwnedFiles files, BoardFeed feed, Reveal reveal)
 {
     ClearedPrints? _pending;
     readonly List<Task> _recycling = [];
@@ -104,6 +105,10 @@ public sealed class Unpinning(AppState state, Storage storage, PendingSaves save
         }
     }
 
+    /// <summary>
+    /// The prints come back, and the board stays to show them land as it does
+    /// for new ones: the pointer, on Undo, is off the board once that has gone.
+    /// </summary>
     void Undo(ClearedPrints batch)
     {
         lock (state.Gate)
@@ -119,7 +124,13 @@ public sealed class Unpinning(AppState state, Storage storage, PendingSaves save
             }
             state.Save();
             feed.RaiseOrderChanged(state.Board.Order());
+            if (state.View.Shown)
+            {
+                var speed = state.Settings.Reveal;
+                state.View.Peek(EdgePoller.Now + Landing.Restore(speed) + speed.Stay());
+            }
         }
+        reveal.WakePoller();
     }
 
     void Commit(ClearedPrints batch)

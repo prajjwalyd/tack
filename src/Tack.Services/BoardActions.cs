@@ -109,7 +109,8 @@ public sealed class BoardActions(
     /// <summary>
     /// Kept in the view, so the pointer leaving cannot take Undo away. Once
     /// Undo goes the poller looks again: a pointer off the board by then tucks
-    /// it the leave delay later, as no window would say it left.
+    /// it the leave delay later, as no window would say it left. Pressed, Undo
+    /// brings its prints back at once, and they have the board stay (<see cref="Unpinning"/>).
     /// </summary>
     public void OfferingUndo(bool on)
     {
