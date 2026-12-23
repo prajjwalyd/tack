@@ -27,7 +27,8 @@ namespace Tack.Windows.Edge;
 /// <item>tucked just now under the pointer at the edge: 10, until it leaves;</item>
 /// <item>shown: 0, but for a look or two after each of those events, and
 /// one every leave delay while the pointer rests on the strip it came from
-/// above the board's window (a taskbar docked at the top);</item>
+/// above the board's window (a taskbar docked at the top), or while a mouse
+/// button is held on the taskbar with nothing else keeping the board down;</item>
 /// <item>tucked, the strips could not be made: 10, and with the pointer
 /// unreadable (a UAC prompt) 1 for three seconds, then 0.1.</item>
 /// </list>

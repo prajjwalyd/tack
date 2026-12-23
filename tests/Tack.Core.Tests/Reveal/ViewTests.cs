@@ -86,17 +86,25 @@ public class ViewTests
     }
 
     [Fact]
-    public void Letting_go_changes_only_the_flag()
+    public void Letting_go_ends_the_wait_for_a_visit_and_changes_nothing_else()
     {
-        // Whatever else keeps the board down stays as it was: the poller's rules decide.
+        // The reveal and a peek stay as they were: the poller's rules decide.
         var view = Shown();
         view.HoldForSettings(true);
 
         Assert.False(view.HoldForSettings(false));
         Assert.False(view.SettingsHeld);
-        Assert.True(view.Shown && view.StayOpen && view.PeekUntil.HasValue && view.Generation == 4);
+        Assert.False(view.StayOpen);
+        Assert.True(view.Shown && view.PeekUntil.HasValue && view.Generation == 4);
+    }
+
+    [Fact]
+    public void Letting_go_of_a_board_Settings_did_not_hold_changes_nothing()
+    {
+        var view = Shown();
+
         Assert.False(view.HoldForSettings(false));
-        Assert.True(view.Shown && view.Generation == 4);
+        Assert.True(view.Shown && view.StayOpen && view.PeekUntil.HasValue && view.Generation == 4);
     }
 
     [Fact]

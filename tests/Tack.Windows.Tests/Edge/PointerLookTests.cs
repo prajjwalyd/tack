@@ -20,4 +20,17 @@ public sealed class PointerLookTests
         look.Hear(EdgeEvent.Clicked, now);
         Assert.Equal(EdgeAction.Tuck, look.Tick(now).Action);
     }
+
+    [Fact]
+    public void A_board_the_pointer_never_visited_goes_up_the_leave_delay_after_Settings_lets_go()
+    {
+        var view = new View { Shown = true, Reason = RevealReason.Tray, StayOpen = true };
+        var look = new PointerLook(new Lock(), view, () => new TackSettings(), () => false, strips: null);
+        var (now, delay) = (EdgePoller.Now, new TackSettings().Reveal.LeaveDelay());
+        view.HoldForSettings(true);
+        view.HoldForSettings(false);
+
+        Assert.Equal(Decision.After(delay), look.Tick(now));
+        Assert.Equal(EdgeAction.Tuck, look.Tick(now + delay).Action);
+    }
 }

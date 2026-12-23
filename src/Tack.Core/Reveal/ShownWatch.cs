@@ -18,10 +18,12 @@ namespace Tack.Core.Reveal;
 /// reaches the board (<see cref="EdgeApproach"/>) or on the strip it came
 /// from, a drag out, the menu, a press on the board, Settings holding it, the
 /// notice offering Undo after a clear, or a reveal by the shortcut or the tray
-/// the pointer has not visited yet.</item>
+/// that neither the pointer has visited nor Settings has held and let go.</item>
 /// <item>A new print's peek keeps it down until the peek ends, unless the
 /// pointer has been on the board since.</item>
-/// <item>Otherwise it goes up the leave delay after the last of those ended.</item>
+/// <item>Otherwise it goes up the leave delay after the last of those ended,
+/// or after a press on the taskbar did: on the tray icon, it toggles the board
+/// as the button comes up, and one gone up under it would come straight back.</item>
 /// </list>
 /// </summary>
 public sealed class ShownWatch
@@ -66,10 +68,12 @@ public sealed class ShownWatch
     /// on neither the board nor its way there, whatever the coordinates say (a
     /// window over the board, or the board's window not shown yet), as the
     /// board's window, which says when the pointer leaves it, would have it.
+    /// <paramref name="pressingTaskbar"/>: a mouse button is held on the
+    /// taskbar, and nothing says when it comes up, so it is looked at again.
     /// Marks the board visited, and the way from the edge gone, when the
     /// pointer is on the board.
     /// </summary>
-    public TimeSpan? TuckAt(View view, TimeSpan now, (int X, int Y)? pointer, bool clicked, TimeSpan leaveDelay, bool covered = false)
+    public TimeSpan? TuckAt(View view, TimeSpan now, (int X, int Y)? pointer, bool clicked, TimeSpan leaveDelay, bool covered = false, bool pressingTaskbar = false)
     {
         var seen = covered ? null : pointer;
         var onBoard = seen is { } p && view.Hit(p.X, p.Y);
@@ -93,6 +97,11 @@ public sealed class ShownWatch
             // On the strip above the board's window, which cannot say when the pointer leaves it: looked at again.
             _onStrip = covered && !kept ? now : null;
             return _onStrip + leaveDelay;
+        }
+        if (pressingTaskbar)
+        {
+            Forget();
+            return now + leaveDelay;
         }
         var leftStrip = LeftStripSince(view, now, pointer, leaveDelay);
         _onStrip = null;

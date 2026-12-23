@@ -207,8 +207,14 @@ Chrome or Edge).
   clear keeps it down while the notice offers it, wherever the pointer
   goes (though a click elsewhere or a full-screen app still sends it up),
   and the app says when Undo goes, so a pointer off the board by then
-  tucks it a leave delay later. The one
-  exception: fresh from the edge under a taskbar docked at the top, the
+  tucks it a leave delay later. Settings holds it down while it has the
+  keyboard, and letting go also ends the wait for the pointer's first visit
+  that a reveal by the shortcut or the tray starts, so a board the pointer
+  never came to goes up too. There are two exceptions. A mouse button held
+  on the taskbar keeps a board down that was about to go up, since on the
+  tray icon it toggles the board as it comes up; nothing tells Tack of that
+  release, so the poller looks once every leave delay until then. And
+  fresh from the edge under a taskbar docked at the top, the
   strip the pointer came from lies above the board's window, where no
   window of Tack's can say when the pointer leaves, so while it rests
   there the poller looks once every leave delay, and the board goes up
