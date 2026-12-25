@@ -116,16 +116,16 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticeSlip notice)
         item?.View?.Ring.Show(onRow, theme);
         board.Frame?.Hint.SetRinged(onRow && item is null, theme);
         tip.SetFocused(_ringed && stop == KeyStop.Tip);
-        board.Frame?.Update.SetFocused(_ringed && stop == KeyStop.Update);
-        board.Frame?.Broom.SetFocused(_ringed && stop == KeyStop.Clear);
+        board.Frame?.Buttons.Update.SetFocused(_ringed && stop == KeyStop.Update);
+        board.Frame?.Buttons.Broom.SetFocused(_ringed && stop == KeyStop.Clear);
         notice.SetUndoFocused(_ringed && stop == KeyStop.Undo);
     }
 
     bool Showing(KeyStop stop) => stop switch
     {
         KeyStop.Tip => tip.Shows,
-        KeyStop.Update => board.Revealed && board.Frame?.Update.Shown == true,
-        KeyStop.Clear => board.Revealed && board.Frame?.Broom.Shown == true,
+        KeyStop.Update => board.Revealed && board.Frame?.Buttons.Update.Shown == true,
+        KeyStop.Clear => board.Revealed && board.Frame?.Buttons.Broom.Shown == true,
         KeyStop.Undo => notice.OffersUndo,
         _ => true,
     };

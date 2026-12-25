@@ -2,7 +2,6 @@ using Tack.Board.Hosting;
 using Tack.Board.Input;
 using Tack.Board.Row;
 using Tack.Core.Geometry;
-using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Life;
 using Tack.Core.Pinboard.Motion;
 using Tack.Core.Reveal;
@@ -32,7 +31,6 @@ public sealed class CompositionBoard : IDisposable
     readonly RowScroller _scroller;
     readonly BoardLayout _layout;
     readonly RevealTimer _timer = new();
-    string? _updateLabel;
     bool _synced;
     bool _told;
 
@@ -143,22 +141,7 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>The middle of print <paramref name="index"/> as the row shows now, physical px on <see cref="KeyboardWindow"/>; null for none (development tools: a scripted drag).</summary>
     public (int X, int Y)? PrintPoint(int index) => _board.Input.Sight.PrintPoint(index);
 
-    /// <summary>Shows the available update across reveals, or removes the button when the offer ends.</summary>
-    public void ShowUpdate(string? label, Action open)
-    {
-        _board.OpenUpdates = label is null ? null : open;
-        if (_updateLabel == label)
-        {
-            return;
-        }
-        _updateLabel = label;
-        _board.Frame?.ShowUpdate(label);
-        if (label is null)
-        {
-            _parts.Keyboard.Focus.Leave(KeyStop.Update);
-        }
-        _parts.Access.RowChanged();
-    }
+    public void ShowUpdate(string? label, Action open) => _parts.ShowUpdate(label, open);
 
     public void Dispose()
     {
@@ -283,15 +266,7 @@ public sealed class CompositionBoard : IDisposable
             _parts.Notice.Notice(text);
         };
         input.Covered += _layout.Cover;
-        _life.Made += frame => frame.ShowUpdate(_updateLabel);
-        _life.Made += frame => frame.Views.Changed += (item, made) =>
-        {
-            if (made)
-            {
-                _parts.Keyboard.Focus.Woke(item);
-            }
-            _parts.Access.RowChanged();
-        };
+        _life.Made += _parts.Made;
         _life.Measured += line => Measured?.Invoke(line);
         _life.Shown += () => _board.Frame?.PaintCards(_paint.Painting());
         _life.Drawn += Drawn;

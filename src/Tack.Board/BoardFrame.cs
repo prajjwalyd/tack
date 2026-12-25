@@ -1,4 +1,3 @@
-using Tack.Board.Drawing;
 using Tack.Board.Hosting;
 using Tack.Board.Interop;
 using Tack.Board.Motion;
@@ -11,7 +10,6 @@ using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Layout;
 using Tack.Core.Pinboard.Motion;
-using Tack.Core.Pinboard.Words;
 using Windows.UI.Composition;
 using Windows.UI.Composition.Desktop;
 
@@ -40,10 +38,7 @@ sealed class BoardFrame : IDisposable
     readonly DesktopWindowTarget _target;
     readonly RailFades _fades;
     readonly CorkSlide _cork;
-    CornerTips? _tips;
-    bool _darkTip;
     DropCue? _cue;
-    int _unkept;
     Rect? _tip;
     bool _whole;
     double? _undoWidth;
@@ -65,8 +60,7 @@ sealed class BoardFrame : IDisposable
         // While the cork glides, the rail is clipped at its drawn sides and the window draws as wide.
         _cork = new CorkSlide(Scene.Chrome, on => { _fades.Glide(on); DrawRegion(); });
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
-        Broom = new Feedback.CornerButton(Compositor, Scene.Board, Scene.Veil, Scene.Chrome.Width, Icon.Broom);
-        Update = new Feedback.CornerButton(Compositor, Scene.Board, Scene.Veil, Scene.Chrome.Width, Icon.Update);
+        Buttons = new Feedback.CornerButtons(this);
         Place = place;
     }
 
@@ -94,43 +88,16 @@ sealed class BoardFrame : IDisposable
     /// <summary>The empty board's card.</summary>
     public HintCard Hint { get; }
 
-    /// <summary>Draws the cards that carry pictures of their own, the hint, the broom and the drop cue's label, with <paramref name="painting"/>.</summary>
+    /// <summary>Draws the cards that carry pictures of their own, the hint, the corner buttons and the drop cue's label, with <paramref name="painting"/>.</summary>
     public void PaintCards(Prints.Painting? painting)
     {
         Hint.Paint(painting);
-        Broom.Paint(painting);
-        Update.Paint(painting);
+        Buttons.Broom.Paint(painting);
+        Buttons.Update.Paint(painting);
         _cue?.PaintLabel(painting);
     }
 
-    /// <summary>The broom in the felt's corner: Clear board.</summary>
-    public Feedback.CornerButton Broom { get; }
-
-    /// <summary>The broom shows while <paramref name="unkept"/> prints are there to clear, its tooltip saying how many.</summary>
-    public void ShowBroom(int unkept)
-    {
-        _unkept = unkept;
-        Broom.Show(unkept > 0);
-        Update.Show(UpdateLabel is not null, Broom.Shown);
-        TipButtons();
-    }
-
-    public Feedback.CornerButton Update { get; }
-    public string? UpdateLabel { get; private set; }
-
-    public void ShowUpdate(string? label)
-    {
-        UpdateLabel = label;
-        Update.Show(label is not null, Broom.Shown);
-        TipButtons();
-    }
-
-    public LogicalRect BroomRect => ButtonRect(Broom);
-    public LogicalRect UpdateRect => ButtonRect(Update);
-
-    LogicalRect ButtonRect(Feedback.CornerButton button) => button.At(Width) is var (x, y)
-        ? new LogicalRect(StageX + x, y - BoardMetrics.TopHidden, BoardHits.ButtonSize, BoardHits.ButtonSize)
-        : default;
+    public Feedback.CornerButtons Buttons { get; }
 
     /// <summary>
     /// The notice offers Undo for a clear of a board this wide (null: no
@@ -220,7 +187,7 @@ sealed class BoardFrame : IDisposable
         Hint.Fit(Width);
         DrawRegion();
         Input.SetRegion(PointerRect, _tip);
-        TipButtons();
+        Buttons.PositionTips();
     }
 
     /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see; a side going off goes <paramref name="offInMs"/> from now.</summary>
@@ -255,8 +222,7 @@ sealed class BoardFrame : IDisposable
     {
         Scene.Chrome.Paint(theme, frame);
         Scene.PaintVeil(theme);
-        _darkTip = theme.IsDark && !theme.IsHighContrast;
-        _tips?.Paint(_darkTip);
+        Buttons.PaintTips(theme.IsDark && !theme.IsHighContrast);
     }
 
     /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down <paramref name="way"/>.</summary>
@@ -276,7 +242,7 @@ sealed class BoardFrame : IDisposable
     public void Hide()
     {
         Scene.Root.IsVisible = false;
-        _tips?.Pop();
+        Buttons.Pop();
         Input.Hide();
         Window.Hide();
         Keyframer.CancelAll();
@@ -286,32 +252,13 @@ sealed class BoardFrame : IDisposable
         Hinge.Flatten();
     }
 
-    /// <summary>Follow the visible buttons as the board moves or the broom comes and goes.</summary>
-    void TipButtons()
-    {
-        if (_tips is null)
-        {
-            if (!Broom.Shown && !Update.Shown)
-            {
-                return;
-            }
-            _tips = new CornerTips(Input.Handle);
-            _tips.Paint(_darkTip);
-        }
-        var s = Place.Scale;
-        Rect Pixels(LogicalRect at) => new((int)Math.Floor(at.X * s), (int)Math.Floor(at.Y * s),
-            (int)Math.Ceiling(at.W * s), (int)Math.Ceiling(at.H * s));
-        _tips.Follow(CornerTips.Broom, Broom.Shown ? Pixels(BroomRect) : null, ClearLabels.Tip(_unkept));
-        _tips.Follow(CornerTips.Update, Update.Shown ? Pixels(UpdateRect) : null, UpdateLabel ?? string.Empty);
-    }
-
     public void Dispose()
     {
         Keyframer.CancelAll();
         Hint.Dispose();
         _target.Root = null;
         _target.Dispose();
-        _tips?.Dispose();
+        Buttons.Dispose();
         Input.Dispose();
         Window.Dispose();
         Compositor.Dispose();
