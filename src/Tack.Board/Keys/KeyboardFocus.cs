@@ -72,7 +72,7 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticeSlip notice)
 
     /// <summary>The buttons the keyboard can be on now, beside the row.</summary>
     public IReadOnlyCollection<KeyStop> Shown =>
-        [.. new[] { KeyStop.Tip, KeyStop.Clear, KeyStop.Undo }.Where(Showing)];
+        [.. new[] { KeyStop.Tip, KeyStop.Update, KeyStop.Clear, KeyStop.Undo }.Where(Showing)];
 
     /// <summary>Moves the focus to <paramref name="item"/>, or to the board itself (null), off any button.</summary>
     public void Rove(PrintItem? item)
@@ -116,6 +116,7 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticeSlip notice)
         item?.View?.Ring.Show(onRow, theme);
         board.Frame?.Hint.SetRinged(onRow && item is null, theme);
         tip.SetFocused(_ringed && stop == KeyStop.Tip);
+        board.Frame?.Update.SetFocused(_ringed && stop == KeyStop.Update);
         board.Frame?.Broom.SetFocused(_ringed && stop == KeyStop.Clear);
         notice.SetUndoFocused(_ringed && stop == KeyStop.Undo);
     }
@@ -123,6 +124,7 @@ sealed class KeyboardFocus(BoardContext board, TipSlip tip, NoticeSlip notice)
     bool Showing(KeyStop stop) => stop switch
     {
         KeyStop.Tip => tip.Shows,
+        KeyStop.Update => board.Revealed && board.Frame?.Update.Shown == true,
         KeyStop.Clear => board.Revealed && board.Frame?.Broom.Shown == true,
         KeyStop.Undo => notice.OffersUndo,
         _ => true,

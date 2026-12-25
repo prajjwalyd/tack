@@ -97,6 +97,7 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         var on = at is { } point && !board.Holding ? On(point) : null;
         sight.Tip?.Hover(on == KeyStop.Tip);
         var overBoard = at is { } p && OnBoard(p);
+        sight.Frame?.Update.Pointer(overBoard, on == KeyStop.Update);
         sight.Frame?.Broom.Pointer(overBoard, on == KeyStop.Clear);
         sight.Notice?.SetUndoPointer(on == KeyStop.Undo, _pressed == KeyStop.Undo);
     }
@@ -116,6 +117,10 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         if (sight.Revealed && sight.Frame is { Broom.Shown: true } frame && OnDisc(frame.BroomRect, x, y))
         {
             return KeyStop.Clear;
+        }
+        if (sight.Revealed && sight.Frame is { Update.Shown: true } update && OnDisc(update.UpdateRect, x, y))
+        {
+            return KeyStop.Update;
         }
         return null;
     }

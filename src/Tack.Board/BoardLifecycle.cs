@@ -169,7 +169,7 @@ sealed class BoardLifecycle
         _paint.Place = place;
         var frame = BoardFrame.Make(place, _board.Clock, _board.Input.Window);
         _board.Frame = frame;
-        _art = new FirstFade(frame.Kit, [.. frame.Scene.Chrome.ArtLayers, frame.Broom.Art]);
+        _art = new FirstFade(frame.Kit, [.. frame.Scene.Chrome.ArtLayers, frame.Broom.Art, frame.Update.Art]);
         _art.Undrawn();
         _board.Input.Attach(frame);
         Made?.Invoke(frame);

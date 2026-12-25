@@ -11,6 +11,18 @@ public class UpdateWordsTests
         UpdateWords.Describe(status, Now, CultureInfo.InvariantCulture, TimeZoneInfo.Utc);
 
     [Fact]
+    public void Only_a_ready_release_with_a_version_has_a_board_button()
+    {
+        var ready = UpdateStatus.Found("1.2.3", null, Now);
+        Assert.Equal("Update to 1.2.3", UpdateWords.BoardLabel(ready));
+        Assert.Null(UpdateWords.BoardLabel(ready with { Version = null }));
+        foreach (var phase in Enum.GetValues<UpdatePhase>().Where(phase => phase != UpdatePhase.Available))
+        {
+            Assert.Null(UpdateWords.BoardLabel(ready with { State = phase }));
+        }
+    }
+
+    [Fact]
     public void Before_any_check_it_offers_one_with_no_line_under()
     {
         var view = Describe(UpdateStatus.Idle);

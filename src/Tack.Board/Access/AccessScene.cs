@@ -29,7 +29,7 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
             }
         }
         var clear = board.Frame?.Broom.Shown == true ? board.Row.UnkeptCount : 0;
-        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo);
+        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo, board.Frame?.UpdateLabel);
     }
 
     /// <summary>How many prints the row holds, listed or not.</summary>
@@ -42,6 +42,7 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
     public string? FocusKey => !keys.HasKeyboard ? null : keys.Focus.Stop switch
     {
         KeyStop.Tip => BoardTree.TipCloseKey,
+        KeyStop.Update => BoardTree.UpdateKey,
         KeyStop.Clear => BoardTree.ClearKey,
         KeyStop.Undo => BoardTree.UndoKey,
         _ => keys.Focused is { } item ? BoardTree.PrintKey(item.Id) : null,
@@ -84,6 +85,10 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
         if (notice.UndoRect is { } undo && Inside(undo, lx, ly))
         {
             return BoardTree.UndoKey;
+        }
+        if (frame.Update.Shown && Inside(frame.UpdateRect, lx, ly))
+        {
+            return BoardTree.UpdateKey;
         }
         if (frame.Broom.Shown && Inside(frame.BroomRect, lx, ly))
         {
@@ -129,6 +134,8 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
                 return new LogicalRect(area.X / scale, area.Y / scale, area.W / scale, area.H / scale);
             case AccessPart.TipClose:
                 return tip.CloseRect;
+            case AccessPart.Update:
+                return frame.UpdateRect;
             case AccessPart.Clear:
                 return frame.BroomRect;
             case AccessPart.Undo:
