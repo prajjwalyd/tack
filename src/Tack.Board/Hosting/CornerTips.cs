@@ -1,5 +1,4 @@
 using Tack.Core.Geometry;
-using Tack.Core.Pinboard.Words;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Controls;
@@ -9,19 +8,18 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace Tack.Board.Hosting;
 
 /// <summary>
-/// The broom's tooltip ("Clear 3 items"): Windows' own tooltip control over the
-/// input window, which watches the pointer there, comes up when it rests on the
-/// broom and goes on a press, in the board's light or dark. Made the first time
-/// the broom shows, over the input window, and gone with it. UI thread only.
+/// One Windows tooltip control for both corner buttons, in the board's
+/// light or dark. Made when either button first shows. UI thread only.
 /// </summary>
-sealed unsafe class BroomTip : IDisposable
+sealed unsafe class CornerTips : IDisposable
 {
-    const nuint Tool = 1;
+    public const nuint Broom = 1;
+    public const nuint Update = 2;
 
     readonly HWND _owner;
     readonly HWND _tip;
 
-    public BroomTip(nint owner)
+    public CornerTips(nint owner)
     {
         _owner = (HWND)owner;
         var controls = new INITCOMMONCONTROLSEX { dwSize = (uint)sizeof(INITCOMMONCONTROLSEX), dwICC = INITCOMMONCONTROLSEX_ICC.ICC_BAR_CLASSES };
@@ -44,18 +42,20 @@ sealed unsafe class BroomTip : IDisposable
         }
         fixed (char* text = "")
         {
-            var info = Info(default, text);
+            var info = Info(Broom, default, text);
+            Send(PInvoke.TTM_ADDTOOLW, &info);
+            info = Info(Update, default, text);
             Send(PInvoke.TTM_ADDTOOLW, &info);
         }
     }
 
-    /// <summary>Over <paramref name="broom"/> (physical px on the input window; none while it is hidden), saying it clears <paramref name="count"/>.</summary>
-    public void Follow(Rect? broom, int count)
+    /// <summary>The button in input window pixels, or no area while hidden.</summary>
+    public void Follow(nuint tool, Rect? button, string label)
     {
-        var rect = broom is { } at ? new RECT(at.X, at.Y, at.X + at.W, at.Y + at.H) : default;
-        fixed (char* text = ClearLabels.Tip(count))
+        var rect = button is { } at ? new RECT(at.X, at.Y, at.X + at.W, at.Y + at.H) : default;
+        fixed (char* text = label)
         {
-            var info = Info(rect, text);
+            var info = Info(tool, rect, text);
             Send(PInvoke.TTM_NEWTOOLRECTW, &info);
             Send(PInvoke.TTM_UPDATETIPTEXTW, &info);
         }
@@ -75,12 +75,12 @@ sealed unsafe class BroomTip : IDisposable
 
     public void Dispose() => PInvoke.DestroyWindow(_tip);
 
-    TTTOOLINFOW Info(RECT rect, char* text) => new()
+    TTTOOLINFOW Info(nuint tool, RECT rect, char* text) => new()
     {
         cbSize = (uint)sizeof(TTTOOLINFOW),
         uFlags = TOOLTIP_FLAGS.TTF_SUBCLASS,
         hwnd = _owner,
-        uId = Tool,
+        uId = tool,
         rect = rect,
         lpszText = text,
     };

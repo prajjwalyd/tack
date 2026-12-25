@@ -20,6 +20,21 @@ public class BoardTreeTests
     static string Name(AccessNode node, string status = "") => BoardTree.NameOf(node, status, Now);
 
     [Fact]
+    public void Update_is_a_named_focusable_button_even_without_the_broom()
+    {
+        Assert.Null(Tree().Find(BoardTree.UpdateKey));
+        var tree = BoardTree.Build([], false, update: "Update to 1.2.3");
+        var button = Assert.Single(tree.Top[0].Children);
+        Assert.Equal(BoardTree.UpdateKey, button.Key);
+        Assert.Equal(AccessRole.Button, button.Role);
+        Assert.True(BoardTree.IsFocusable(button.Part));
+        Assert.Equal("Update to 1.2.3", Name(button));
+
+        var both = BoardTree.Build([], false, clear: 1, update: "Update to 1.2.3");
+        Assert.Equal([AccessPart.Update, AccessPart.Clear], both.Top[0].Children.Select(node => node.Part));
+    }
+
+    [Fact]
     public void The_board_is_a_list_then_the_status_line()
     {
         var tree = Tree();

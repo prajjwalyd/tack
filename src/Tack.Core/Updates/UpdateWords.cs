@@ -52,6 +52,10 @@ public static class UpdateWords
         }
     }
 
+    /// <summary>The board button's tooltip and accessible name, only while ready to install.</summary>
+    public static string? BoardLabel(UpdateStatus status) =>
+        status is { State: UpdatePhase.Available, Version: { Length: > 0 } version } ? $"Update to {version}" : null;
+
     /// <summary>The tray's updates item: the new version once one is ready to install, else the way to look for one.</summary>
     public static string TrayLabel(UpdateStatus status) =>
         status is { State: UpdatePhase.Available, Version: { } version } ? $"Update available: v{version}" : "Check for updates…";

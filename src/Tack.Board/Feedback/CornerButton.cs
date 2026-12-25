@@ -1,5 +1,6 @@
 using System.Numerics;
 using Tack.Board.Chrome;
+using Tack.Board.Drawing;
 using Tack.Board.Prints;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
@@ -8,16 +9,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The broom in the felt's free band: a print button's disc (the baked rim and
-/// soft shadow, the pale disc) with a broom drawn in 1.5 px strokes, 8 px in
-/// from the frame at the board's bottom right. It sits on the board under the
-/// veil, so it dims with the rest while the board folds. Faint at rest (30%),
-/// clearer while the pointer is on the board (75%), and whole, brighter and its
-/// broom red, under the pointer; the keyboard on it lights it as the pointer
-/// does and rings it. Shown only while there are unkept prints to clear. Made
-/// with the frame. UI thread only.
+/// A round button in the felt's bottom right corner, under the veil so it
+/// dims with the board while folding. Faint at rest, brighter on the board,
+/// fully lit on hover or keyboard focus. UI thread only.
 /// </summary>
-sealed class BroomLook
+sealed class CornerButton
 {
     /// <summary>How far the baked rim reaches past the disc, px.</summary>
     const float RimMargin = 12;
@@ -28,6 +24,9 @@ sealed class BroomLook
     const float Rest = 0.3f;
     const float OnBoard = 0.75f;
 
+    readonly Icon _icon;
+    readonly ChromeWidth _width;
+    double _shift;
     readonly ContainerVisual _visual;
     readonly ContainerVisual _art;
     readonly CompositionSurfaceBrush _rim;
@@ -39,8 +38,9 @@ sealed class BroomLook
     bool _over;
     bool _focused;
 
-    public BroomLook(Compositor compositor, ContainerVisual board, Visual veil, ChromeWidth width)
+    public CornerButton(Compositor compositor, ContainerVisual board, Visual veil, ChromeWidth width, Icon icon)
     {
+        (_width, _icon) = (width, icon);
         var size = (float)BoardHits.ButtonSize;
         _visual = compositor.CreateContainerVisual();
         _visual.Size = new Vector2(size);
@@ -60,20 +60,29 @@ sealed class BroomLook
     }
 
     /// <summary>Where the disc is on the board, logical px from the board's top left (the hinged layer's, 24 above the screen edge).</summary>
-    public static (double X, double Y) At(double width) =>
-        (width - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize,
+    public (double X, double Y) At(double width) =>
+        (width - _shift - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize,
          BoardMetrics.ElementHeight - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize);
 
     /// <summary>Its pictures, which come with the devices.</summary>
     public Visual Art => _art;
 
-    /// <summary>Whether it shows: there are unkept prints to clear.</summary>
+    /// <summary>Whether it shows.</summary>
     public bool Shown => _shown;
 
-    /// <summary>Shows it while <paramref name="count"/> unkept prints are there to clear; hidden, nothing is under the pointer.</summary>
-    public void Show(int count)
+    /// <summary>Leave room for the broom on the right while both buttons show.</summary>
+    public void Show(bool shown, bool beside = false)
     {
-        _shown = count > 0;
+        var shift = beside ? BoardHits.ButtonSize + Inset : 0;
+        if (shift != _shift)
+        {
+            _shift = shift;
+            var (x, y) = At(0);
+            _width.Corner(_visual, x, y);
+            _over = false;
+            Paint();
+        }
+        _shown = shown;
         _visual.IsVisible = _shown;
         if (!_shown && _over)
         {
@@ -94,7 +103,7 @@ sealed class BroomLook
         Paint();
     }
 
-    /// <summary>The pointer is on the board (<paramref name="overBoard"/>) and on the broom (<paramref name="over"/>), or not.</summary>
+    /// <summary>The pointer is on the board (<paramref name="overBoard"/>) and on the button (<paramref name="over"/>), or not.</summary>
     public void Pointer(bool overBoard, bool over)
     {
         over &= _shown;
@@ -106,7 +115,7 @@ sealed class BroomLook
         Paint();
     }
 
-    /// <summary>The keyboard is on the broom, ringed and lit as under the pointer, or not.</summary>
+    /// <summary>The keyboard is on the button, ringed and lit as under the pointer, or not.</summary>
     public void SetFocused(bool on)
     {
         _focused = on;
@@ -121,7 +130,7 @@ sealed class BroomLook
     {
         var lit = _over || _focused;
         _visual.Opacity = lit ? 1 : _overBoard ? OnBoard : Rest;
-        _face.Surface = _painting is { } p ? p.Pictures.Broom(lit, p.Theme, p.Scale) : null;
+        _face.Surface = _painting is { } p ? p.Pictures.Corner(_icon, lit, p.Theme, p.Scale) : null;
     }
 
     CompositionSurfaceBrush Sprite(Compositor compositor, Vector2 size, Vector3 offset)

@@ -141,6 +141,8 @@ public sealed class CompositionBoard : IDisposable
     /// <summary>The middle of print <paramref name="index"/> as the row shows now, physical px on <see cref="KeyboardWindow"/>; null for none (development tools: a scripted drag).</summary>
     public (int X, int Y)? PrintPoint(int index) => _board.Input.Sight.PrintPoint(index);
 
+    public void ShowUpdate(string? label, Action open) => _parts.ShowUpdate(label, open);
+
     public void Dispose()
     {
         _life.Dispose();
@@ -264,14 +266,7 @@ public sealed class CompositionBoard : IDisposable
             _parts.Notice.Notice(text);
         };
         input.Covered += _layout.Cover;
-        _life.Made += frame => frame.Views.Changed += (item, made) =>
-        {
-            if (made)
-            {
-                _parts.Keyboard.Focus.Woke(item);
-            }
-            _parts.Access.RowChanged();
-        };
+        _life.Made += _parts.Made;
         _life.Measured += line => Measured?.Invoke(line);
         _life.Shown += () => _board.Frame?.PaintCards(_paint.Painting());
         _life.Drawn += Drawn;

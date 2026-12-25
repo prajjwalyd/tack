@@ -38,10 +38,7 @@ sealed class BoardFrame : IDisposable
     readonly DesktopWindowTarget _target;
     readonly RailFades _fades;
     readonly CorkSlide _cork;
-    BroomTip? _broomTip;
-    bool _darkTip;
     DropCue? _cue;
-    int _unkept;
     Rect? _tip;
     bool _whole;
     double? _undoWidth;
@@ -63,7 +60,7 @@ sealed class BoardFrame : IDisposable
         // While the cork glides, the rail is clipped at its drawn sides and the window draws as wide.
         _cork = new CorkSlide(Scene.Chrome, on => { _fades.Glide(on); DrawRegion(); });
         Hint = new HintCard(Compositor, Scene.Board, Scene.Veil);
-        Broom = new Feedback.BroomLook(Compositor, Scene.Board, Scene.Veil, Scene.Chrome.Width);
+        Buttons = new Feedback.CornerButtons(this);
         Place = place;
     }
 
@@ -91,29 +88,16 @@ sealed class BoardFrame : IDisposable
     /// <summary>The empty board's card.</summary>
     public HintCard Hint { get; }
 
-    /// <summary>Draws the cards that carry pictures of their own, the hint, the broom and the drop cue's label, with <paramref name="painting"/>.</summary>
+    /// <summary>Draws the cards that carry pictures of their own, the hint, the corner buttons and the drop cue's label, with <paramref name="painting"/>.</summary>
     public void PaintCards(Prints.Painting? painting)
     {
         Hint.Paint(painting);
-        Broom.Paint(painting);
+        Buttons.Broom.Paint(painting);
+        Buttons.Update.Paint(painting);
         _cue?.PaintLabel(painting);
     }
 
-    /// <summary>The broom in the felt's corner: Clear board.</summary>
-    public Feedback.BroomLook Broom { get; }
-
-    /// <summary>The broom shows while <paramref name="unkept"/> prints are there to clear, its tooltip saying how many.</summary>
-    public void ShowBroom(int unkept)
-    {
-        _unkept = unkept;
-        Broom.Show(unkept);
-        TipBroom();
-    }
-
-    /// <summary>The broom's disc, logical px on the window.</summary>
-    public LogicalRect BroomRect => Feedback.BroomLook.At(Width) is var (x, y)
-        ? new LogicalRect(StageX + x, y - BoardMetrics.TopHidden, BoardHits.ButtonSize, BoardHits.ButtonSize)
-        : default;
+    public Feedback.CornerButtons Buttons { get; }
 
     /// <summary>
     /// The notice offers Undo for a clear of a board this wide (null: no
@@ -203,7 +187,7 @@ sealed class BoardFrame : IDisposable
         Hint.Fit(Width);
         DrawRegion();
         Input.SetRegion(PointerRect, _tip);
-        TipBroom();
+        Buttons.PositionTips();
     }
 
     /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see; a side going off goes <paramref name="offInMs"/> from now.</summary>
@@ -238,8 +222,7 @@ sealed class BoardFrame : IDisposable
     {
         Scene.Chrome.Paint(theme, frame);
         Scene.PaintVeil(theme);
-        _darkTip = theme.IsDark && !theme.IsHighContrast;
-        _broomTip?.Paint(_darkTip);
+        Buttons.PaintTips(theme.IsDark && !theme.IsHighContrast);
     }
 
     /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down <paramref name="way"/>.</summary>
@@ -259,7 +242,7 @@ sealed class BoardFrame : IDisposable
     public void Hide()
     {
         Scene.Root.IsVisible = false;
-        _broomTip?.Pop();
+        Buttons.Pop();
         Input.Hide();
         Window.Hide();
         Keyframer.CancelAll();
@@ -269,30 +252,13 @@ sealed class BoardFrame : IDisposable
         Hinge.Flatten();
     }
 
-    /// <summary>The broom's tooltip over the broom while it shows, in the input window's pixels; made the first time the broom shows, not with the frame.</summary>
-    void TipBroom()
-    {
-        if (_broomTip is null)
-        {
-            if (!Broom.Shown)
-            {
-                return;
-            }
-            _broomTip = new BroomTip(Input.Handle);
-            _broomTip.Paint(_darkTip);
-        }
-        var at = BroomRect;
-        var s = Place.Scale;
-        _broomTip.Follow(Broom.Shown ? new Rect((int)Math.Floor(at.X * s), (int)Math.Floor(at.Y * s), (int)Math.Ceiling(at.W * s), (int)Math.Ceiling(at.H * s)) : null, _unkept);
-    }
-
     public void Dispose()
     {
         Keyframer.CancelAll();
         Hint.Dispose();
         _target.Root = null;
         _target.Dispose();
-        _broomTip?.Dispose();
+        Buttons.Dispose();
         Input.Dispose();
         Window.Dispose();
         Compositor.Dispose();

@@ -28,8 +28,8 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
                 listed.Add(new AccessPrint(row[i].Print, i));
             }
         }
-        var clear = board.Frame?.Broom.Shown == true ? board.Row.UnkeptCount : 0;
-        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo);
+        var clear = board.Frame?.Buttons.Broom.Shown == true ? board.Row.UnkeptCount : 0;
+        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo, board.Frame?.Buttons.UpdateLabel);
     }
 
     /// <summary>How many prints the row holds, listed or not.</summary>
@@ -42,6 +42,7 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
     public string? FocusKey => !keys.HasKeyboard ? null : keys.Focus.Stop switch
     {
         KeyStop.Tip => BoardTree.TipCloseKey,
+        KeyStop.Update => BoardTree.UpdateKey,
         KeyStop.Clear => BoardTree.ClearKey,
         KeyStop.Undo => BoardTree.UndoKey,
         _ => keys.Focused is { } item ? BoardTree.PrintKey(item.Id) : null,
@@ -85,7 +86,11 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
         {
             return BoardTree.UndoKey;
         }
-        if (frame.Broom.Shown && Inside(frame.BroomRect, lx, ly))
+        if (frame.Buttons.Update.Shown && Inside(frame.Buttons.UpdateRect, lx, ly))
+        {
+            return BoardTree.UpdateKey;
+        }
+        if (frame.Buttons.Broom.Shown && Inside(frame.Buttons.BroomRect, lx, ly))
         {
             return BoardTree.ClearKey;
         }
@@ -129,8 +134,10 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
                 return new LogicalRect(area.X / scale, area.Y / scale, area.W / scale, area.H / scale);
             case AccessPart.TipClose:
                 return tip.CloseRect;
+            case AccessPart.Update:
+                return frame.Buttons.UpdateRect;
             case AccessPart.Clear:
-                return frame.BroomRect;
+                return frame.Buttons.BroomRect;
             case AccessPart.Undo:
                 return notice.UndoRect;
             case AccessPart.Print or AccessPart.Keep or AccessPart.Unpin when Index(node) is var index && index >= 0 && index < row.Count:

@@ -5,6 +5,7 @@ using Tack.Core.Diagnostics;
 using Tack.Core.Settings;
 using Tack.Core.Storage;
 using Tack.Core.Threading;
+using Tack.Core.Updates;
 using Tack.Services;
 using Tack.Services.Link;
 using Tack.Services.Phone;
@@ -82,8 +83,9 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         var drops = new ImageDrops(prints, files, reveal, notices, paths.Captures);
         linked = new FileDrops(state, prints, unpinning, reveal, notices);
         // The board hears every change from here on; it makes its windows only when revealed.
-        board.Start(new CompositionBoard(ui, BoardActionsFor(state, saves, feed, ui, prints, unpinning, reveal, pinning, drops, linked),
-            feed, new BoardOptions(Grace: DevSwitches.Grace(paths))), reveal);
+        var surface = new CompositionBoard(ui, BoardActionsFor(state, saves, feed, ui, prints, unpinning, reveal, pinning, drops, linked),
+            feed, new BoardOptions(Grace: DevSwitches.Grace(paths)));
+        board.Start(surface, reveal);
 
         TackSettings settings;
         lock (state.Gate)
@@ -102,6 +104,12 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         _updater = new Updater(changes, _storage, ui, Quit, BuildInfo.IsDevelopment || paths.FromHome || TackPackage.Packaged);
         _settings = new SettingsHost(identity, state, changes, reveal, new Previews(state, reveal, board, feed, ui), _phone, _updater, ui);
         _settings.Start();
+        if (!TackPackage.Packaged)
+        {
+            void ShowUpdate() => surface.ShowUpdate(UpdateWords.BoardLabel(_updater.Status), () => _settings.Open("updates"));
+            _updater.StatusChanged += ShowUpdate;
+            ShowUpdate();
+        }
         // A device asking shows Settings at its question, without taking the keyboard.
         _phone.DeviceAsks += () => _settings?.ShowQuietly(SettingsRoute.PhoneId);
         _tray = new Tray(_host, identity, reveal, unpinning, changes, _updater, _settings.Open, Quit);

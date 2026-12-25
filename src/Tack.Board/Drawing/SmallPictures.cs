@@ -34,13 +34,13 @@ sealed class SmallPictures(CompositionGraphicsDevice graphics, GraphicsDevices d
     public CompositionDrawingSurface Close(bool over, BoardTheme theme, double scale) =>
         Disc(Icon.Cross, danger: false, over, kept: false, theme, scale);
 
-    /// <summary>The corner clear button: a print button's disc with a broom that turns red under the pointer, as unpin's cross.</summary>
-    public CompositionDrawingSurface Broom(bool over, BoardTheme theme, double scale) =>
-        Disc(Icon.Broom, danger: true, over, kept: false, theme, scale);
+    /// <summary>The corner buttons share a print button's disc. Only the broom turns red.</summary>
+    public CompositionDrawingSurface Corner(Icon icon, bool over, BoardTheme theme, double scale) =>
+        Disc(icon, danger: icon == Icon.Broom, over, kept: false, theme, scale);
 
     CompositionDrawingSurface Disc(Icon icon, bool danger, bool over, bool kept, BoardTheme theme, double scale)
     {
-        var name = icon == Icon.Cross ? "cross" : icon == Icon.Broom ? "broom" : "keep";
+        var name = icon == Icon.Cross ? "cross" : icon == Icon.Broom ? "broom" : icon == Icon.Update ? "update" : "keep";
         var key = $"button {name} {danger} {over} {kept} {Look(theme)} {scale}";
         return Shared(key, ButtonSize, ButtonSize, scale, painter =>
         {
