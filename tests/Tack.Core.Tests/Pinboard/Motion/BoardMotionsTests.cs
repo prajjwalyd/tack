@@ -101,24 +101,15 @@ public class BoardMotionsTests
     }
 
     [Fact]
-    public void The_tip_swings_in_and_settles_a_little_crooked()
+    public void A_slip_slides_out_from_under_the_board_and_back_and_only_fades_under_reduced_motion()
     {
-        var tip = TipMotions.In(Slow).Sample();
-        Assert.Equal((0.0, -10.0, -2.4), (tip.ValueAt(Channel.Opacity, 0), tip.ValueAt(Channel.Y, 0), tip.ValueAt(Channel.Rotation, 0)));
-        Assert.Equal((1.0, 0.0, -0.6), (tip.ValueAt(Channel.Opacity, 1), tip.ValueAt(Channel.Y, 1), tip.ValueAt(Channel.Rotation, 1)));
-        Assert.Equal(-0.6, tip.Underlying(Channel.Rotation));
-        Assert.Equal([Channel.Opacity], TipMotions.Out(Slow, reduced: true).Sample().Channels);
-    }
-
-    [Fact]
-    public void A_notice_eases_in_from_a_little_higher_and_only_fades_under_reduced_motion()
-    {
-        var notice = NoticeMotions.In(Slow, reduced: false).Sample();
-        Assert.Equal((0.0, -4.0, 0.98), (notice.ValueAt(Channel.Opacity, 0), notice.ValueAt(Channel.Y, 0), notice.ValueAt(Channel.Scale, 0)));
-        Assert.Equal((1.0, 0.0, 1.0), (notice.ValueAt(Channel.Opacity, 1), notice.ValueAt(Channel.Y, 1), notice.ValueAt(Channel.Scale, 1)));
-        Assert.Equal([Channel.Opacity], NoticeMotions.In(Slow, reduced: true).Sample().Channels);
-        Assert.Equal([Channel.Opacity], NoticeMotions.Out(Slow, reduced: false).Sample().Channels);
-        var countdown = NoticeMotions.Countdown(5000).Sample();
+        var slide = SlipMotions.In(Slow, 50, reduced: false).Sample();
+        Assert.Equal((-50.0, 0.0), (slide.ValueAt(Channel.Y, 0), slide.ValueAt(Channel.Y, 1)));
+        var back = SlipMotions.Out(Slow, 50, reduced: false).Sample();
+        Assert.Equal((0.0, -50.0, Fill.Forwards), (back.ValueAt(Channel.Y, 0), back.ValueAt(Channel.Y, 1), back.Fill));
+        Assert.Equal([Channel.Opacity], SlipMotions.In(Slow, 50, reduced: true).Sample().Channels);
+        Assert.Equal([Channel.Opacity], SlipMotions.Out(Slow, 50, reduced: true).Sample().Channels);
+        var countdown = SlipMotions.Countdown(5000).Sample();
         Assert.Equal((5000.0, 1.0, 0.0), (countdown.Duration, countdown.ValueAt(Channel.ScaleX, 0), countdown.ValueAt(Channel.ScaleX, 1)));
     }
 

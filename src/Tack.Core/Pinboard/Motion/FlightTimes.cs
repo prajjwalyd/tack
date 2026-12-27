@@ -26,5 +26,5 @@ public sealed record FlightTimes(
     /// <summary>The times at the speed of <paramref name="clock"/>.</summary>
     public static FlightTimes At(MotionClock clock) => new(
         clock.Scaled(110), clock.Scaled(560), clock.Scaled(220), clock.Scaled(170), clock.Scaled(100), clock.Scaled(95),
-        clock.Scaled(220), clock.Scaled(60), clock.Scaled(TipMotions.DelayMs));
+        clock.Scaled(220), clock.Scaled(60), clock.Scaled(SlipMotions.TipDelayMs));
 }

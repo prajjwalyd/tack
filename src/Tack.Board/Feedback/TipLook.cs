@@ -9,15 +9,19 @@ namespace Tack.Board.Feedback;
 
 /// <summary>
 /// The tip slip's visuals: a paper slip 312 px wide (<see cref="PaperSlip"/>)
-/// with the lift shadow too, saying Snipping Tool's own notification can be
-/// turned off, the setting's path stressed; and a close button in its top
-/// right corner, faint until the pointer is over it. Turned about its pin.
+/// saying Snipping Tool's own notification can be turned off, the setting's
+/// path stressed; and a close button in its top right corner, faint until the
+/// pointer is over it.
 /// </summary>
 sealed unsafe class TipLook : IDisposable
 {
     public const double Width = 312;
 
     const double CloseInset = 6;
+
+    /// <summary>The close button's top, as far from the frame as it is from the slip's side.</summary>
+    const double CloseTop = PaperSlip.Tucked + CloseInset;
+
     const float Faint = 0.72f;
 
     /// <summary>Room right of the words, for the close button.</summary>
@@ -36,20 +40,13 @@ sealed unsafe class TipLook : IDisposable
         using var words = Words.Lay(painting.Pictures.Write, Labels.TipWords, type, (float)Width - PaperSlip.Side - CloseSide, 8, wrap: true, centred: false);
         words.Stress(Labels.TipLead.Length, Labels.TipPath.Length);
         Height = PaperSlip.Top + words.Measure().Lines * type.LineHeight + PaperSlip.Below;
-        _slip = new PaperSlip(compositor);
+        _slip = new PaperSlip(compositor, pinned: false);
         _slip.Draw(Width, Height, painting, (painter, ink) => painter.Text(words.Layout, PaperSlip.Side, PaperSlip.Top, ink));
-        if (!contrast)
-        {
-            var lift = new NineGridShadow(compositor);
-            lift.Resize(Width, Height);
-            lift.Show(ShadowArt.Lift, painting.Themed(ShadowArt.Lift.Name), painting.ArtScale);
-            Visual.Children.InsertAtBottom(lift.Visual);
-        }
 
         var button = (float)BoardHits.ButtonSize;
         var close = compositor.CreateContainerVisual();
         close.Size = new Vector2(button);
-        close.Offset = new Vector3((float)(Width - CloseInset) - button, (float)CloseInset, 0);
+        close.Offset = new Vector3((float)(Width - CloseInset) - button, (float)CloseTop, 0);
         close.Opacity = Faint;
         if (!contrast && painting.Plain("button") is { } rim)
         {
@@ -83,7 +80,7 @@ sealed unsafe class TipLook : IDisposable
     public double Height { get; }
 
     /// <summary>Where the close button takes the pointer, relative to the slip, logical px: its disc and a little around it.</summary>
-    public static (double X, double Y, double Size) CloseHit => (Width - CloseInset - BoardHits.ButtonSize - 3, CloseInset - 3, BoardHits.ButtonSize + 6);
+    public static (double X, double Y, double Size) CloseHit => (Width - CloseInset - BoardHits.ButtonSize - 3, CloseTop - 3, BoardHits.ButtonSize + 6);
 
     /// <summary>The pointer is over the close button, or not: brighter and fully shown.</summary>
     public void Over(bool on)

@@ -8,12 +8,11 @@ using Windows.UI.Composition;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// A notice as a paper slip of one line pinned under the board
+/// A notice as a paper slip of one line, out from under the board
 /// (<see cref="PaperSlip"/>). After a clear it carries Undo
 /// (<see cref="UndoLook"/>) beside the words, and a thin line in Undo's
 /// felt ink along its foot that shrinks to its left while Undo is offered.
-/// It hangs in the overlay, so it never turns with the board. Drawn for
-/// each notice. UI thread only.
+/// It never turns with the board. Drawn for each notice. UI thread only.
 /// </summary>
 sealed unsafe class NoticeLook : IDisposable
 {
@@ -32,7 +31,7 @@ sealed unsafe class NoticeLook : IDisposable
     public NoticeLook(Compositor compositor, Motion.Keyframer keyframer)
     {
         _keyframer = keyframer;
-        _slip = new PaperSlip(compositor);
+        _slip = new PaperSlip(compositor, pinned: false);
         Undo = new UndoLook(compositor);
         Visual.Children.InsertAtTop(Undo.Visual);
         _lineBrush = compositor.CreateColorBrush();
@@ -42,7 +41,7 @@ sealed unsafe class NoticeLook : IDisposable
         Visual.IsVisible = false;
     }
 
-    /// <summary>The slip, for its motions: opacity, Y and a scale about its pin.</summary>
+    /// <summary>The slip, for its motions: opacity and Y.</summary>
     public ContainerVisual Visual => _slip.Visual;
 
     /// <summary>Undo, shown only while it is offered.</summary>

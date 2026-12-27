@@ -6,18 +6,14 @@ using Tack.Core.Pinboard.Motion;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// The one-time tip after the first flight: a paper slip pinned under the
-/// board's bottom edge (<see cref="TipLook"/>). It swings in on its pin (fades
-/// in under reduced motion). The app hears where it is, so it keeps the board
-/// down to read it, and the board takes the pointer over it too, so its close
-/// button takes clicks. It goes when closed, or at once on a tuck. UI thread
-/// only.
+/// The one-time tip after the first flight: a paper slip out from under the
+/// board's bottom edge (<see cref="TipLook"/>). It slides out (fades in under
+/// reduced motion). The app hears where it is, so it keeps the board down to
+/// read it, and the board takes the pointer over it too, so its close button
+/// takes clicks. It goes when closed, or at once on a tuck. UI thread only.
 /// </summary>
 sealed class TipSlip(BoardContext board)
 {
-    /// <summary>The slip hangs this far over the board's bottom edge.</summary>
-    const double Overlap = 12;
-
     TipLook? _look;
     (double X, double Y) _at;
     bool _over;
@@ -29,7 +25,7 @@ sealed class TipSlip(BoardContext board)
     /// <summary>The slip shows.</summary>
     public bool Shows => _look is not null;
 
-    /// <summary>How far down the window the slip's foot is at rest, logical px, while it shows: a notice hangs under it.</summary>
+    /// <summary>How far down the window the slip's foot is at rest, logical px, while it shows: a notice comes out from under it.</summary>
     public double? Foot => _look is null ? null : _at.Y + _look.Height;
 
     /// <summary>The close button's disc at rest, logical px on the window, while the slip shows.</summary>
@@ -46,19 +42,15 @@ sealed class TipSlip(BoardContext board)
         {
             return;
         }
-        var reduced = board.Reduced;
         var look = new TipLook(frame.Compositor, painting);
-        _at = ((frame.Place.LogicalWidth - TipLook.Width) / 2, BoardMetrics.BoardHeight - Overlap);
+        _at = ((frame.Place.LogicalWidth - TipLook.Width) / 2, BoardMetrics.BoardHeight - PaperSlip.Tucked);
         frame.Keyframer.Place(look.Visual, _at.X, _at.Y);
-        frame.Scene.Overlay.Children.InsertAtTop(look.Visual);
+        frame.Scene.Under.Children.InsertAtTop(look.Visual);
         _look = look;
-        var angle = reduced ? 0 : TipMotions.RestAngle;
-        Area = RectAt(look.Height, angle, frame.Place.Scale);
+        Area = RectAt(look.Height, frame.Place.Scale);
         board.Actions.SetTip(Area);
         Moved?.Invoke();
-        frame.Keyframer.Set(look.Visual, Channel.Rotation, angle);
-        var motion = reduced ? TipMotions.ReducedIn(board.Clock) : TipMotions.In(board.Clock);
-        frame.Keyframer.Play(motion.Sample(), look.Visual);
+        frame.Keyframer.Play(SlipMotions.In(board.Clock, look.Height, board.Reduced).Sample(), look.Visual);
     }
 
     /// <summary>Whether the point (logical px on the window) is on the slip's close button.</summary>
@@ -89,7 +81,7 @@ sealed class TipSlip(BoardContext board)
         }
     }
 
-    /// <summary>The close button: the slip lifts away, and the app hears it is gone.</summary>
+    /// <summary>The close button: the slip slides back, and the app hears it is gone.</summary>
     public void Close()
     {
         if (_look is not { } look || board.Keyframer is not { } keyframer)
@@ -97,7 +89,7 @@ sealed class TipSlip(BoardContext board)
             return;
         }
         Forget();
-        var motion = TipMotions.Out(board.Clock, board.Reduced);
+        var motion = SlipMotions.Out(board.Clock, look.Height, board.Reduced);
         keyframer.Play(motion.Sample(), look.Visual, () =>
         {
             look.Visual.Parent?.Children.Remove(look.Visual);
@@ -123,20 +115,11 @@ sealed class TipSlip(BoardContext board)
         Moved?.Invoke();
     }
 
-    /// <summary>Where the slip is at rest, turned about its pin: the box around it, physical px.</summary>
-    Rect RectAt(double height, double angle, double scale)
+    /// <summary>Where the slip is at rest, physical px.</summary>
+    Rect RectAt(double height, double scale)
     {
-        var (left, top) = _at;
-        var (sin, cos) = Math.SinCos(angle * Math.PI / 180);
-        var (cx, cy) = (left + TipLook.Width / 2, top + PaperSlip.PinY);
-        double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
-        foreach (var (x, y) in new[] { (left, top), (left + TipLook.Width, top), (left, top + height), (left + TipLook.Width, top + height) })
-        {
-            var (dx, dy) = (x - cx, y - cy);
-            var (rx, ry) = (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos);
-            (minX, minY, maxX, maxY) = (Math.Min(minX, rx), Math.Min(minY, ry), Math.Max(maxX, rx), Math.Max(maxY, ry));
-        }
         int Px(double v) => (int)Math.Round(v * scale, MidpointRounding.AwayFromZero);
-        return new Rect(Px(minX), Px(minY), Px(maxX) - Px(minX), Px(maxY) - Px(minY));
+        var (left, top) = (Px(_at.X), Px(_at.Y));
+        return new Rect(left, top, Px(_at.X + TipLook.Width) - left, Px(_at.Y + height) - top);
     }
 }

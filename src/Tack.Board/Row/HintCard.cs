@@ -43,7 +43,7 @@ sealed unsafe class HintCard : IDisposable
         _area = compositor.CreateContainerVisual();
         _area.Opacity = 0;
         _area.Scale = new Vector3(HiddenScale, HiddenScale, 1);
-        _slip = new PaperSlip(compositor);
+        _slip = new PaperSlip(compositor, pinned: true);
         _slip.Visual.RotationAngleInDegrees = Tilt;
         // On the slip, so it turns with it and shows only with it.
         _ring = new KeyboardRing(_slip.Visual, KeyboardRing.CardOutset, KeyboardRing.CardRadius);

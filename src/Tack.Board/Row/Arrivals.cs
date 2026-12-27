@@ -98,7 +98,7 @@ sealed class Arrivals(BoardContext board, PrintMotions motions, Action showTip)
         item.Flight = null;
         if (flight?.Tip == true)
         {
-            board.Timers.Later(board.Clock.Scaled(TipMotions.ReducedDelayMs), showTip);
+            board.Timers.Later(board.Clock.Scaled(SlipMotions.ReducedTipDelayMs), showTip);
         }
     }
 

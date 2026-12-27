@@ -17,14 +17,19 @@ namespace Tack.Board.Scene;
 /// <item>Track: the row itself, in a layer at the board's centre, moved left by the scroll (its X, apart from the centring, which changes with the width as the scroll glides): prints sit at x relative to it.</item>
 /// <item>Strips: the edge fades, just above the rail.</item>
 /// <item>Veil: the unlit veil over everything on the board, shown while folded.</item>
-/// <item>Overlay: over the whole window, in its logical px, never turning with the board: flights, the notice and the tip.</item>
+/// <item>Under: what comes out from under the board, the notice and the tip: over the whole window, in its logical px, never turning with the board, cut off at the frame's foot.</item>
+/// <item>Overlay: the same, over everything: flights.</item>
 /// </list>
 /// </summary>
 sealed class BoardScene
 {
+    /// <summary>Past any window's sides and foot, logical px.</summary>
+    const float Far = 100_000;
+
     readonly RoundedClip _veilClip;
     readonly CompositionColorBrush _veilBrush;
     readonly ContainerVisual _middle;
+    readonly InsetClip _frameFoot;
 
     public BoardScene(Compositor compositor)
     {
@@ -53,6 +58,10 @@ sealed class BoardScene
         Board.Children.InsertAtTop(Strips);
         Board.Children.InsertAtTop(Veil);
         Overlay = compositor.CreateContainerVisual();
+        Under = compositor.CreateContainerVisual();
+        _frameFoot = compositor.CreateInsetClip(-Far, 0, -Far, -Far);
+        Under.Clip = _frameFoot;
+        Root.Children.InsertAtTop(Under);
         Root.Children.InsertAtTop(Overlay);
     }
 
@@ -71,6 +80,8 @@ sealed class BoardScene
     public ContainerVisual Strips { get; }
 
     public SpriteVisual Veil { get; }
+
+    public ContainerVisual Under { get; }
 
     public ContainerVisual Overlay { get; }
 
@@ -112,6 +123,8 @@ sealed class BoardScene
         _middle.Offset = new Vector3((float)(width / 2), 0, 0);
         Veil.Size = Board.Size;
         _veilClip.Resize(width, BoardMetrics.ElementHeight);
+        // From the frame's last pixel, so no gap shows between them.
+        _frameFoot.TopInset = (float)(Math.Floor(BoardMetrics.BoardHeight * scale) / scale);
     }
 
     /// <summary>The veil's colour, and whether it shows at all (never in high contrast).</summary>
