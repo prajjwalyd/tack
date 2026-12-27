@@ -30,6 +30,9 @@ sealed record TextStyle(string Family, float Size, int Weight, float LineHeight,
     /// <summary>A slip's words over several lines.</summary>
     public static TextStyle SlipLines { get; } = Slip with { LineHeight = 18, Baseline = 0.75f };
 
+    /// <summary>A corner button's paper label, heavy as "Drop to pin" is, to read at a glance: one line as high as the label.</summary>
+    public static TextStyle Tip { get; } = Strong with { LineHeight = 19, Baseline = 0.73f };
+
     /// <summary>The age under a hovered print, on the felt.</summary>
     public static TextStyle Caption { get; } = new(Small, 12, 600, 13, 0.1f);
 

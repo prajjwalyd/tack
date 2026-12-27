@@ -1,74 +1,59 @@
-using Tack.Board.Drawing;
-using Tack.Board.Hosting;
 using Tack.Core.Geometry;
-using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Words;
 
 namespace Tack.Board.Feedback;
 
-/// <summary>The frame's two corner buttons share their placement and one native tooltip window.</summary>
-sealed class CornerButtons(BoardFrame frame) : IDisposable
+/// <summary>The board's two corner buttons: Update at the left while a new version is ready, the broom at the right while there are prints to clear.</summary>
+sealed class CornerButtons(BoardFrame frame)
 {
-    CornerTips? _tips;
-    bool _darkTip;
-    int _unkept;
+    /// <summary>The broom, in the right corner: Clear board.</summary>
+    public CornerButton Broom { get; } = Make(frame, left: false);
 
-    /// <summary>The broom in the felt's corner: Clear board.</summary>
-    public CornerButton Broom { get; } = new(frame.Compositor, frame.Scene.Board, frame.Scene.Veil, frame.Scene.Chrome.Width, Icon.Broom);
+    /// <summary>Update, in the left corner: opens Settings at Updates.</summary>
+    public CornerButton Update { get; } = Make(frame, left: true);
 
-    /// <summary>The broom shows while <paramref name="unkept"/> prints are there to clear, its tooltip saying how many.</summary>
-    public void ShowBroom(int unkept)
+    /// <summary>The broom's corner, logical px on the window.</summary>
+    public LogicalRect BroomRect => BoardCorners.Box(left: false, frame.StageX, frame.Width);
+
+    /// <summary>Update's corner, logical px on the window.</summary>
+    public LogicalRect UpdateRect => BoardCorners.Box(left: true, frame.StageX, frame.Width);
+
+    /// <summary>How far left and right a caption low on the felt may reach beside the buttons that show, logical px on the window.</summary>
+    public (double From, double To) CaptionRoom => (
+        Update.Shown ? UpdateRect.X + BoardCorners.Size + BoardCorners.CaptionGap : double.NegativeInfinity,
+        Broom.Shown ? BroomRect.X - BoardCorners.CaptionGap : double.PositiveInfinity);
+
+    /// <summary>The broom shows while <paramref name="unkept"/> prints are there to clear, its label saying how many.</summary>
+    public void ShowBroom(int unkept) => Broom.Show(unkept > 0 ? ClearLabels.Tip(unkept) : null);
+
+    /// <summary>The button at a point (logical px on the window), if any.</summary>
+    public KeyStop? On(double x, double y) =>
+        Broom.Shown && BoardCorners.On(left: false, frame.StageX, frame.Width, x, y) ? KeyStop.Clear
+        : Update.Shown && BoardCorners.On(left: true, frame.StageX, frame.Width, x, y) ? KeyStop.Update
+        : null;
+
+    /// <summary>The pointer is on <paramref name="stop"/>'s button, or on neither.</summary>
+    public void Pointer(KeyStop? stop)
     {
-        _unkept = unkept;
-        Broom.Show(unkept > 0);
-        Update.Show(UpdateLabel is not null, Broom.Shown);
-        PositionTips();
+        Update.Pointer(stop == KeyStop.Update);
+        Broom.Pointer(stop == KeyStop.Clear);
     }
 
-    public CornerButton Update { get; } = new(frame.Compositor, frame.Scene.Board, frame.Scene.Veil, frame.Scene.Chrome.Width, Icon.Update);
-    public string? UpdateLabel { get; private set; }
-
-    public void ShowUpdate(string? label)
+    /// <summary>One was pressed: its label goes.</summary>
+    public void HideTips()
     {
-        UpdateLabel = label;
-        Update.Show(label is not null, Broom.Shown);
-        PositionTips();
+        Update.HideTip();
+        Broom.HideTip();
     }
 
-    public LogicalRect BroomRect => ButtonRect(Broom);
-    public LogicalRect UpdateRect => ButtonRect(Update);
-
-    LogicalRect ButtonRect(CornerButton button) => button.At(frame.Width) is var (x, y)
-        ? new LogicalRect(frame.StageX + x, y - BoardMetrics.TopHidden, BoardHits.ButtonSize, BoardHits.ButtonSize)
-        : default;
-
-    /// <summary>Follow the visible buttons as the board moves or the broom comes and goes.</summary>
-    public void PositionTips()
+    /// <summary>The board has gone and stopped its motions.</summary>
+    public void Settle()
     {
-        if (_tips is null)
-        {
-            if (!Broom.Shown && !Update.Shown)
-            {
-                return;
-            }
-            _tips = new CornerTips(frame.Input.Handle);
-            _tips.Paint(_darkTip);
-        }
-        var s = frame.Place.Scale;
-        Rect Pixels(LogicalRect at) => new((int)Math.Floor(at.X * s), (int)Math.Floor(at.Y * s),
-            (int)Math.Ceiling(at.W * s), (int)Math.Ceiling(at.H * s));
-        _tips.Follow(CornerTips.Broom, Broom.Shown ? Pixels(BroomRect) : null, ClearLabels.Tip(_unkept));
-        _tips.Follow(CornerTips.Update, Update.Shown ? Pixels(UpdateRect) : null, UpdateLabel ?? string.Empty);
+        Update.Settle();
+        Broom.Settle();
     }
 
-    public void PaintTips(bool dark)
-    {
-        _darkTip = dark;
-        _tips?.Paint(dark);
-    }
-
-    public void Pop() => _tips?.Pop();
-
-    public void Dispose() => _tips?.Dispose();
+    static CornerButton Make(BoardFrame frame, bool left) =>
+        new(frame.Scene.Board, frame.Scene.Veil, frame.Scene.Chrome.Width, frame.Kit, left);
 }

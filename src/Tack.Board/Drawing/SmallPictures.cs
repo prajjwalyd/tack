@@ -34,13 +34,14 @@ sealed class SmallPictures(CompositionGraphicsDevice graphics, GraphicsDevices d
     public CompositionDrawingSurface Close(bool over, BoardTheme theme, double scale) =>
         Disc(Icon.Cross, danger: false, over, kept: false, theme, scale);
 
-    /// <summary>The corner buttons share a print button's disc. Only the broom turns red.</summary>
-    public CompositionDrawingSurface Corner(Icon icon, bool over, BoardTheme theme, double scale) =>
-        Disc(icon, danger: icon == Icon.Broom, over, kept: false, theme, scale);
+    /// <summary>A corner button (<see cref="CornerGlass"/>): the broom at the right or, at the <paramref name="left"/>, Update; lit and ringed, or not.</summary>
+    public CompositionDrawingSurface Corner(bool left, bool lit, bool ringed, BoardTheme theme, double scale) =>
+        Shared($"corner {left} {lit} {ringed} {Look(theme)} {scale}", CornerGlass.PictureSize, CornerGlass.PictureSize, scale,
+            painter => CornerGlass.Draw(painter, left, lit, ringed, theme));
 
     CompositionDrawingSurface Disc(Icon icon, bool danger, bool over, bool kept, BoardTheme theme, double scale)
     {
-        var name = icon == Icon.Cross ? "cross" : icon == Icon.Broom ? "broom" : icon == Icon.Update ? "update" : "keep";
+        var name = icon == Icon.Cross ? "cross" : "keep";
         var key = $"button {name} {danger} {over} {kept} {Look(theme)} {scale}";
         return Shared(key, ButtonSize, ButtonSize, scale, painter =>
         {
@@ -55,9 +56,9 @@ sealed class SmallPictures(CompositionGraphicsDevice graphics, GraphicsDevices d
             }
             else
             {
-                var fill = over ? new Rgba(255, 255, 255, 0.88) : theme.IsDark ? new Rgba(250, 248, 244, 0.58) : new Rgba(255, 255, 255, 0.66);
+                var fill = over ? ButtonTones.Lit : theme.IsDark ? new Rgba(250, 248, 244, 0.58) : new Rgba(255, 255, 255, 0.66);
                 painter.Fill(disc, round, fill);
-                ink = kept ? new Rgba(0x8a, 0x64, 0x20, 1) : danger && over ? new Rgba(0xa8, 0x36, 0x2a, 1) : new Rgba(0x2b, 0x26, 0x20, 1);
+                ink = kept ? new Rgba(0x8a, 0x64, 0x20, 1) : danger && over ? ButtonTones.Danger : ButtonTones.Ink;
             }
             IconDrawer.Draw(painter, icon, 0, 0, ink, fill: kept && !danger);
         });

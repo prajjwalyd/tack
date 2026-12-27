@@ -5,7 +5,7 @@ namespace Tack.Board.Keys;
 
 /// <summary>
 /// The board's buttons for the keyboard and screen readers: the tip's close,
-/// the broom and the notice's Undo each press as a click does, and a button
+/// the broom, Update and the notice's Undo each press as a click does, and a button
 /// that goes takes the focus back to the row. A clear offering Undo brings
 /// the keyboard to the board, so Ctrl+Z and Tab to Undo work at once. UI thread
 /// only.

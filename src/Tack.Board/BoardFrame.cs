@@ -97,6 +97,7 @@ sealed class BoardFrame : IDisposable
         _cue?.PaintLabel(painting);
     }
 
+    /// <summary>The broom and Update, in the board's bottom corners.</summary>
     public Feedback.CornerButtons Buttons { get; }
 
     /// <summary>
@@ -187,7 +188,6 @@ sealed class BoardFrame : IDisposable
         Hint.Fit(Width);
         DrawRegion();
         Input.SetRegion(PointerRect, _tip);
-        Buttons.PositionTips();
     }
 
     /// <summary>The rail is clipped and faded where the row overflows, on the <paramref name="edges"/> with more to see; a side going off goes <paramref name="offInMs"/> from now.</summary>
@@ -222,7 +222,6 @@ sealed class BoardFrame : IDisposable
     {
         Scene.Chrome.Paint(theme, frame);
         Scene.PaintVeil(theme);
-        Buttons.PaintTips(theme.IsDark && !theme.IsHighContrast);
     }
 
     /// <summary>Shows the window at <paramref name="place"/>, the board folded and ready to come down <paramref name="way"/>.</summary>
@@ -242,13 +241,13 @@ sealed class BoardFrame : IDisposable
     public void Hide()
     {
         Scene.Root.IsVisible = false;
-        Buttons.Pop();
         Input.Hide();
         Window.Hide();
         Keyframer.CancelAll();
         _cue?.Settle();
         _cork.Settle();
         Hint.Settle(Keyframer);
+        Buttons.Settle();
         Hinge.Flatten();
     }
 
@@ -258,7 +257,6 @@ sealed class BoardFrame : IDisposable
         Hint.Dispose();
         _target.Root = null;
         _target.Dispose();
-        Buttons.Dispose();
         Input.Dispose();
         Window.Dispose();
         Compositor.Dispose();

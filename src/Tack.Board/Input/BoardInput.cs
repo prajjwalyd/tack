@@ -43,7 +43,7 @@ sealed unsafe class BoardInput : IDisposable
 
     public BoardPointer Pointer { get; }
 
-    /// <summary>What the input window hands the pointer to: the board's buttons first (the tip's close, the broom, Undo), then the board.</summary>
+    /// <summary>What the input window hands the pointer to: the board's buttons first (the tip's close, the broom, Update, Undo), then the board.</summary>
     public ButtonPointer Taker { get; }
 
     /// <summary>The keyboard, once the board has made it.</summary>

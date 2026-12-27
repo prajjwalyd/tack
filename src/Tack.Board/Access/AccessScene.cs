@@ -29,7 +29,7 @@ sealed class AccessScene(BoardContext board, BoardKeyboard keys, TipSlip tip, No
             }
         }
         var clear = board.Frame?.Buttons.Broom.Shown == true ? board.Row.UnkeptCount : 0;
-        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo, board.Frame?.Buttons.UpdateLabel);
+        return BoardTree.Build(listed, tip.Shows, clear, notice.OffersUndo, board.Frame?.Buttons.Update.Label);
     }
 
     /// <summary>How many prints the row holds, listed or not.</summary>

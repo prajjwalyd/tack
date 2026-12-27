@@ -1,6 +1,7 @@
 using System.Numerics;
 using Tack.Board.Drawing;
 using Tack.Board.Prints;
+using Tack.Board.Theme;
 using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Look;
 using Windows.UI.Composition;
@@ -61,16 +62,7 @@ sealed class PaperSlip : IDisposable
     {
         var theme = painting.Theme;
         var contrast = theme.IsHighContrast;
-        var surface = painting.Pictures.Draw(width, height, painting.Scale, painter =>
-        {
-            var sheet = new RectF(0, 0, width, height);
-            painter.Fill(sheet, Radius, contrast ? theme.Canvas : theme.Slip.Paper.At(1));
-            if (contrast)
-            {
-                painter.Outline(sheet, Radius, 1, theme.CanvasText);
-            }
-            words(painter, contrast ? theme.CanvasText : theme.Slip.Ink);
-        });
+        var surface = painting.Pictures.Draw(width, height, painting.Scale, painter => words(painter, Sheet(painter, width, height, theme)));
         Release();
         (_surface, _paper.Surface) = (surface, surface);
         Visual.Size = new Vector2((float)width, (float)height);
@@ -79,6 +71,20 @@ sealed class PaperSlip : IDisposable
         _shadow.Show(ShadowArt.Rest, contrast ? null : painting.Themed(ShadowArt.Rest.Name), painting.ArtScale);
         _pin.Show(PinColor.Sage, painting);
         _pin.Visual.Offset = PinVisual.At(width, PinY);
+    }
+
+    /// <summary>Draws the paper itself, and gives the ink to write on it with: a corner button's label is a piece of the same.</summary>
+    public static Rgba Sheet(Painter painter, double width, double height, BoardTheme theme)
+    {
+        var sheet = new RectF(0, 0, width, height);
+        if (!theme.IsHighContrast)
+        {
+            painter.Fill(sheet, Radius, theme.Slip.Paper.At(1));
+            return theme.Slip.Ink;
+        }
+        painter.Fill(sheet, Radius, theme.Canvas);
+        painter.Outline(sheet, Radius, 1, theme.CanvasText);
+        return theme.CanvasText;
     }
 
     /// <summary>Its picture is let go of, until it is drawn again.</summary>

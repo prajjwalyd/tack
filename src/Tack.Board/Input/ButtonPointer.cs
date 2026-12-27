@@ -1,18 +1,16 @@
 using Tack.Core.Geometry;
-using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Input;
 
 namespace Tack.Board.Input;
 
 /// <summary>
 /// The pointer as the board's input window hears it, with the board's own
-/// buttons taken first: the tip slip's close button, the broom in the felt's
-/// corner and the notice's Undo. Over one it lights; a left press there and a
-/// release on it press it, and neither reaches the prints. A press held on a
-/// print or its buttons keeps the pointer, so a button it crosses neither
-/// lights nor takes its moves. The broom also follows the pointer on the board,
-/// clearer while it is there. Everything else goes on to
-/// <see cref="BoardPointer"/>.
+/// buttons taken first: the tip slip's close button, the two in the felt's
+/// corners (the broom and Update) and the notice's Undo. Over one it lights; a
+/// left press there and a release on it press it, and neither reaches the
+/// prints. A press held on a print or its buttons keeps the pointer, so a
+/// button it crosses neither lights nor takes its moves. Everything else goes
+/// on to <see cref="BoardPointer"/>.
 /// </summary>
 sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
 {
@@ -51,6 +49,7 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         }
         sight.Capture(true);
         Light(Logical(x, y));
+        sight.Frame?.Buttons.HideTips();
     }
 
     public void Released(PointerButton button, int x, int y)
@@ -91,14 +90,12 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         board.CaptureLost();
     }
 
-    /// <summary>Lights the button under the pointer (<paramref name="at"/>, logical px; null: gone), and the broom as the pointer is on the board or not.</summary>
+    /// <summary>Lights the button under the pointer (<paramref name="at"/>, logical px; null: gone).</summary>
     void Light((double X, double Y)? at)
     {
         var on = at is { } point && !board.Holding ? On(point) : null;
         sight.Tip?.Hover(on == KeyStop.Tip);
-        var overBoard = at is { } p && OnBoard(p);
-        sight.Frame?.Buttons.Update.Pointer(overBoard, on == KeyStop.Update);
-        sight.Frame?.Buttons.Broom.Pointer(overBoard, on == KeyStop.Clear);
+        sight.Frame?.Buttons.Pointer(on);
         sight.Notice?.SetUndoPointer(on == KeyStop.Undo, _pressed == KeyStop.Undo);
     }
 
@@ -114,29 +111,10 @@ sealed class ButtonPointer(BoardPointer board, BoardSight sight) : IBoardPointer
         {
             return KeyStop.Undo;
         }
-        if (sight.Revealed && sight.Frame is { Buttons.Broom.Shown: true } frame && OnDisc(frame.Buttons.BroomRect, x, y))
-        {
-            return KeyStop.Clear;
-        }
-        if (sight.Revealed && sight.Frame is { Buttons.Update.Shown: true } update && OnDisc(update.Buttons.UpdateRect, x, y))
-        {
-            return KeyStop.Update;
-        }
-        return null;
+        return sight.Revealed ? sight.Frame?.Buttons.On(x, y) : null;
     }
-
-    /// <summary>On the board itself or a print hanging from it.</summary>
-    bool OnBoard((double X, double Y) at) =>
-        at.Y < BoardMetrics.BoardHeight ? sight.Hit(at.X, at.Y).Part != HitPart.Outside : sight.Hit(at.X, at.Y).OnPrint;
 
     (double X, double Y) Logical(int x, int y) => sight.Logical(x, y);
 
     static bool Inside(LogicalRect rect, double x, double y) => x >= rect.X && x < rect.X + rect.W && y >= rect.Y && y < rect.Y + rect.H;
-
-    /// <summary>The broom's disc is round, so its box's corners miss it.</summary>
-    static bool OnDisc(LogicalRect rect, double x, double y)
-    {
-        var (r, cx, cy) = (rect.W / 2, rect.X + rect.W / 2, rect.Y + rect.H / 2);
-        return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
-    }
 }

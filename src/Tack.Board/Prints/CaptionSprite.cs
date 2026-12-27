@@ -1,5 +1,6 @@
 using System.Numerics;
 using Tack.Board.Drawing;
+using Tack.Core.Pinboard.Input;
 using Tack.Core.Pinboard.Look;
 using Windows.UI.Composition;
 using Windows.Win32.Graphics.DirectWrite;
@@ -28,6 +29,8 @@ sealed unsafe class CaptionSprite : IDisposable
     CompositionDrawingSurface? _surface;
     string? _drawn;
     (double X, double Y) _at;
+    double _height;
+    double _wide;
 
     public CaptionSprite(Compositor compositor, Motion.Keyframer keyframer)
     {
@@ -51,9 +54,18 @@ sealed unsafe class CaptionSprite : IDisposable
     /// <summary>
     /// Moves it onto the screen's own pixels, the slot being at (<paramref name="slotX"/>,
     /// <paramref name="slotY"/>) on the window, logical px: between two pixels, small type blurs.
+    /// Low enough to reach the corner buttons, its words move over to stay in the <paramref name="room"/> beside them.
     /// </summary>
-    public void Sharpen(double slotX, double slotY, double scale) =>
-        _keyframer.Place(Visual, Math.Round((slotX + _at.X) * scale) / scale - slotX, Math.Round((slotY + _at.Y) * scale) / scale - slotY);
+    public void Sharpen(double slotX, double slotY, double scale, (double From, double To) room)
+    {
+        var (x, y) = (slotX + _at.X, slotY + _at.Y);
+        if (y + _height > BoardCorners.Top)
+        {
+            var words = x + (BoxWidth - _wide) / 2;
+            x += BoardCorners.Beside(words, _wide, room.From, room.To) - words;
+        }
+        _keyframer.Place(Visual, Math.Round(x * scale) / scale - slotX, Math.Round(y * scale) / scale - slotY);
+    }
 
     /// <summary>Draws <paramref name="age"/> under <paramref name="line"/> (a link's address, already broken where it may wrap), unless it already shows them.</summary>
     public void Show(string age, string? line, Painting painting)
@@ -76,6 +88,7 @@ sealed unsafe class CaptionSprite : IDisposable
         var height = urlHeight + ageStyle.LineHeight + 1;
         var contrast = theme.IsHighContrast;
         var (_, ageWidth) = Measure(ageWords);
+        (_height, _wide) = (height, Math.Max(urlWidth, ageWidth));
         _surface = pictures.Draw(BoxWidth, height, painting.Scale, painter =>
         {
             if (contrast)

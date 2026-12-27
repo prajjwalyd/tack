@@ -62,7 +62,7 @@ sealed class BoardParts
             return;
         }
         _updateLabel = label;
-        _board.Frame?.Buttons.ShowUpdate(label);
+        _board.Frame?.Buttons.Update.Show(label);
         if (label is null)
         {
             Keyboard.Focus.Leave(KeyStop.Update);
@@ -70,9 +70,10 @@ sealed class BoardParts
         Access.RowChanged();
     }
 
+    /// <summary>A new frame: Update shows on it if a version is ready, and the keyboard and screen readers follow its prints.</summary>
     public void Made(BoardFrame frame)
     {
-        frame.Buttons.ShowUpdate(_updateLabel);
+        frame.Buttons.Update.Show(_updateLabel);
         frame.Views.Changed += (item, made) =>
         {
             if (made)

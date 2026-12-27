@@ -7,7 +7,7 @@ namespace Tack.Board.Prints;
 /// <summary>
 /// The first drawing of what needs the devices: when the board comes down
 /// before they are ready, a print (or the felt's wool, the frame's grain and
-/// the broom) stays out of sight, and fades in once it is drawn. All of it
+/// the corner buttons) stays out of sight, and fades in once it is drawn. All of it
 /// fades alike, so the board never changes at a stroke. Without devices at
 /// all, prints show as blank cards, so the board does not look empty.
 /// </summary>

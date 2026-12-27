@@ -16,7 +16,7 @@ public static class ClearLabels
     /// <summary>The broom's name: how many unkept prints it would clear.</summary>
     public static string Button(int count) => $"Clear {count} unkept {Items(count)}";
 
-    /// <summary>The broom's tooltip.</summary>
+    /// <summary>The broom's paper label.</summary>
     public static string Tip(int count) => $"Clear {count} {Items(count)}";
 
     /// <summary>What is said as the notice comes up.</summary>
