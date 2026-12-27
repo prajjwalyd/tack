@@ -39,8 +39,10 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="Headline" Style="{StaticResource SettingsRowTitle}" />
                         <TextBlock x:Name="Sub" Style="{StaticResource SettingsRowDescription}" Visibility="Collapsed" />
-                        <!-- Its words line up with those above: the link keeps 12 px of its own on their left. -->
-                        <HyperlinkButton x:Name="WhatsNew" Content="See what's new" Margin="-12,0,0,-4" Visibility="Collapsed" />
+                        <!-- A link in text, not a button: only its words, with nothing around them under the pointer. -->
+                        <TextBlock x:Name="WhatsNew" Style="{StaticResource SettingsRowTitle}" Margin="0,6,0,0" Visibility="Collapsed">
+                            <Hyperlink x:Name="WhatsNewLink" UnderlineStyle="None">See what's new</Hyperlink>
+                        </TextBlock>
                     </StackPanel>
                     <Button x:Name="ActionButton" Grid.Column="2" MinWidth="120" VerticalAlignment="Center" IsEnabled="False" />
                     <ProgressBar x:Name="Meter" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,12,0,4" Maximum="100" Visibility="Collapsed"
