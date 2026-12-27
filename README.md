@@ -7,6 +7,15 @@
 <p align="center"><b>The top of your screen, finally useful.</b><br>
 Tack is a small, native pinboard for Windows that hangs just above the top edge of your screen.</p>
 
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9PGM7K7TLC52">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg">
+      <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get Tack from the Microsoft Store">
+    </picture>
+  </a>
+</p>
+
 https://github.com/user-attachments/assets/79ab7e55-899b-4da7-8e59-b1ba82084323
 
 - **Snip the way you already do.** Win + Shift + S, Print Screen, or any tool
@@ -97,12 +106,15 @@ The details are in [docs/privacy.md](docs/privacy.md).
 
 ## Install
 
+Get Tack from the [Microsoft Store](https://apps.microsoft.com/detail/9PGM7K7TLC52),
+which also keeps it up to date. Or install it from GitHub:
+
 1. Download **Tack_…_x64-setup.exe** (or **…_arm64-setup.exe** on an ARM PC) from the [latest release](https://github.com/prajjwalyd/tack/releases/latest).
 2. Open it. Windows may say **"Windows protected your PC"**, because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
 3. Settings opens with a short welcome: Tack is in the tray, and the board waits just above the top of your screen.
 
-Tack updates itself: when a new version is out, Settings offers it, and one
-click installs it. Your board stays as it was.
+Installed from GitHub, Tack updates itself: when a new version is out, Settings
+offers it, and one click installs it. Your board stays as it was.
 
 Windows 11, on x64 or ARM. Tack 0.2 also ran on Windows 10; there it stays
 on 0.2, since the update needs Windows 11 and leaves 0.2 as it was.
