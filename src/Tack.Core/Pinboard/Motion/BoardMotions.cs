@@ -4,8 +4,8 @@ namespace Tack.Core.Pinboard.Motion;
 /// Every motion of a print as data, at the clock's speed: the pin-on, the
 /// keep press, the brass glint, the copied badge, the refresh flashes and
 /// their reduced variants. Each names the layer it moves. The fall and the
-/// quiet removal are <see cref="LeaveMotions"/>, the tip slip
-/// <see cref="TipMotions"/>, the flight <see cref="FlightPath"/>, the swing
+/// quiet removal are <see cref="LeaveMotions"/>, the notices and
+/// the tip <see cref="SlipMotions"/>, the flight <see cref="FlightPath"/>, the swing
 /// <see cref="Swing"/>. The tests hold every one of their times to its class
 /// (MotionPolicy in Tack.Core.Tests). Durations at Slow are in ms.
 /// </summary>

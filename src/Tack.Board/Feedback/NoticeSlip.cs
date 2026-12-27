@@ -7,10 +7,10 @@ namespace Tack.Board.Feedback;
 
 /// <summary>
 /// The short notice under the board ("Already pinned"...), a paper slip
-/// pinned to its bottom edge (<see cref="NoticeLook"/>), also said aloud: it
-/// eases in, stays up for its reading time, and fades out (it only fades
-/// under reduced motion). While the tip shows, the slip hangs under it,
-/// never over it. A notice that arrives while the board is tucked is held
+/// out from under its bottom edge (<see cref="NoticeLook"/>), also said aloud:
+/// it slides out, stays for its reading time, and slides back (it only fades
+/// under reduced motion). While the tip shows, the slip comes out from under
+/// that, never over it. A notice that arrives while the board is tucked is held
 /// and shown once the next reveal is at rest, unless it is older than two
 /// seconds by then; one that arrives before the board can draw waits for
 /// its devices; the tuck takes a shown one away at once. After a clear it
@@ -20,15 +20,9 @@ namespace Tack.Board.Feedback;
 /// without Undo, by its time or a tuck, the clear is let go (<c>dismiss</c>).
 /// UI thread only.
 /// </summary>
-/// <param name="tip">The one-time tip: the slip hangs under it while it shows.</param>
+/// <param name="tip">The one-time tip: the slip comes out from under it while it shows.</param>
 sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
 {
-    /// <summary>The slip hangs this far over the board's bottom edge, as the tip does.</summary>
-    const double Overlap = 12;
-
-    /// <summary>Room between the tip's foot and a slip hung under it.</summary>
-    const double UnderTip = 8;
-
     /// <summary>Reading time for the words on it. Class D.</summary>
     const double ShowMs = 1800;
 
@@ -92,7 +86,7 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         Show(ClearLabels.Shown, undo, dismiss, ClearLabels.Said(count));
     }
 
-    /// <summary>Undoes the clear the slip offers at once, Undo gone with it, while the slip fades out as ever; false if it offers none.</summary>
+    /// <summary>Undoes the clear the slip offers at once, Undo gone with it, while the slip goes as ever; false if it offers none.</summary>
     public bool TryUndo()
     {
         if (_undo is not { } undo)
@@ -102,7 +96,7 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         (_undo, _dismiss, _held) = (null, null, null);
         Dismiss();
         SetUndoPointer(false, false);
-        Fade();
+        Leave();
         undo();
         return true;
     }
@@ -182,7 +176,6 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         frame.Keyframer.Set(_look.Countdown, Channel.ScaleX, 1);
         frame.Keyframer.Set(_look.Visual, Channel.Opacity, 1);
         frame.Keyframer.Set(_look.Visual, Channel.Y, 0);
-        frame.Keyframer.Set(_look.Visual, Channel.Scale, 1);
     }
 
     /// <summary>The frame is let go of: the slip goes with it.</summary>
@@ -204,7 +197,8 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         if (_look is null)
         {
             _look = new NoticeLook(frame.Compositor, frame.Keyframer);
-            frame.Scene.Overlay.Children.InsertAtTop(_look.Visual);
+            // Behind the tip too.
+            frame.Scene.Under.Children.InsertAtBottom(_look.Visual);
         }
         var look = _look;
         board.Timers.Cancel(_showTimer);
@@ -223,16 +217,19 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
             frame.Keyframer.Set(look.Countdown, Channel.ScaleX, 1);
             if (!board.Reduced)
             {
-                frame.Keyframer.Play(NoticeMotions.Countdown(UndoShowMs).Sample(), look.Countdown);
+                frame.Keyframer.Play(SlipMotions.Countdown(UndoShowMs).Sample(), look.Countdown);
             }
         }
-        _motion = frame.Keyframer.Play(NoticeMotions.In(board.Clock, board.Reduced).Sample(), look.Visual);
+        // The last one may have left it faded or slid away.
+        frame.Keyframer.Set(look.Visual, Channel.Opacity, 1);
+        frame.Keyframer.Set(look.Visual, Channel.Y, 0);
+        _motion = frame.Keyframer.Play(SlipMotions.In(board.Clock, PaperSlip.OneLine, board.Reduced).Sample(), look.Visual);
         var stay = undo is null ? ShowMs : UndoShowMs;
-        _hideTimer = board.Timers.Later(MotionClock.Fixed(stay, "reading time for the text on it"), Fade);
+        _hideTimer = board.Timers.Later(MotionClock.Fixed(stay, "reading time for the text on it"), Leave);
     }
 
-    /// <summary>The slip fades out and is gone, and a clear it still offers is let go; one already on its way out goes on.</summary>
-    void Fade()
+    /// <summary>The slip slides back and is gone, and a clear it still offers is let go; one already on its way out goes on.</summary>
+    void Leave()
     {
         if (_hideTimer is null || _look is not { } look || board.Keyframer is not { } keyframer)
         {
@@ -240,7 +237,7 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         }
         board.Timers.Cancel(_hideTimer);
         _hideTimer = null;
-        _motion = keyframer.Play(NoticeMotions.Out(board.Clock, board.Reduced).Sample(), look.Visual, () =>
+        _motion = keyframer.Play(SlipMotions.Out(board.Clock, PaperSlip.OneLine, board.Reduced).Sample(), look.Visual, () =>
         {
             _motion = null;
             Hide();
@@ -248,10 +245,10 @@ sealed class NoticeSlip(BoardContext board, Announcer announcer, TipSlip tip)
         });
     }
 
-    /// <summary>Where the slip's top hangs: over the board's bottom edge, or under the tip while it shows.</summary>
-    double Top => tip.Foot is { } foot ? foot + UnderTip : Core.Pinboard.BoardMetrics.BoardHeight - Overlap;
+    /// <summary>Where the slip's top is: behind the frame, or behind the tip while it shows.</summary>
+    double Top => (tip.Foot ?? Core.Pinboard.BoardMetrics.BoardHeight) - PaperSlip.Tucked;
 
-    /// <summary>The tip came or went: a slip up hangs where it now should, and Undo is where it now is.</summary>
+    /// <summary>The tip came or went: a slip up goes where it now should, and Undo is where it now is.</summary>
     public void Rehang()
     {
         if (_look is not { } look || Showing is null || board.Frame is not { } frame)

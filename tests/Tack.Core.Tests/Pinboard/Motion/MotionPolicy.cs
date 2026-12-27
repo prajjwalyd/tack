@@ -52,16 +52,12 @@ static class MotionPolicy
         A("flight grow", 220, c => FlightTimes.At(c).Grow),
         new("flight decode wait", MotionClass.C, FlightPath.DecodeWaitMs, _ => MotionClock.Fixed(FlightPath.DecodeWaitMs, "a wait on the picture's decoding"),
             Why: "a wait on the picture's decoding, not choreography"),
-        A("tip delay", TipMotions.DelayMs, c => FlightTimes.At(c).TipDelay),
-        A("reduced tip delay", TipMotions.ReducedDelayMs, c => c.Scaled(TipMotions.ReducedDelayMs)),
-        A("tip in", 520, c => TipMotions.In(c).Duration),
-        A("reduced tip in", 200, c => TipMotions.ReducedIn(c).Duration),
-        A("tip out", 200, c => TipMotions.Out(c, reduced: false).Duration),
-        A("reduced tip out", 120, c => TipMotions.Out(c, reduced: true).Duration),
-        A("notice in", 200, c => NoticeMotions.In(c, reduced: false).Duration),
-        A("reduced notice in", 120, c => NoticeMotions.In(c, reduced: true).Duration),
-        A("notice out", 240, c => NoticeMotions.Out(c, reduced: false).Duration),
-        A("reduced notice out", 120, c => NoticeMotions.Out(c, reduced: true).Duration),
+        A("tip delay", SlipMotions.TipDelayMs, c => FlightTimes.At(c).TipDelay),
+        A("reduced tip delay", SlipMotions.ReducedTipDelayMs, c => c.Scaled(SlipMotions.ReducedTipDelayMs)),
+        A("slip in", 260, c => SlipMotions.In(c, 50, reduced: false).Duration),
+        A("reduced slip in", 120, c => SlipMotions.In(c, 50, reduced: true).Duration),
+        A("slip out", 200, c => SlipMotions.Out(c, 50, reduced: false).Duration),
+        A("reduced slip out", 120, c => SlipMotions.Out(c, 50, reduced: true).Duration),
     ];
 
     /// <summary>What <paramref name="timing"/> must be at the speed of <paramref name="clock"/>, by its class.</summary>
