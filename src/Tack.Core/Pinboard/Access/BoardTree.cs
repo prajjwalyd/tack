@@ -19,6 +19,7 @@ public static class BoardTree
     public const string TipKey = "tip";
     public const string TipWordsKey = "tip/words";
     public const string TipCloseKey = "tip/close";
+    public const string UpdateKey = "board/update";
     public const string ClearKey = "board/clear";
     public const string UndoKey = "notice/undo";
 
@@ -39,7 +40,7 @@ public static class BoardTree
     /// there to clear, and the notice's Undo follows the status line while it
     /// is offered (<paramref name="undo"/>).
     /// </summary>
-    public static AccessTree Build(IReadOnlyList<AccessPrint> listed, bool tip, int clear = 0, bool undo = false)
+    public static AccessTree Build(IReadOnlyList<AccessPrint> listed, bool tip, int clear = 0, bool undo = false, string? update = null)
     {
         var prints = listed.Select(entry => new AccessNode(AccessPart.Print, PrintKey(entry.Print.Id), entry.Print, entry.Index)
         {
@@ -49,6 +50,10 @@ public static class BoardTree
                 new AccessNode(AccessPart.Unpin, UnpinKey(entry.Print.Id), entry.Print, entry.Index),
             ],
         }).ToList();
+        if (update is not null)
+        {
+            prints.Add(new AccessNode(AccessPart.Update, UpdateKey) { UpdateLabel = update });
+        }
         if (clear > 0)
         {
             prints.Add(new AccessNode(AccessPart.Clear, ClearKey) { Count = clear });
@@ -76,7 +81,7 @@ public static class BoardTree
     {
         AccessPart.Board => AccessRole.List,
         AccessPart.Print => AccessRole.ListItem,
-        AccessPart.Keep or AccessPart.Unpin or AccessPart.TipClose or AccessPart.Clear or AccessPart.Undo => AccessRole.Button,
+        AccessPart.Keep or AccessPart.Unpin or AccessPart.TipClose or AccessPart.Update or AccessPart.Clear or AccessPart.Undo => AccessRole.Button,
         AccessPart.Status or AccessPart.TipWords => AccessRole.Text,
         _ => AccessRole.Group,
     };
@@ -86,7 +91,7 @@ public static class BoardTree
     {
         AccessPart.Board => "TackBoard",
         AccessPart.Print => "TackPrint",
-        AccessPart.Keep or AccessPart.Unpin or AccessPart.Clear => "TackPrintButton",
+        AccessPart.Keep or AccessPart.Unpin or AccessPart.Update or AccessPart.Clear => "TackPrintButton",
         AccessPart.Undo => "Button",
         AccessPart.Status => "TackStatusLine",
         AccessPart.Tip => "TackTip",
@@ -107,6 +112,7 @@ public static class BoardTree
         AccessPart.Status => statusLine,
         AccessPart.Tip => Labels.Tip,
         AccessPart.TipWords => Labels.TipWords,
+        AccessPart.Update => node.UpdateLabel!,
         AccessPart.Clear => ClearLabels.Button(node.Count),
         AccessPart.Undo => ClearLabels.Undo,
         _ => Labels.Close,
@@ -117,5 +123,5 @@ public static class BoardTree
         node.Part == AccessPart.Board && count == 0 ? Labels.EmptyBoard : string.Empty;
 
     /// <summary>Whether the keyboard can be on it: a print (one at a time, the row's roving focus) or a button Tab reaches.</summary>
-    public static bool IsFocusable(AccessPart part) => part is AccessPart.Print or AccessPart.TipClose or AccessPart.Clear or AccessPart.Undo;
+    public static bool IsFocusable(AccessPart part) => part is AccessPart.Print or AccessPart.TipClose or AccessPart.Update or AccessPart.Clear or AccessPart.Undo;
 }

@@ -27,6 +27,14 @@ sealed record Icon(float Grid, float Stroke, IconFigure[] Figures)
         ]),
     ]);
 
+    /// <summary>A download arrow above a short line.</summary>
+    public static Icon Update { get; } = new(18, 1.5f,
+    [
+        new((9, 4), false, [new(9, 10.5f)]),
+        new((5.8f, 7.6f), false, [new(9, 10.8f), new(12.2f, 7.6f)]),
+        new((5, 13.5f), false, [new(13, 13.5f)]),
+    ]);
+
     /// <summary>The corner clear button's broom: a handle, a closed head and two bristles.</summary>
     public static Icon Broom { get; } = new(18, 1.5f,
     [

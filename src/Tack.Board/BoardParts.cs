@@ -3,6 +3,7 @@ using Tack.Board.Feedback;
 using Tack.Board.Keys;
 using Tack.Board.Motion;
 using Tack.Board.Row;
+using Tack.Core.Pinboard.Input;
 using Tack.Core.Reveal;
 
 namespace Tack.Board;
@@ -19,6 +20,7 @@ namespace Tack.Board;
 sealed class BoardParts
 {
     readonly BoardContext _board;
+    string? _updateLabel;
 
     /// <param name="hint">Shows the empty board's card again if the board is empty, as its layout does.</param>
     public BoardParts(BoardContext board, Action<IReadOnlyList<string>> applyOrder, Action hint)
@@ -49,6 +51,36 @@ sealed class BoardParts
         board.Input.Keys = Keyboard;
         board.Input.Access = Access;
         board.Input.Pointer.Drags.Row = Drag;
+    }
+
+    /// <summary>Shows the available update across reveals, or removes the button when the offer ends.</summary>
+    public void ShowUpdate(string? label, Action open)
+    {
+        _board.OpenUpdates = label is null ? null : open;
+        if (_updateLabel == label)
+        {
+            return;
+        }
+        _updateLabel = label;
+        _board.Frame?.Buttons.ShowUpdate(label);
+        if (label is null)
+        {
+            Keyboard.Focus.Leave(KeyStop.Update);
+        }
+        Access.RowChanged();
+    }
+
+    public void Made(BoardFrame frame)
+    {
+        frame.Buttons.ShowUpdate(_updateLabel);
+        frame.Views.Changed += (item, made) =>
+        {
+            if (made)
+            {
+                Keyboard.Focus.Woke(item);
+            }
+            Access.RowChanged();
+        };
     }
 
     /// <summary>The keys, the roving focus and its ring.</summary>

@@ -27,6 +27,9 @@ public enum AccessPart
     /// <summary>The tip's close button.</summary>
     TipClose,
 
+    /// <summary>Open Settings at Updates while a release is available.</summary>
+    Update,
+
     /// <summary>The broom in the felt's corner (Clear board): the list's last child, after the prints.</summary>
     Clear,
 

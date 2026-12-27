@@ -53,6 +53,9 @@ sealed class ButtonKeys
                 _tip.Close();
                 _focus.Leave(KeyStop.Tip);
                 return true;
+            case KeyStop.Update when _board.Revealed && _board.OpenUpdates is { } open:
+                open();
+                return true;
             case KeyStop.Clear:
                 return Clear();
             case KeyStop.Undo:

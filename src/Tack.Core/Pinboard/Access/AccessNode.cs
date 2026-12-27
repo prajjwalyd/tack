@@ -16,5 +16,7 @@ public sealed record AccessNode(AccessPart Part, string Key, Print? Print = null
     /// <summary>The broom's: how many unkept prints it would clear.</summary>
     public int Count { get; init; }
 
+    public string? UpdateLabel { get; init; }
+
     public AccessRole Role => BoardTree.RoleOf(Part);
 }

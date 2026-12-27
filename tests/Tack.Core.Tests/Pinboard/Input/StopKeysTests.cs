@@ -14,6 +14,18 @@ public class StopKeysTests
     static KeyboardCommand To(KeyStop stop) => new(KeyboardAction.ToStop, (int)stop);
 
     [Fact]
+    public void Update_precedes_Clear_and_works_on_an_empty_board()
+    {
+        KeyStop[] both = [KeyStop.Clear, KeyStop.Update];
+        Assert.Equal(To(KeyStop.Update), Press(BoardKey.Tab, KeyStop.Row, both));
+        Assert.Equal(To(KeyStop.Clear), Press(BoardKey.Tab, KeyStop.Update, both));
+        Assert.Equal(To(KeyStop.Update), Press(BoardKey.Tab, KeyStop.Clear, both, KeyModifiers.Shift));
+        Assert.Equal(To(KeyStop.Update), StopKeys.Decide(BoardKey.Tab, KeyModifiers.None, false, -1, 0, KeyStop.Row, [KeyStop.Update]));
+        Assert.Equal(new KeyboardCommand(KeyboardAction.Press, (int)KeyStop.Update), Press(BoardKey.Enter, KeyStop.Update, both));
+        Assert.Equal(KeyboardAction.Stay, Press(BoardKey.Enter, KeyStop.Update, both, repeat: true).Action);
+    }
+
+    [Fact]
     public void Tab_and_Shift_Tab_go_between_the_row_and_the_close_button()
     {
         Assert.Equal(To(KeyStop.Tip), Press(BoardKey.Tab, KeyStop.Row));

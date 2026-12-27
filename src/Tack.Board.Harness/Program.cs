@@ -5,6 +5,7 @@ using Tack.Core.Prints;
 using Tack.Core.Settings;
 using Tack.Core.Reveal;
 using Tack.Core.Threading;
+using Tack.Core.Updates;
 using Tack.Services.Pinboard;
 
 namespace Tack.Board.Harness;
@@ -48,6 +49,10 @@ static class Program
         var actions = new FakeActions(feed, look) { TakesKeyboard = options.Keyboard };
         actions.Use(prints);
         using var board = new CompositionBoard(ui, actions, feed, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
+        if (options.Update is { } version)
+        {
+            board.ShowUpdate(UpdateWords.BoardLabel(UpdateStatus.Found(version, null, 0)), () => HarnessLog.Write("open updates"));
+        }
         actions.KeyboardWindow = () => board.KeyboardWindow;
         var scenes = new HarnessScenes(board, actions, look, ui, BoardSizes.Scale(options.Size ?? settings.BoardSize));
         board.Measured += line => HarnessLog.Write(line);

@@ -7,6 +7,7 @@ namespace Tack.Board.Harness;
 /// What the harness was asked, from its command line:
 /// <list type="bullet">
 /// <item><c>--prints N</c>: a synthetic board of N prints (photos, notes, files), made in memory.</item>
+/// <item><c>--update VERSION</c>: show a synthetic update and log presses.</item>
 /// <item><c>--home DIR</c>: the prints and look of a Tack home (DIR\Roaming\board.json), read as Tack restores them.</item>
 /// <item><c>--make-home DIR</c>: writes a synthetic home of <c>--prints N</c> there and exits, for the measuring scripts to run Tack on too.</item>
 /// <item><c>--felt</c>, <c>--frame</c>, <c>--paper</c>: the look (a preset's id, "accent" or "#rrggbb" for the felt).</item>
@@ -22,6 +23,8 @@ namespace Tack.Board.Harness;
 sealed record HarnessOptions
 {
     public int Prints { get; init; } = 8;
+
+    public string? Update { get; init; }
 
     public string? Home { get; init; }
 
@@ -77,6 +80,7 @@ sealed record HarnessOptions
             options = args[i] switch
             {
                 "--prints" => options with { Prints = int.Parse(Next(), CultureInfo.InvariantCulture) },
+                "--update" => options with { Update = Next() },
                 "--home" => options with { Home = Path.GetFullPath(Next()) },
                 "--make-home" => options with { MakeHome = Path.GetFullPath(Next()) },
                 "--felt" => options with { Felt = Next() },

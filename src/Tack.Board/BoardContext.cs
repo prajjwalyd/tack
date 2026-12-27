@@ -22,6 +22,8 @@ sealed class BoardContext(IUiQueue ui, IBoardActions actions, PrintRow row, Moti
 
     public IBoardActions Actions { get; } = actions;
 
+    public Action? OpenUpdates { get; set; }
+
     public PrintRow Row { get; } = row;
 
     /// <summary>The Speed setting's scale, for every duration on the board.</summary>

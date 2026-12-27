@@ -9,6 +9,9 @@ public enum KeyStop
     /// <summary>The one-time tip's close button, while the tip shows.</summary>
     Tip,
 
+    /// <summary>Open Settings at Updates while a release is available.</summary>
+    Update,
+
     /// <summary>The broom in the felt's corner, while there are unkept prints to clear.</summary>
     Clear,
 

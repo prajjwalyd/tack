@@ -55,6 +55,7 @@ sealed class AccessActions(BoardContext board, BoardKeyboard keys, AccessScene s
     static KeyStop? StopOf(AccessNode node) => node.Part switch
     {
         AccessPart.TipClose => KeyStop.Tip,
+        AccessPart.Update => KeyStop.Update,
         AccessPart.Clear => KeyStop.Clear,
         AccessPart.Undo => KeyStop.Undo,
         _ => null,
