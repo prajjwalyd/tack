@@ -34,7 +34,7 @@ public sealed class UpdaterState(UpdateStatus? status = null)
     public void Checked(UpdateOffer? offer, long nowMs)
     {
         _offer = offer;
-        Status = offer is null ? UpdateStatus.UpToDate(nowMs) : UpdateStatus.Found(offer.Version, offer.Notes, nowMs);
+        Status = offer is null ? UpdateStatus.UpToDate(nowMs) : UpdateStatus.Found(offer.Version, nowMs);
     }
 
     /// <summary>

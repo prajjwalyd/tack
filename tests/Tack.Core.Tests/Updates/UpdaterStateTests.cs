@@ -4,7 +4,7 @@ namespace Tack.Core.Tests.Updates;
 
 public class UpdaterStateTests
 {
-    static readonly UpdateOffer s_offer = new("0.3.1", "new", new Uri("https://example.test/Tack.exe"), "c2ln");
+    static readonly UpdateOffer s_offer = new("0.3.1", new Uri("https://example.test/Tack.exe"), "c2ln");
 
     static UpdaterState In(UpdatePhase phase) => new(new UpdateStatus { State = phase });
 
@@ -63,7 +63,7 @@ public class UpdaterStateTests
 
         state.BeginCheck(automatic: false, settingOn: true);
         state.Checked(s_offer, 8);
-        Assert.Equal(UpdateStatus.Found("0.3.1", "new", 8), state.Status);
+        Assert.Equal(UpdateStatus.Found("0.3.1", 8), state.Status);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class UpdaterStateTests
 
         state.Fail(UpdateFailures.Signature);
 
-        Assert.Equal((UpdatePhase.Error, "0.3.1", null, null), (state.Status.State, state.Status.Version, state.Status.Notes, state.Status.Progress));
+        Assert.Equal((UpdatePhase.Error, "0.3.1", null), (state.Status.State, state.Status.Version, state.Status.Progress));
         Assert.Equal(UpdateFailures.Signature, state.Status.Error);
         Assert.Equal(8, state.Status.CheckedAt);
         Assert.Null(state.BeginInstall());

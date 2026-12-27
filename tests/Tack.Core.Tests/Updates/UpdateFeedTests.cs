@@ -12,7 +12,6 @@ public class UpdateFeedTests
     static ReleaseFeed Feed(string version, string url = "https://example.test/Tack_x64-setup.exe", string? signature = "c2ln") => new()
     {
         Version = version,
-        Notes = "new",
         Platforms = new() { ["windows-x86_64"] = new FeedPlatform { Url = url, Signature = signature } },
     };
 
@@ -22,7 +21,6 @@ public class UpdateFeedTests
         var feed = UpdateFeed.Read(RealFeed());
 
         Assert.Equal("0.2.0", feed.Version);
-        Assert.Equal("", feed.Notes);
         Assert.Equal(4, feed.Platforms!.Count);
         var x64 = feed.Platforms["windows-x86_64"];
         Assert.Equal("https://github.com/prajjwalyd/tack/releases/download/v0.2.0/Tack_0.2.0_x64-setup.exe", x64.Url);
@@ -36,7 +34,6 @@ public class UpdateFeedTests
 
         var offer = UpdateFeed.Offer(feed, "0.1.9", Architecture.Arm64)!;
         Assert.Equal("0.2.0", offer.Version);
-        Assert.Null(UpdateStatus.CleanNotes(offer.Notes));
         Assert.Equal("https://github.com/prajjwalyd/tack/releases/download/v0.2.0/Tack_0.2.0_arm64-setup.exe", offer.Url.ToString());
         Assert.Equal("Tack_0.2.0_arm64-setup.exe", UpdateFeed.InstallerName(offer.Url));
 
@@ -56,7 +53,7 @@ public class UpdateFeedTests
     public void A_newer_version_is_offered_without_its_v()
     {
         var offer = UpdateFeed.Offer(Feed("v0.3.1"), "0.3.0", Architecture.X64)!;
-        Assert.Equal(("0.3.1", "new", "c2ln"), (offer.Version, offer.Notes, offer.Signature));
+        Assert.Equal(("0.3.1", "c2ln"), (offer.Version, offer.Signature));
         // A pre-release is below its release.
         Assert.Null(UpdateFeed.Offer(Feed("0.3.0-beta.1"), "0.3.0", Architecture.X64));
         Assert.NotNull(UpdateFeed.Offer(Feed("0.3.0"), "0.3.0-beta.1", Architecture.X64));

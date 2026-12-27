@@ -41,7 +41,7 @@ static class Samples
         Pending = [new Asking("k2", "tablet", "tablet.netbird.cloud", "100.64.0.9", "0427", 1_700_000_000_500)],
     };
 
-    public static readonly UpdateStatus Update = UpdateStatus.Found("0.3.2", "Fixes — and \"quotes\" too.\nNew line.", 1_700_000_001_000);
+    public static readonly UpdateStatus Update = UpdateStatus.Found("0.3.2", 1_700_000_001_000);
 
     public static IEnumerable<LinkMessage> All() =>
     [

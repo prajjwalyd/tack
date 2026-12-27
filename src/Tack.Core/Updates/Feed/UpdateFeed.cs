@@ -69,7 +69,7 @@ public static class UpdateFeed
         {
             throw new UpdateFailureException(UpdateFailure.Server, "the installer has no signature");
         }
-        return newest > running ? new UpdateOffer(newest.ToString(), feed.Notes, url, installer.Signature) : null;
+        return newest > running ? new UpdateOffer(newest.ToString(), url, installer.Signature) : null;
     }
 
     /// <summary>

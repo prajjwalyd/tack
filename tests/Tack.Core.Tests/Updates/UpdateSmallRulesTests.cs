@@ -34,7 +34,7 @@ public class UpdateSmallRulesTests
     public void The_tray_item_names_the_version_that_is_ready()
     {
         Assert.Equal("Check for updates…", UpdateWords.TrayLabel(UpdateStatus.Idle));
-        var found = UpdateStatus.Found("0.3.1", null, 5);
+        var found = UpdateStatus.Found("0.3.1", 5);
         Assert.Equal("Update available: v0.3.1", UpdateWords.TrayLabel(found));
         Assert.Equal("Check for updates…", UpdateWords.TrayLabel(found with { State = UpdatePhase.Downloading }));
         Assert.Equal("Check for updates…", UpdateWords.TrayLabel(found.Failed(UpdateFailures.Network)));

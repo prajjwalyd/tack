@@ -51,7 +51,7 @@ static class Program
         using var board = new CompositionBoard(ui, actions, feed, new BoardOptions(options.Theme, options.Reduced ? true : null, options.Grace));
         if (options.Update is { } version)
         {
-            board.ShowUpdate(UpdateWords.BoardLabel(UpdateStatus.Found(version, null, 0)), () => HarnessLog.Write("open updates"));
+            board.ShowUpdate(UpdateWords.BoardLabel(UpdateStatus.Found(version, 0)), () => HarnessLog.Write("open updates"));
         }
         actions.KeyboardWindow = () => board.KeyboardWindow;
         var scenes = new HarnessScenes(board, actions, look, ui, BoardSizes.Scale(options.Size ?? settings.BoardSize));
