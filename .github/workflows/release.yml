@@ -187,7 +187,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
           ./scripts/release/New-LatestJson.ps1 -Version $version -Tag $env:TAG -Repository $env:GITHUB_REPOSITORY `
-            -X64Signature "signatures/$x64" -Arm64Signature "signatures/$arm64" -OutFile latest.json
+            -X64Signature "signatures/$x64" -Arm64Signature "signatures/$arm64" -OutFile latest.json `
+            -Notes "See what's new: https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
           gh release upload $env:TAG latest.json --clobber --repo $env:GITHUB_REPOSITORY
 
   # Checks latest.json before anyone publishes the draft: a release whose

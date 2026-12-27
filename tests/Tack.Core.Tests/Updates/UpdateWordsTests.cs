@@ -13,7 +13,7 @@ public class UpdateWordsTests
     [Fact]
     public void Only_a_ready_release_with_a_version_has_a_board_button()
     {
-        var ready = UpdateStatus.Found("1.2.3", null, Now);
+        var ready = UpdateStatus.Found("1.2.3", Now);
         Assert.Equal("Update to 1.2.3", UpdateWords.BoardLabel(ready));
         Assert.Null(UpdateWords.BoardLabel(ready with { Version = null }));
         foreach (var phase in Enum.GetValues<UpdatePhase>().Where(phase => phase != UpdatePhase.Available))
@@ -55,7 +55,7 @@ public class UpdateWordsTests
     [Fact]
     public void A_new_version_is_offered_to_install()
     {
-        var view = Describe(UpdateStatus.Found("0.3.1", null, Now));
+        var view = Describe(UpdateStatus.Found("0.3.1", Now));
 
         Assert.Equal(("Version 0.3.1 is available", "Tack restarts to finish installing it"), (view.Title, view.Sub));
         Assert.Equal(new UpdateButton("Install", UpdateAction.Install, Accent: true), view.Button);
@@ -64,7 +64,7 @@ public class UpdateWordsTests
     [Fact]
     public void A_download_shows_how_far_it_is_when_that_is_known()
     {
-        var found = UpdateStatus.Found("0.3.1", null, Now);
+        var found = UpdateStatus.Found("0.3.1", Now);
 
         var known = Describe(found with { State = UpdatePhase.Downloading, Progress = 0.425 });
         Assert.Equal(("Downloading version 0.3.1…", "43%"), (known.Title, known.Sub));
@@ -79,7 +79,7 @@ public class UpdateWordsTests
     [Fact]
     public void Installing_slides_and_says_Tack_restarts()
     {
-        var view = Describe(UpdateStatus.Found("0.3.1", null, Now) with { State = UpdatePhase.Installing });
+        var view = Describe(UpdateStatus.Found("0.3.1", Now) with { State = UpdatePhase.Installing });
 
         Assert.Equal(("Installing version 0.3.1…", "Tack restarts when it is done"), (view.Title, view.Sub));
         Assert.Equal(new UpdateButton("Installing…", UpdateAction.None, Busy: true), view.Button);

@@ -3,14 +3,15 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Tack.Core.Settings;
 using Tack.Core.Updates;
+using Tack.Windows.Shell;
 
 namespace Tack.Settings.Sections;
 
 /// <summary>
 /// About and updates: this version of Tack, the "check when Tack starts" switch, and a
 /// row saying how updates stand (<see cref="UpdateWords"/>) with the one
-/// button that fits: check, install, or nothing while it works. The release
-/// notes are the update server's text, so they are only ever shown as text.
+/// button that fits: check, install, or nothing while it works. A new version
+/// links to its page, where its notes are.
 /// Until an updater is handed over (<see cref="Use"/>) the row shows "Check
 /// for updates" with its button off. The Store build shows only its version.
 /// </summary>
@@ -20,11 +21,13 @@ public sealed partial class UpdatesSection : UserControl, ISettingsSection
     IUpdater? _updater;
     UpdateStatus _status = UpdateStatus.Idle;
     UpdatePhase? _shown;
+    string? _page;
 
     public UpdatesSection()
     {
         InitializeComponent();
         ActionButton.Click += OnAction;
+        WhatsNew.Click += (_, _) => ShellLauncher.OpenUrl(_page!);
     }
 
     public string Id => "updates";
@@ -80,7 +83,8 @@ public sealed partial class UpdatesSection : UserControl, ISettingsSection
         Sub.Visibility = view.Sub.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowButton(view.Button);
         ShowMeter(view.Meter);
-        ShowNotes(status);
+        _page = ReleasePage.Of(status);
+        WhatsNew.Visibility = _page is null ? Visibility.Collapsed : Visibility.Visible;
 
         if (_shown is { } shown && shown != status.State)
         {
@@ -104,19 +108,6 @@ public sealed partial class UpdatesSection : UserControl, ISettingsSection
         Meter.Visibility = meter is null ? Visibility.Collapsed : Visibility.Visible;
         Meter.IsIndeterminate = meter is { Fraction: null };
         Meter.Value = meter?.Fraction is { } fraction ? fraction * 100 : 0;
-    }
-
-    void ShowNotes(UpdateStatus status)
-    {
-        var text = status.Notes?.Trim() ?? string.Empty;
-        var shown = text.Length > 0 && !string.IsNullOrEmpty(status.Version);
-        Notes.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-        NotesTitle.Text = shown ? $"What's new in {status.Version}" : string.Empty;
-        AutomationProperties.SetName(Notes, NotesTitle.Text);
-        if (NotesText.Text != text)
-        {
-            NotesText.Text = text;
-        }
     }
 
     /// <summary>Check or install, as the button says; the next phase shows at once and the answer settles it.</summary>
