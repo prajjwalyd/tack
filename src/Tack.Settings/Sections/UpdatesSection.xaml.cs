@@ -27,7 +27,7 @@ public sealed partial class UpdatesSection : UserControl, ISettingsSection
     {
         InitializeComponent();
         ActionButton.Click += OnAction;
-        WhatsNew.Click += (_, _) => ShellLauncher.OpenUrl(_page!);
+        WhatsNewLink.Click += (_, _) => ShellLauncher.OpenUrl(_page!);
     }
 
     public string Id => "updates";
