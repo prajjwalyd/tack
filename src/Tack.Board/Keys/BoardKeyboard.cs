@@ -17,7 +17,7 @@ namespace Tack.Board.Keys;
 /// (<see cref="KeyboardMove"/>); Enter copies, Ctrl+Enter opens, K keeps,
 /// Delete unpins, the menu key or Shift+F10 opens the menu under the print, Esc
 /// tucks, and Tab goes round the row and the buttons that show (the tip's
-/// close, the broom, Undo), which Enter or Space presses; Ctrl+Z undoes a clear
+/// close, the broom, Update, Undo), which Enter or Space presses; Ctrl+Z undoes a clear
 /// (<see cref="StopKeys"/>). A pointer press hides the ring until the next key.
 /// When the focused print is unpinned the next one takes the focus, else the
 /// previous. On tuck the board lets go and the keyboard goes back to the app

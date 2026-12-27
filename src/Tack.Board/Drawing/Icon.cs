@@ -27,23 +27,6 @@ sealed record Icon(float Grid, float Stroke, IconFigure[] Figures)
         ]),
     ]);
 
-    /// <summary>A download arrow above a short line.</summary>
-    public static Icon Update { get; } = new(18, 1.5f,
-    [
-        new((9, 4), false, [new(9, 10.5f)]),
-        new((5.8f, 7.6f), false, [new(9, 10.8f), new(12.2f, 7.6f)]),
-        new((5, 13.5f), false, [new(13, 13.5f)]),
-    ]);
-
-    /// <summary>The corner clear button's broom: a handle, a closed head and two bristles.</summary>
-    public static Icon Broom { get; } = new(18, 1.5f,
-    [
-        new((12.5f, 4.5f), false, [new(8.5f, 9)]),
-        new((7, 7.8f), true, [new(11, 11.1f), new(8.2f, 14), new(4, 10.4f)]),
-        new((6.8f, 9.8f), false, [new(5.7f, 11.1f)]),
-        new((8.5f, 11.3f), false, [new(7.4f, 12.5f)]),
-    ]);
-
     /// <summary>The copied badge's check.</summary>
     public static Icon Check { get; } = new(28, 1.9f, [new((9.6f, 14.4f), false, [new(12.6f, 17.4f), new(18.5f, 10.8f)])]);
 

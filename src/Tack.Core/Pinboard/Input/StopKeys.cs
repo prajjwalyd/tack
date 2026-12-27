@@ -3,8 +3,8 @@ namespace Tack.Core.Pinboard.Input;
 /// <summary>
 /// The board's keys with its buttons, as a pure rule. Tab (Shift+Tab back)
 /// goes round the places the keyboard can be (<see cref="KeyStop"/>): the
-/// row, then whichever of the tip's close button, the broom and the notice's
-/// Undo show now; with none of them, Tab stays in the row. On a button,
+/// row, then whichever of the tip's close button, Update, the broom and the
+/// notice's Undo show now; with none of them, Tab stays in the row. On a button,
 /// Enter or Space presses it, Esc still tucks, and the arrows, Home and End
 /// go back to the row and move along it; the row's other keys, and those
 /// with Ctrl that move the print itself, do nothing there, so nothing acts on

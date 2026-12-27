@@ -9,139 +9,116 @@ using Windows.UI.Composition;
 namespace Tack.Board.Feedback;
 
 /// <summary>
-/// A round button in the felt's bottom right corner, under the veil so it
-/// dims with the board while folding. Faint at rest, brighter on the board,
-/// fully lit on hover or keyboard focus. UI thread only.
+/// A button filling one of the felt's bottom corners (<see cref="CornerGlass"/>):
+/// Update at the left, the broom at the right. It lies on the board under the
+/// veil, so it dims with the rest while the board folds. The pointer or the
+/// keyboard on it lights it and brings its paper label beside it. Made with
+/// the frame. UI thread only.
 /// </summary>
 sealed class CornerButton
 {
-    /// <summary>How far the baked rim reaches past the disc, px.</summary>
-    const float RimMargin = 12;
-
-    /// <summary>From the frame's inner edge to the disc, logical px.</summary>
-    const double Inset = 8;
-
-    const float Rest = 0.3f;
-    const float OnBoard = 0.75f;
-
-    readonly Icon _icon;
-    readonly ChromeWidth _width;
-    double _shift;
+    readonly bool _left;
     readonly ContainerVisual _visual;
-    readonly ContainerVisual _art;
-    readonly CompositionSurfaceBrush _rim;
+    readonly SpriteVisual _art;
     readonly CompositionSurfaceBrush _face;
-    readonly KeyboardRing _ring;
+    readonly PaperTip _tip;
     Painting? _painting;
-    bool _shown;
-    bool _overBoard;
     bool _over;
     bool _focused;
 
-    public CornerButton(Compositor compositor, ContainerVisual board, Visual veil, ChromeWidth width, Icon icon)
+    public CornerButton(ContainerVisual board, Visual veil, ChromeWidth width, MotionKit kit, bool left)
     {
-        (_width, _icon) = (width, icon);
-        var size = (float)BoardHits.ButtonSize;
+        _left = left;
+        var compositor = board.Compositor;
         _visual = compositor.CreateContainerVisual();
-        _visual.Size = new Vector2(size);
+        _visual.Size = new Vector2((float)BoardCorners.Size);
         _visual.IsVisible = false;
-        _visual.Opacity = Rest;
-        _art = compositor.CreateContainerVisual();
+        _face = compositor.CreateSurfaceBrush();
+        _face.Stretch = CompositionStretch.Fill;
+        _art = compositor.CreateSpriteVisual();
+        _art.Brush = _face;
+        _art.Size = new Vector2((float)CornerGlass.PictureSize);
+        _art.Offset = new Vector3(-CornerGlass.Margin, -CornerGlass.Margin, 0);
         _visual.Children.InsertAtTop(_art);
-        _rim = Sprite(compositor, new Vector2(size + 2 * RimMargin), new Vector3(-RimMargin, -RimMargin, 0));
-        _face = Sprite(compositor, new Vector2(size), Vector3.Zero);
-        _ring = new KeyboardRing(_visual, KeyboardRing.CardOutset, size / 2 + KeyboardRing.CardOutset);
-        _ring.Fit(size, size);
+        _tip = new PaperTip(_visual, kit, left);
         // Under the veil, so it dims with the rest of the board while folding.
         board.Children.InsertBelow(_visual, veil);
         // In the corner as it is drawn, so it goes along while the board glides to a new width.
-        var (x, y) = At(0);
-        width.Corner(_visual, x, y);
+        var across = left ? BoardMetrics.FrameWidth : -BoardMetrics.FrameWidth - BoardCorners.Size;
+        width.Corner(_visual, left, across, BoardMetrics.ElementHeight - BoardMetrics.FrameWidth - BoardCorners.Size);
     }
 
-    /// <summary>Where the disc is on the board, logical px from the board's top left (the hinged layer's, 24 above the screen edge).</summary>
-    public (double X, double Y) At(double width) =>
-        (width - _shift - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize,
-         BoardMetrics.ElementHeight - BoardMetrics.FrameWidth - Inset - BoardHits.ButtonSize);
-
-    /// <summary>Its pictures, which come with the devices.</summary>
+    /// <summary>Its picture, which comes with the devices.</summary>
     public Visual Art => _art;
 
     /// <summary>Whether it shows.</summary>
-    public bool Shown => _shown;
+    public bool Shown => Label is not null;
 
-    /// <summary>Leave room for the broom on the right while both buttons show.</summary>
-    public void Show(bool shown, bool beside = false)
+    /// <summary>What its paper label says; null while it is hidden.</summary>
+    public string? Label { get; private set; }
+
+    /// <summary>Shows it, labelled <paramref name="label"/>, or hides it (null): then nothing is under the pointer.</summary>
+    public void Show(string? label)
     {
-        var shift = beside ? BoardHits.ButtonSize + Inset : 0;
-        if (shift != _shift)
+        if (label == Label)
         {
-            _shift = shift;
-            var (x, y) = At(0);
-            _width.Corner(_visual, x, y);
-            _over = false;
-            Paint();
+            return;
         }
-        _shown = shown;
-        _visual.IsVisible = _shown;
-        if (!_shown && _over)
-        {
-            _over = false;
-            Paint();
-        }
+        Label = label;
+        _visual.IsVisible = Shown;
+        _over &= Shown;
+        // A tooltip already up is written again: the count in it changed.
+        Changed();
     }
 
     /// <summary>Draws it from <paramref name="painting"/>'s pictures, or nothing without them.</summary>
     public void Paint(Painting? painting)
     {
         _painting = painting;
-        _rim.Surface = painting is null || painting.Theme.IsHighContrast ? null : painting.Plain("button");
-        if (painting is not null)
-        {
-            _ring.Repaint(painting.Theme);
-        }
+        _tip.Release();
         Paint();
     }
 
-    /// <summary>The pointer is on the board (<paramref name="overBoard"/>) and on the button (<paramref name="over"/>), or not.</summary>
-    public void Pointer(bool overBoard, bool over)
+    /// <summary>The pointer is on it, or not.</summary>
+    public void Pointer(bool over)
     {
-        over &= _shown;
-        if (overBoard == _overBoard && over == _over)
+        over &= Shown;
+        if (over != _over)
         {
-            return;
+            _over = over;
+            Changed();
         }
-        (_overBoard, _over) = (overBoard, over);
-        Paint();
     }
 
-    /// <summary>The keyboard is on the button, ringed and lit as under the pointer, or not.</summary>
+    /// <summary>The keyboard is on it, ringed and lit as under the pointer, or not.</summary>
     public void SetFocused(bool on)
     {
-        _focused = on;
-        if (_painting is { } painting)
+        if (on != _focused)
         {
-            _ring.Show(on, painting.Theme);
+            _focused = on;
+            Changed();
         }
+    }
+
+    /// <summary>It was pressed: its label goes until the pointer or the keyboard comes to it again.</summary>
+    public void HideTip() => _tip.Hide();
+
+    /// <summary>The board has gone and stopped its motions.</summary>
+    public void Settle() => _tip.Settle();
+
+    void Changed()
+    {
         Paint();
+        if ((_over || _focused) && Label is { } label && _painting is { } painting)
+        {
+            _tip.Show(label, painting);
+        }
+        else
+        {
+            _tip.Hide();
+        }
     }
 
-    void Paint()
-    {
-        var lit = _over || _focused;
-        _visual.Opacity = lit ? 1 : _overBoard ? OnBoard : Rest;
-        _face.Surface = _painting is { } p ? p.Pictures.Corner(_icon, lit, p.Theme, p.Scale) : null;
-    }
-
-    CompositionSurfaceBrush Sprite(Compositor compositor, Vector2 size, Vector3 offset)
-    {
-        var brush = compositor.CreateSurfaceBrush();
-        brush.Stretch = CompositionStretch.Fill;
-        var sprite = compositor.CreateSpriteVisual();
-        sprite.Brush = brush;
-        sprite.Size = size;
-        sprite.Offset = offset;
-        _art.Children.InsertAtTop(sprite);
-        return brush;
-    }
+    void Paint() =>
+        _face.Surface = Shown && _painting is { } p ? p.Pictures.Corner(_left, _over || _focused, _focused, p.Theme, p.Scale) : null;
 }

@@ -65,6 +65,11 @@ sealed class KeyboardRing(ContainerVisual parent, double outset, double radius)
         }
     }
 
+    /// <summary>The ring's colour and its hairlines', which high contrast has none of.</summary>
+    public static (Rgba? Edge, Rgba Ring) Colours(BoardTheme theme) => theme.IsHighContrast
+        ? (null, theme.Highlight)
+        : (theme.IsDark ? new Rgba(0, 0, 0, 0.72) : new Rgba(0, 20, 10, 0.66), new Rgba(255, 255, 255, 0.96));
+
     void Make()
     {
         var compositor = parent.Compositor;
@@ -102,10 +107,8 @@ sealed class KeyboardRing(ContainerVisual parent, double outset, double radius)
     void Paint(BoardTheme theme)
     {
         var compositor = parent.Compositor;
-        var contrast = theme.IsHighContrast;
-        var edge = theme.IsDark ? new Rgba(0, 0, 0, 0.72) : new Rgba(0, 20, 10, 0.66);
-        var ring = contrast ? theme.Highlight : new Rgba(255, 255, 255, 0.96);
-        _sprites![0].StrokeBrush = _sprites[2].StrokeBrush = contrast ? null : compositor.CreateColorBrush(edge.ToColor());
+        var (edge, ring) = Colours(theme);
+        _sprites![0].StrokeBrush = _sprites[2].StrokeBrush = edge is { } hairlines ? compositor.CreateColorBrush(hairlines.ToColor()) : null;
         _sprites[1].StrokeBrush = compositor.CreateColorBrush(ring.ToColor());
     }
 }
