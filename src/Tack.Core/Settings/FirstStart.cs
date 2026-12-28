@@ -7,7 +7,8 @@ namespace Tack.Core.Settings;
 /// welcome so a new user learns that Tack is in the tray and how to bring the
 /// board down. Only a start that found no board.json at all is one: an
 /// upgrade from 0.2 or 0.3 has the person's board.json, and so does every
-/// later start, Windows' at sign-in included, which stays silent.
+/// later start, which opens Settings only when made by hand
+/// (<see cref="QuietStart"/>).
 /// </summary>
 public static class FirstStart
 {

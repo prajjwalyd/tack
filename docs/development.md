@@ -290,10 +290,10 @@ Tack is two programs in one folder:
   the frame first (the bare felt comes down at once) while a worker
   thread makes the devices (D3D11 single-threaded) and decodes the prints,
   which are drawn when ready and fade in. After a tuck it keeps everything for
-  a grace of 3 minutes, so the next reveal is warm, and then lets it all go.
+  a grace of 2 minutes, so the next reveal is warm, and then lets it all go.
 - **Tack.Settings.exe** (`src/Tack.Settings`) is the Settings window, a WinUI 3
   program. Tack starts it when Settings is opened (the tray, a device asking
-  to use the board, Tack started again while it runs, its very first start)
+  to use the board, Tack started by hand, its very first start)
   with `--page <id>`, and `--quiet` to show it without taking the keyboard,
   and it quits when its window closes or the pipe does. WinUI never gives
   back a closed window's memory, so a program that ends is how Settings
@@ -308,9 +308,14 @@ and its title, `AppIdentity.WindowName` (which names the copy, so a
 development Tack never answers the installed one), lets that process take
 the foreground (`AllowSetForegroundWindow`; it may, having just been started
 by the person) and posts it a registered message (`SecondLaunch`), then
-leaves. The very first start on a PC, one that finds no board.json at all
-(`FirstStart`; an upgrade from 0.2 or 0.3 has one, and so does every start at
-sign-in after it), saves `welcome: true` and opens Settings, which shows a
+leaves. Started by hand while it is not running, Tack opens Settings too, so
+opening it always shows something. A start nobody waits for passes
+`--background` (`QuietStart`) and stays in the tray: the Run value at sign-in,
+the installer's restart after an update, and Settings starting its Tack. The
+Store build's startup task cannot pass it, so there Tack asks Windows why it
+was started (`StartedByHand`). The very first start on a PC, one that finds no board.json at all
+(`FirstStart`; an upgrade from 0.2 or 0.3 has one, and so does every later
+start), saves `welcome: true` and opens Settings, which shows a
 welcome at the top and tells Tack at once that it has, so it is shown once.
 The welcome is set in Roboto Serif, two static faces cut down to Latin by
 `scripts/fonts/make-serif.ps1` and shipped with Settings only.

@@ -54,7 +54,7 @@ function Start-Build([string] $exe, [string] $copy) {
     $env:TACK_DEV_INSTANCE = Split-Path $copy -Leaf
     $env:TACK_STAY_IN_PACKAGE = '1'
     $env:TACK_MEASURE_BIND = $Bind
-    $process = Start-Process $exe -PassThru
+    $process = Start-Process $exe -ArgumentList '--background' -PassThru
     $hwnd = [IntPtr]::Zero
     $clock = [Diagnostics.Stopwatch]::StartNew()
     while ($hwnd -eq [IntPtr]::Zero -and $clock.Elapsed.TotalSeconds -lt 20) {

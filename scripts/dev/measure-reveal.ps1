@@ -68,7 +68,7 @@ function Measure-Build([string] $exe, [int] $count) {
     $env:TACK_DEV_INSTANCE = Split-Path $copy -Leaf
     $env:TACK_STAY_IN_PACKAGE = '1'
     $env:TACK_DEBUG_GRACE_MS = "$GraceMs"
-    $process = Start-Process $exe -PassThru
+    $process = Start-Process $exe -ArgumentList '--background' -PassThru
     $row = [ordered]@{ Build = $exe; Prints = $count }
     try {
         $hwnd = [IntPtr]::Zero

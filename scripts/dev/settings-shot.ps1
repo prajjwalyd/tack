@@ -49,7 +49,7 @@ $env:TACK_DEV_INSTANCE = $instance
 $pipe = "app.tack.board.dev.$instance.link.$([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)"
 $tackLog = [IO.Path]::GetTempFileName()
 $settingsLog = [IO.Path]::GetTempFileName()
-$tack = Start-Process (Resolve-Path $Exe).Path -PassThru -RedirectStandardError $tackLog
+$tack = Start-Process (Resolve-Path $Exe).Path -ArgumentList '--background' -PassThru -RedirectStandardError $tackLog
 $settings = $null
 try {
     $deadline = (Get-Date).AddMilliseconds($TimeoutMs)

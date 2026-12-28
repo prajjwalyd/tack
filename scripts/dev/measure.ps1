@@ -98,7 +98,7 @@ $env:TACK_HOME = $scratch
 # start is measured without that.
 $env:TACK_STAY_IN_PACKAGE = '1'
 $clock = [Diagnostics.Stopwatch]::StartNew()
-$launcher = Start-Process (Resolve-Path $Exe).Path -PassThru
+$launcher = Start-Process (Resolve-Path $Exe).Path -ArgumentList '--background' -PassThru
 $hwnd = [IntPtr]::Zero
 while ($hwnd -eq [IntPtr]::Zero -and $clock.Elapsed.TotalSeconds -lt 20) {
     Start-Sleep -Milliseconds 10

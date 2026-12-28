@@ -8,7 +8,8 @@ namespace Tack.Windows.Startup;
 
 /// <summary>
 /// Start with Windows: a value under the current user's Run key holding this
-/// executable's quoted path. Per user, so it never needs elevation.
+/// executable's quoted path and <see cref="QuietStart.Argument"/>, so a sign-in
+/// opens nothing. Per user, so it never needs elevation.
 /// </summary>
 /// <param name="ValueName">The value's name: Tack's own for a release build, another for a development build.</param>
 /// <param name="ExePath">The executable Windows starts.</param>
@@ -32,6 +33,9 @@ public sealed record Autostart(string ValueName, string ExePath, string Key = Au
         Set(on);
         return Task.CompletedTask;
     }
+
+    /// <summary>What the Run value should hold.</summary>
+    string Wanted => $"\"{ExePath}\" {QuietStart.Argument}";
 
     /// <summary>The command the Run value holds, or null when there is none.</summary>
     string? Command()
@@ -60,7 +64,7 @@ public sealed record Autostart(string ValueName, string ExePath, string Key = Au
                     return;
                 }
                 using var key = Registry.CurrentUser.CreateSubKey(Key);
-                key.SetValue(ValueName, $"\"{ExePath}\"", RegistryValueKind.String);
+                key.SetValue(ValueName, Wanted, RegistryValueKind.String);
             }
             else
             {
@@ -75,14 +79,15 @@ public sealed record Autostart(string ValueName, string ExePath, string Key = Au
     }
 
     /// <summary>
-    /// At startup: if Tack starts with Windows from somewhere else, points the
-    /// value at this executable. It is written only when it differs, so a
+    /// At startup: if Tack starts with Windows from somewhere else, or as Tack
+    /// 0.4.2 and older wrote it, without the argument, writes the value anew.
+    /// It is written only when it differs, so a
     /// normal start never touches the Run key: an unsigned app rewriting its
     /// Run value at every start is what antivirus flags as persistence.
     /// </summary>
     public void Refresh()
     {
-        if (Command() is { } command && !string.Equals(command, $"\"{ExePath}\"", StringComparison.OrdinalIgnoreCase))
+        if (Command() is { } command && !string.Equals(command, Wanted, StringComparison.OrdinalIgnoreCase))
         {
             Set(true);
         }

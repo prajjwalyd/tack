@@ -17,6 +17,8 @@ public sealed class AutostartTests : IDisposable
 
     Autostart At(string exe = Exe) => new("Tack", exe, _key);
 
+    static string Command(string exe = Exe) => $"\"{exe}\" --background";
+
     string? Data()
     {
         using var key = Registry.CurrentUser.OpenSubKey(_key);
@@ -30,13 +32,13 @@ public sealed class AutostartTests : IDisposable
     }
 
     [Fact]
-    public void On_writes_the_quoted_exe_path()
+    public void On_writes_the_quoted_exe_path_and_asks_for_a_quiet_start()
     {
         var autostart = At();
         autostart.Set(true);
 
         Assert.True(autostart.Enabled);
-        Assert.Equal($"\"{Exe}\"", Data());
+        Assert.Equal(Command(), Data());
         using var key = Registry.CurrentUser.OpenSubKey(_key)!;
         Assert.Equal(RegistryValueKind.String, key.GetValueKind("Tack"));
     }
@@ -62,19 +64,32 @@ public sealed class AutostartTests : IDisposable
 
         At().Refresh();
 
-        Assert.Equal($"\"{Exe}\"", Data());
+        Assert.Equal(Command(), Data());
+    }
+
+    [Fact]
+    public void Refreshing_quietens_a_value_an_older_tack_wrote()
+    {
+        using (var key = Registry.CurrentUser.CreateSubKey(_key))
+        {
+            key.SetValue("Tack", $"\"{Exe}\"");
+        }
+
+        At().Refresh();
+
+        Assert.Equal(Command(), Data());
     }
 
     [Fact]
     public void Refreshing_leaves_a_value_that_already_points_here_unwritten()
     {
-        // Tack 0.2's value names tack.exe; the same file, so it stays as it is.
+        // The same file, whatever its case: it stays as it is.
         var older = Exe.Replace("Tack.exe", "tack.exe", StringComparison.Ordinal);
         At(older).Set(true);
 
         At().Refresh();
 
-        Assert.Equal($"\"{older}\"", Data());
+        Assert.Equal(Command(older), Data());
     }
 
     [Fact]

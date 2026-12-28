@@ -104,7 +104,7 @@
             <Image Source="ms-appx:///Assets/Logo.png" Width="56" Height="56" VerticalAlignment="Top" Margin="0,2,0,0"
                    AutomationProperties.AccessibilityView="Raw" />
             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                <TextBlock x:Name="Headline" Text="Snip it. It’s tacked." FontFamily="{StaticResource WelcomeDisplay}" FontSize="30"
+                <TextBlock x:Name="Headline" Text="Snip it, it’s tacked" FontFamily="{StaticResource WelcomeDisplay}" FontSize="30"
                            LineHeight="32" CharacterSpacing="-19" Foreground="{ThemeResource WelcomeInk}" TextWrapping="Wrap"
                            AutomationProperties.HeadingLevel="Level2" />
                 <TextBlock Text="Tack is in the tray now. Your board waits just above the top of your screen."

@@ -5,6 +5,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Tack.Core;
 using Tack.Core.Diagnostics;
 using Tack.Link;
 using Tack.Settings.Connection;
@@ -91,6 +92,7 @@ sealed partial class NoTackWindow : Window
         Connected?.Invoke(link);
     }
 
+    /// <summary>Quietly: this Settings opens once Tack answers, so Tack need not open one.</summary>
     static bool StartTack()
     {
         if (SettingsLaunch.Find(AppContext.BaseDirectory, SettingsLaunch.TackExeName, "Tack.Settings", "Tack", File.Exists) is not { } exe)
@@ -100,7 +102,7 @@ sealed partial class NoTackWindow : Window
         }
         try
         {
-            using var started = Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) });
+            using var started = Process.Start(new ProcessStartInfo(exe, QuietStart.Argument) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) });
             return started is not null;
         }
         catch (Win32Exception e)
