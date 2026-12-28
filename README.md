@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="112" height="112" alt="Tack app icon">
 </p>
 
-<h1 align="center">Snip it. It’s tacked.</h1>
+<h1 align="center">Snip it, it’s tacked</h1>
 
 <p align="center"><b>The top of your screen, finally useful.</b><br>
 Tack is a small, native pinboard for Windows that hangs just above the top edge of your screen.</p>
