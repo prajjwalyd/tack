@@ -38,7 +38,7 @@ sealed class BoardParts
         Arrivals = new Arrivals(board, Motions, Tip.Show);
         Flights = new Flights(board, Motions, Arrivals.PinOn, Tip.Show);
         Arrivals.Flights = Flights;
-        Replay = new RevealReplay(board, Motions, Gusts);
+        Replay = new RevealReplay(board, Gusts);
         Blank = new BlankCard(board, Flights, Leaving, Motions, Swings, hint);
         FlightPreview = new FlightPreview(board, Flights, Arrivals, Blank);
         Order = new OrderHold(board, applyOrder);

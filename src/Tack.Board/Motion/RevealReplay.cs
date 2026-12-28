@@ -8,11 +8,10 @@ namespace Tack.Board.Motion;
 /// again that way, as a tuck and a reveal would, while its window stays where it
 /// is and the app still has it down. Each one starts from wherever the last left
 /// the board, so quick changes turn it straight round. The breeze rests until it
-/// is down again, and every kept pin glints as it comes back into the light. A
-/// tuck ends it: its timers go with the board's, and the tuck's fold takes over
-/// the hinge. UI thread only.
+/// is down again. A tuck ends it: its timers go with the board's, and the tuck's
+/// fold takes over the hinge. UI thread only.
 /// </summary>
-sealed class RevealReplay(BoardContext board, PrintMotions motions, Gusts gusts)
+sealed class RevealReplay(BoardContext board, Gusts gusts)
 {
     /// <summary>Folded up, before it comes down again: long enough to read as gone. Class A.</summary>
     const double PauseMs = 250;
@@ -39,7 +38,6 @@ sealed class RevealReplay(BoardContext board, PrintMotions motions, Gusts gusts)
             return;
         }
         frame.Hinge.Open(board.Clock, board.Way);
-        motions.GlintAll();
         _breeze = board.Timers.Later(board.Clock.RestMs(board.Reduced), gusts.Start);
     }
 }

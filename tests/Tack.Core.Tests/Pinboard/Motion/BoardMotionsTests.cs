@@ -1,3 +1,4 @@
+using Tack.Core.Pinboard;
 using Tack.Core.Pinboard.Motion;
 
 namespace Tack.Core.Tests.Pinboard.Motion;
@@ -48,23 +49,30 @@ public class BoardMotionsTests
     }
 
     [Fact]
-    public void The_keep_press_squeezes_the_pin_and_springs_it_back_proud()
+    public void The_keep_press_squeezes_the_pin_and_lets_it_back_up()
     {
         var pin = BoardMotions.KeepPin(Slow).Sample();
         Assert.Equal([Channel.Scale], pin.Channels);
-        Assert.Equal(1, pin.ValueAt(Channel.Scale, 1));
-        Assert.True(pin.Channels.Count == 1 && pin[Channel.Scale].Min() < 0.75 && pin[Channel.Scale].Max() > 1.05);
-        var drop = BoardMotions.KeepDrop(Slow);
-        Assert.Equal(320, drop.Duration);
+        Assert.Equal((0.86, 1.0), (pin[Channel.Scale].Min(), pin[Channel.Scale].Max()));
+        Assert.Equal((1.0, 1.0), (pin.ValueAt(Channel.Scale, 0), pin.ValueAt(Channel.Scale, 1)));
+        Assert.Equal(0.985, BoardMotions.KeepDrop(Slow).Sample()[Channel.Scale].Min());
     }
 
     [Fact]
-    public void The_glint_crosses_the_brass_and_rests_hidden_to_its_left()
+    public void A_kept_pin_never_jumps_between_two_frames_at_normal_speed()
     {
-        var glint = BoardMotions.Glint(Slow, 18).Sample();
-        Assert.Equal((-18.0, 1.0), (glint.ValueAt(Channel.X, 0), glint.ValueAt(Channel.Opacity, 0)));
-        Assert.Equal(18, glint.ValueAt(Channel.X, 1));
-        Assert.Equal((-18.0, 0.0), (glint.Underlying(Channel.X), glint.Underlying(Channel.Opacity)));
+        var clock = new MotionClock();
+        clock.SetScale(0.65);
+        var pin = BoardMotions.KeepPin(clock).Sample();
+        // What is seen: the press, times the pin growing as it comes back up.
+        double Size(double ms)
+        {
+            var grown = CubicBezier.EaseInOut.At(Math.Clamp((ms - clock.Scaled(BoardMotions.KeepDownMs)) / clock.Scaled(BoardMotions.KeepUpMs), 0, 1));
+            return pin.ValueAt(Channel.Scale, ms / pin.Duration) * (1 + (BoardMetrics.KeptPinScale - 1) * grown);
+        }
+        var sizes = Enumerable.Range(0, 22).Select(i => Size(i * 1000.0 / 60)).ToList();
+        Assert.True(sizes.Zip(sizes.Skip(1), (a, b) => Math.Abs(b - a)).Max() < 0.05);
+        Assert.Equal(BoardMetrics.KeptPinScale, sizes.Max(), 6);
     }
 
     [Fact]

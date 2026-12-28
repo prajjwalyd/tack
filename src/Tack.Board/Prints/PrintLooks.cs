@@ -84,12 +84,17 @@ sealed class PrintLooks(PrintVisual view, MotionKit kit)
         Go(view.Card, Channel.Rotation, Tilt * HoverTilt + _lean, Ms(220), Out);
     }
 
-    /// <summary>Kept: the brass head fades in over the plain one and the pin grows; <paramref name="animate"/> eases both (the size only with full motion).</summary>
+    /// <summary>
+    /// Kept: the brass head fades in over the plain one and the pin grows;
+    /// <paramref name="animate"/> eases both as a keep press comes back up (under
+    /// reduced motion only the fade, at once).
+    /// </summary>
     public void Keep(bool kept, bool animate)
     {
         _animate = animate && kit.Revealed;
-        Go(view.Pin.Brass, Channel.Opacity, kept ? 1 : 0, Ms(180), Ease);
-        Go(view.Pin.Body, Channel.Scale, kept ? BoardMetrics.KeptPinScale : 1, Reduced ? 0 : Ms(180), Ease);
+        var down = Reduced ? 0 : Ms(BoardMotions.KeepDownMs);
+        Go(view.Pin.Brass, Channel.Opacity, kept ? 1 : 0, Ms(180), Ease, down);
+        Go(view.Pin.Body, Channel.Scale, kept ? BoardMetrics.KeptPinScale : 1, Reduced ? 0 : Ms(BoardMotions.KeepUpMs), CubicBezier.EaseInOut, down);
         view.Keep.SetKept(kept);
     }
 
