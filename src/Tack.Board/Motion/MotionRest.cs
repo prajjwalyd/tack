@@ -31,8 +31,6 @@ static class MotionRest
         }
         keyframer.Set(view.Pin.Shadow, Channel.Opacity, PinVisual.ShadowOpacity);
         keyframer.Set(view.Pin.Shadow, Channel.Scale, 1);
-        keyframer.Set(view.Pin.Glint, Channel.Opacity, 0);
-        keyframer.Set(view.Pin.Glint, Channel.X, -PinVisual.GlintTravel);
         keyframer.Set(view.Badge.Visual, Channel.Opacity, 0);
         keyframer.Set(view.Badge.Visual, Channel.Scale, 1);
         keyframer.Set(view.Shade, Channel.Opacity, 0);
@@ -40,7 +38,7 @@ static class MotionRest
         keyframer.Set(view.Shade, Channel.Scale, 1);
         keyframer.Set(view.Paper, Channel.Opacity, 1);
         keyframer.Set(view.Cover.Visual, Channel.Opacity, 0);
-        // A keep press cut short flips its look now.
+        // A keep press cut short takes its new look now.
         view.SetKept(item.Print.Kept);
     }
 }

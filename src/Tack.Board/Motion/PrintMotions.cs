@@ -8,12 +8,11 @@ namespace Tack.Board.Motion;
 
 /// <summary>
 /// How prints move: the pin-on as they arrive, the keep press as the app's keep
-/// comes back (the row's new order waits for it), the glint across a kept pin,
-/// the copied check and its nudge, and the refreshed picture's flash; the
-/// swings and the breeze are <see cref="Swings"/> and <see cref="Gusts"/>, the
-/// leaving <see cref="Leaving"/>. Under reduced motion they fade instead. Every
-/// layer a motion moved is put back at rest once the board has tucked
-/// (<see cref="MotionRest"/>). UI thread only.
+/// comes back (the row's new order waits for it), the copied check and its
+/// nudge, and the refreshed picture's flash; the swings and the breeze are
+/// <see cref="Swings"/> and <see cref="Gusts"/>, the leaving <see cref="Leaving"/>.
+/// Under reduced motion they fade instead. Every layer a motion moved is put
+/// back at rest once the board has tucked (<see cref="MotionRest"/>). UI thread only.
 /// </summary>
 sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
 {
@@ -51,7 +50,6 @@ sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
         Play(BoardMotions.Dimple(Clock, PinVisual.ShadowOpacity), view.Pin.Shadow);
         board.Timers.Later(pinAt + Clock.Scaled(BoardMotions.TockAfterMs), () => Tock(item));
         board.Timers.Later(pinAt + Clock.Scaled(BoardMotions.ArrivedAfterMs), () => Arrived(item));
-        view.Glint();
     }
 
     /// <summary>The print is on the cork: it leaves the arriving place and swings, against its tilt.</summary>
@@ -80,15 +78,6 @@ sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
         return Play(timeline, layer, done);
     }
 
-    /// <summary>The board swings into the light: every kept pin in view glints.</summary>
-    public void GlintAll()
-    {
-        foreach (var item in board.Row.Items.Where(item => !item.Hidden))
-        {
-            item.View?.Glint();
-        }
-    }
-
     /// <summary>The app copied the print: its check stamps on, and it swings a little with its tilt.</summary>
     public void Copied(PrintItem item)
     {
@@ -102,7 +91,7 @@ sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
     {
         if (item.Print.Kept != old.Kept)
         {
-            KeepPress(item, old.Kept);
+            KeepPress(item);
         }
         if (!board.Revealed || board.Reduced || item.View is not { } view)
         {
@@ -146,40 +135,26 @@ sealed class PrintMotions(BoardContext board, Sounds sounds, Swings swings)
     }
 
     /// <summary>
-    /// The app kept the print, or stopped: the pin is pressed in and springs
-    /// back, the look flipping at the bottom of the press, and the row's new
-    /// order waits for the press. Under reduced motion the look just fades
-    /// over. Out of view, or tucked, it simply shows the new state.
+    /// The app kept the print, or stopped: the pin is pressed in and comes back
+    /// up in its new look, all of it handed to the compositor at once, and the
+    /// row's new order waits for the press. Under reduced motion the look just
+    /// fades over. Out of view, or tucked, it simply shows the new state.
     /// </summary>
-    void KeepPress(PrintItem item, bool was)
+    void KeepPress(PrintItem item)
     {
         if (item.View is not { } view)
         {
             return;
         }
-        var kept = item.Print.Kept;
-        if (!board.Revealed)
+        Touch(item);
+        view.SetKept(item.Print.Kept, animate: true);
+        if (!board.Revealed || board.Reduced)
         {
-            view.SetKept(kept);
             return;
         }
-        view.SetKept(was);
-        if (board.Reduced)
-        {
-            view.SetKept(kept, animate: true);
-            return;
-        }
-        var press = Clock.Scaled(BoardMotions.KeepPressMs);
-        Play(item, BoardMotions.KeepPin(Clock), view.Pin.Visual);
-        Play(item, BoardMotions.KeepDrop(Clock), view.Hang.Drop);
-        HoldOrder?.Invoke(press);
-        board.Timers.Later(press * BoardMotions.KeepFlip, () =>
-        {
-            if (!item.Leaving)
-            {
-                view.SetKept(item.Print.Kept, animate: true);
-            }
-        });
+        Play(BoardMotions.KeepPin(Clock), view.Pin.Visual);
+        Play(BoardMotions.KeepDrop(Clock), view.Hang.Drop);
+        HoldOrder?.Invoke(Clock.Scaled(BoardMotions.KeepPressMs));
     }
 
     /// <summary>The row's new orders wait this long (already scaled): a keep press is seen before the print moves.</summary>

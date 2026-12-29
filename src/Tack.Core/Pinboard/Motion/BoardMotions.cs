@@ -2,9 +2,9 @@ namespace Tack.Core.Pinboard.Motion;
 
 /// <summary>
 /// Every motion of a print as data, at the clock's speed: the pin-on, the
-/// keep press, the brass glint, the copied badge, the refresh flashes and
-/// their reduced variants. Each names the layer it moves. The fall and the
-/// quiet removal are <see cref="LeaveMotions"/>, the notices and
+/// keep press, the copied badge, the refresh flashes and their reduced
+/// variants. Each names the layer it moves. The fall and the quiet removal
+/// are <see cref="LeaveMotions"/>, the notices and
 /// the tip <see cref="SlipMotions"/>, the flight <see cref="FlightPath"/>, the swing
 /// <see cref="Swing"/>. The tests hold every one of their times to its class
 /// (MotionPolicy in Tack.Core.Tests). Durations at Slow are in ms.
@@ -29,11 +29,13 @@ public static class BoardMotions
     /// <summary>The shortest first fade: any faster, it reads as the whole board blinking.</summary>
     public const double FirstFadeFloorMs = 240;
 
-    /// <summary>The pin's press when kept; the row's new order waits for it.</summary>
-    public const double KeepPressMs = 360;
+    /// <summary>The keep press going down; from there the pin comes back up at its new size, its look changing on the way.</summary>
+    public const double KeepDownMs = 145;
 
-    /// <summary>Of the keep press, how much passes before the kept look flips.</summary>
-    public const double KeepFlip = 0.3;
+    public const double KeepUpMs = 335;
+
+    /// <summary>The whole keep press; the row's new order waits for it.</summary>
+    public const double KeepPressMs = KeepDownMs + KeepUpMs;
 
     /// <summary>How long the copied check stays, and the least it stays at any speed.</summary>
     public const double BadgeHoldMs = 1000;
@@ -88,28 +90,11 @@ public static class BoardMotions
             .Key(0, new Pose { Opacity = 0 })
             .Key(1, new Pose { Opacity = 1 });
 
-    /// <summary>The keep press, the pin layer: pressed in, springing back a little proud.</summary>
-    public static Timeline KeepPin(MotionClock clock) =>
-        new Timeline(clock.Scaled(KeepPressMs), easing: new CubicBezier(0.4, 0, 0.6, 1))
-            .Key(0, Pose.None)
-            .Key(0.32, new Pose { Scale = 0.7 }, new CubicBezier(0.2, 0.9, 0.3, 1.5))
-            .Key(0.7, new Pose { Scale = 1.1 })
-            .Key(1, Pose.None);
+    /// <summary>The keep press, the pin layer: pressed in and let back up.</summary>
+    public static Timeline KeepPin(MotionClock clock) => KeepPress(clock, 0.86);
 
     /// <summary>The keep press, the drop layer: the print gives a little under the pin.</summary>
-    public static Timeline KeepDrop(MotionClock clock) =>
-        new Timeline(clock.Scaled(KeepPressMs) - clock.Scaled(40), easing: CubicBezier.EaseOut)
-            .Key(0, Pose.None)
-            .Key(0.32, new Pose { Scale = 0.985 })
-            .Key(1, Pose.None);
-
-    /// <summary>The glint layer: a band of light crossing a kept pin's brass, from <paramref name="travel"/> px left of it to as far right.</summary>
-    public static Timeline Glint(MotionClock clock, double travel) =>
-        new Timeline(clock.Scaled(520), clock.Scaled(260), fill: Fill.Backwards)
-            .Underlying(Channel.Opacity, 0)
-            .Underlying(Channel.X, -travel)
-            .Key(0, new Pose { Opacity = 1, X = -travel }, new CubicBezier(0.4, 0, 0.3, 1))
-            .Key(1, new Pose { Opacity = 1, X = travel });
+    public static Timeline KeepDrop(MotionClock clock) => KeepPress(clock, 0.985);
 
     /// <summary>The badge layer: the copied check stamping on; at once under reduced motion.</summary>
     public static Timeline BadgeIn(MotionClock clock, bool reduced) =>
@@ -141,6 +126,12 @@ public static class BoardMotions
 
     /// <summary>A note's new text flashing in, on the paper.</summary>
     public static Timeline PaperFlash(MotionClock clock) => Fade(clock.Scaled(360), 0.4, 1, CubicBezier.EaseOut);
+
+    /// <summary>Down to <paramref name="scale"/> and back, still at the turn and at both ends, so it has no corner to jump at.</summary>
+    static Timeline KeepPress(MotionClock clock, double scale) => new Timeline(clock.Scaled(KeepPressMs))
+        .Key(0, Pose.None, CubicBezier.EaseInOut)
+        .Key(KeepDownMs / KeepPressMs, new Pose { Scale = scale }, CubicBezier.EaseInOut)
+        .Key(1, Pose.None);
 
     /// <summary>Opacity from <paramref name="from"/> to <paramref name="to"/> over <paramref name="ms"/> (already scaled).</summary>
     public static Timeline Fade(double ms, double from, double to, Easing? easing = null, Fill fill = Fill.None) =>

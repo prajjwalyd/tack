@@ -159,10 +159,6 @@ public sealed class CompositionBoard : IDisposable
         }
         var was = _told;
         _told = true;
-        if (!was)
-        {
-            _parts.Motions.GlintAll();
-        }
         _parts.Arrivals.Revealed(was);
         _parts.Notice.Revealed(was);
         _parts.Announcer.Revealed();

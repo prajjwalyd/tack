@@ -18,7 +18,7 @@ namespace Tack.Board.Prints;
 /// <item>The hang (<see cref="HangLayers"/>): Drop, Swing and the gusts, for the print motions.</item>
 /// <item>Card: the resting tilt, hover lift and lean, press and peel, about the pin's centre (50%, 7 px).</item>
 /// <item>Peel: everything on the card, turned in depth as a drag peels it up: the lift shade, the rest shadow, the paper, the photo cover, the curl, the copied badge and the Keep and unpin buttons.</item>
-/// <item>Pin: centred at (50%, 7 px), with the brass head and its glint; it never swings.</item>
+/// <item>Pin: centred at (50%, 7 px), with the brass head; it never swings.</item>
 /// <item>Caption: the age under the print.</item>
 /// </list>
 /// Until the devices are ready it is out of sight (<see cref="FirstFade"/>);
@@ -171,19 +171,15 @@ sealed unsafe class PrintVisual : IDisposable
         _looks.Apply(animate: false);
     }
 
-    /// <summary>Kept: the brass pin and a filled Keep button. <paramref name="animate"/>: fades, only while revealed; a new keep glints.</summary>
+    /// <summary>Kept: the brass pin and a filled Keep button, put there at once, or eased (<paramref name="animate"/>, only while revealed).</summary>
     public void SetKept(bool kept, bool animate = false)
     {
-        if (kept == Kept)
+        if (kept == Kept && animate)
         {
             return;
         }
         Kept = kept;
         _looks.Keep(kept, animate);
-        if (kept && animate)
-        {
-            Glint();
-        }
     }
 
     /// <summary>The pin in a new colour (a clash with a neighbour moved it).</summary>
@@ -207,15 +203,6 @@ sealed unsafe class PrintVisual : IDisposable
 
     /// <summary>A held button shrinks a little, and springs back when let go.</summary>
     public void PressButton(ButtonSprite button, bool down) => _looks.ButtonPressed(button, down);
-
-    /// <summary>A band of light crosses a kept pin's brass, while the board is down and full motion is wanted.</summary>
-    public void Glint()
-    {
-        if (Kept && _kit.Revealed && !_kit.Reduced)
-        {
-            _kit.Keyframer.Play(BoardMotions.Glint(_kit.Clock, PinVisual.GlintTravel).Sample(), Pin.Glint);
-        }
-    }
 
     /// <summary>The copied check stamps on, holds a moment and goes; a copy again meanwhile stamps it afresh.</summary>
     public void StampCopied()
