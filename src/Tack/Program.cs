@@ -16,7 +16,7 @@ namespace Tack;
 static class Program
 {
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
         DllSearch.Secure();
         // Started inside another app's MSIX container: run as a normal app instead.
@@ -26,8 +26,13 @@ static class Program
         }
         var identity = AppIdentity.For(BuildInfo.IsDevelopment).Instance(DevInstance.Name);
         using var instance = SingleInstance.TryClaim(identity.MutexName);
+        var byHand = StartedByHand.Is(args);
         if (instance is null)
         {
+            if (!byHand)
+            {
+                return 0;
+            }
             // Started again while running: the running Tack opens Settings, in front, and this one leaves.
             var asked = SecondLaunch.AskToOpenSettings(identity.WindowName);
             DevTrace.Write(asked ? "another Tack is running; it opens Settings" : "another Tack is running; this one leaves");
@@ -40,7 +45,7 @@ static class Program
             : TackPaths.Resolve(Environment.GetEnvironmentVariable, BuildInfo.IsDevelopment);
         DevTrace.Write($"data in {paths.Roaming} and {paths.Local}");
 
-        new Resident(identity, paths).Start();
+        new Resident(identity, paths, byHand).Start();
         return MessageLoop.Run();
     }
 }

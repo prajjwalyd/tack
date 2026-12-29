@@ -50,7 +50,7 @@ if ($look) {
 $env:TACK_HOME = $scratch
 $env:TACK_DEV_INSTANCE = Split-Path $scratch -Leaf
 $log = [IO.Path]::GetTempFileName()
-$process = Start-Process (Resolve-Path $Exe).Path -PassThru -RedirectStandardError $log
+$process = Start-Process (Resolve-Path $Exe).Path -ArgumentList '--background' -PassThru -RedirectStandardError $log
 try {
     $deadline = (Get-Date).AddMilliseconds($TimeoutMs)
     while (-not (Test-Path -LiteralPath $Out) -and (Get-Date) -lt $deadline -and -not $process.HasExited) {

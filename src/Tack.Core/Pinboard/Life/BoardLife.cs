@@ -22,7 +22,7 @@ namespace Tack.Core.Pinboard.Life;
 public sealed class BoardLife
 {
     /// <summary>How long a tucked board keeps everything, so normal use stays warm. Class D: memory, not motion.</summary>
-    public static readonly TimeSpan Grace = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan Grace = TimeSpan.FromMinutes(2);
 
     Devices _devices = Devices.Missing;
 

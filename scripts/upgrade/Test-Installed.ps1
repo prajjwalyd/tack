@@ -50,7 +50,8 @@ Assert ($apps.Count -eq 1) "Apps lists Tack once ($($apps.Count))"
 
 Write-Host 'Start with Windows and the Start menu:'
 $run = Get-RunValue
-Assert ($run -and (Test-SamePath $run.Trim('"') $appExe)) "the Run value starts $appExe ($run)"
+Assert ($run -match '^"([^"]+)" --background$' -and (Test-SamePath $Matches[1] $appExe)) "the Run value starts $appExe quietly ($run)"
+Assert (-not (Get-Process -Name 'Tack.Settings' -ErrorAction SilentlyContinue)) 'the update opened no Settings window'
 if ($before.Facts.HadShortcut) {
     $target = (New-Object -ComObject WScript.Shell).CreateShortcut($Shortcut).TargetPath
     Assert (Test-SamePath $target $appExe) "the Start menu shortcut starts $appExe ($target)"

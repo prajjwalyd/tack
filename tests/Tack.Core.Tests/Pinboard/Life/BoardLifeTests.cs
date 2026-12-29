@@ -94,7 +94,7 @@ public class BoardLifeTests
     }
 
     [Fact]
-    public void The_grace_period_is_three_minutes() => Assert.Equal(TimeSpan.FromMinutes(3), BoardLife.Grace);
+    public void The_grace_period_is_two_minutes() => Assert.Equal(TimeSpan.FromMinutes(2), BoardLife.Grace);
 
     [Fact]
     public void Tucked_before_the_devices_are_ready_the_prints_are_drawn_anyway_and_the_next_reveal_is_warm()

@@ -27,7 +27,8 @@ namespace Tack;
 /// revealed. Settings is a program of its own (Tack.Settings.exe), which
 /// Tack starts when it is opened. UI thread only.
 /// </summary>
-sealed class Resident(AppIdentity identity, TackPaths paths)
+/// <param name="byHand">The person started Tack, rather than Windows or an update: Settings opens.</param>
+sealed class Resident(AppIdentity identity, TackPaths paths, bool byHand)
 {
     Storage? _storage;
     Unpinning? _unpinning;
@@ -135,10 +136,13 @@ sealed class Resident(AppIdentity identity, TackPaths paths)
         DevSettingsOpen.Start(_host, _settings);
         // Tack started again while running (Start, the desktop): Settings opens, in front.
         _host.Listen(SecondLaunch.Message, (_, _) => _settings?.Open());
-        // The very first start on this PC opens Settings with a welcome; every later one, Windows' at sign-in too, stays in the tray.
+        // The very first start on this PC welcomes the person in Settings; a later one opens Settings only if it was made by hand.
         if (state.Welcomes)
         {
             changes.Change(s => s with { Welcome = true });
+        }
+        if (state.Welcomes || byHand)
+        {
             _settings.Open();
         }
     }

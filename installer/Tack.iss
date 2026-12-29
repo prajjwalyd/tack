@@ -211,11 +211,12 @@ begin
   Result := CloseTack(Paths, WaitMs, not (WizardSilent or WantsPassive));
 end;
 
+{ After an update: in the tray, without opening Settings (Tack.Core's QuietStart). }
 procedure StartTack;
 var
   ResultCode: Integer;
 begin
-  if not ExecAsOriginalUser(ExpandConstant('{app}\Tack.exe'), '', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ResultCode) then
+  if not ExecAsOriginalUser(ExpandConstant('{app}\Tack.exe'), '--background', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ResultCode) then
     Log('Could not start Tack: ' + SysErrorMessage(ResultCode));
 end;
 
