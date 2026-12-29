@@ -3,6 +3,7 @@ using Tack.Board.Drawing;
 using Tack.Board.Prints;
 using Tack.Board.Scene;
 using Tack.Board.Theme;
+using Tack.Core.Pinboard.Look;
 using Windows.UI.Composition;
 
 namespace Tack.Board.Row;
@@ -109,7 +110,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
         }
     }
 
-    /// <summary>What the device worker should decode for the prints near the view: each thumbnail at the pixels it covers.</summary>
+    /// <summary>What the device worker should decode for the prints near the view: each thumbnail at the pixels it is painted with.</summary>
     public static List<PhotoRequest> Requests(PrintRow row, double share, double scale)
     {
         var requests = new List<PhotoRequest>();
@@ -121,7 +122,7 @@ sealed class PrintViews(BoardScene scene, Compositor compositor, MotionKit kit)
                 continue;
             }
             var box = PhotoFit.Box(print.Kind, item.W, item.H);
-            var pixels = PhotoFit.Pixels(PhotoFit.Drawn(box, thumb, whole: print.IsFile), scale);
+            var pixels = PhotoFit.Pixels(PhotoFit.Drawn(box, thumb, whole: print.IsFile), PaintDetail.Of(scale));
             requests.Add(new PhotoRequest(PhotoFit.Key(print, pixels), thumb.Jpeg, pixels.W, pixels.H));
         }
         return requests;

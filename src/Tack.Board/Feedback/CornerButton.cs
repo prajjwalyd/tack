@@ -120,5 +120,5 @@ sealed class CornerButton
     }
 
     void Paint() =>
-        _face.Surface = Shown && _painting is { } p ? p.Pictures.Corner(_left, _over || _focused, _focused, p.Theme, p.Scale) : null;
+        _face.Surface = Shown && _painting is { } p ? p.Pictures.Corner(_left, _over || _focused, _focused, p.Theme, p.Detail) : null;
 }

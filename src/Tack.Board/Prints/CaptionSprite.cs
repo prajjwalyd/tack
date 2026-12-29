@@ -53,7 +53,7 @@ sealed unsafe class CaptionSprite : IDisposable
 
     /// <summary>
     /// Moves it onto the screen's own pixels, the slot being at (<paramref name="slotX"/>,
-    /// <paramref name="slotY"/>) on the window, logical px: between two pixels, small type blurs.
+    /// <paramref name="slotY"/>) on the window, logical px: between two pixels, small type softens.
     /// Low enough to reach the corner buttons, its words move over to stay in the <paramref name="room"/> beside them.
     /// </summary>
     public void Sharpen(double slotX, double slotY, double scale, (double From, double To) room)
@@ -89,7 +89,7 @@ sealed unsafe class CaptionSprite : IDisposable
         var contrast = theme.IsHighContrast;
         var (_, ageWidth) = Measure(ageWords);
         (_height, _wide) = (height, Math.Max(urlWidth, ageWidth));
-        _surface = pictures.Draw(BoxWidth, height, painting.Scale, painter =>
+        _surface = pictures.Draw(BoxWidth, height, painting.Detail, painter =>
         {
             if (contrast)
             {

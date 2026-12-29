@@ -98,7 +98,7 @@ sealed unsafe class PaperTip(ContainerVisual button, MotionKit kit, bool left)
         var text = (float)Words.Measure(write, words, style);
         var (width, height) = (MathF.Ceiling(text + 2 * Side), style.LineHeight);
         using var laid = Words.Lay(write, words, style, text + 1, 1, wrap: false, centred: false);
-        var surface = painting.Pictures.Draw(width, height, painting.Scale, painter =>
+        var surface = painting.Pictures.Draw(width, height, painting.Detail, painter =>
         {
             var ink = PaperSlip.Sheet(painter, width, height, painting.Theme);
             painter.Text(laid.Layout, Side, 0, ink);
