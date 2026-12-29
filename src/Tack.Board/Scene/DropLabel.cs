@@ -83,7 +83,7 @@ sealed unsafe class DropLabel
         var textWidth = (float)Drawing.Words.Measure(pictures.Write, Words, TextStyle.Strong);
         var width = MathF.Ceiling(Left + Icon.Arrow.Grid + Spacing + textWidth + Right);
         using var words = Drawing.Words.Lay(pictures.Write, Words, TextStyle.Strong, textWidth + 1, 1, wrap: false, centred: false);
-        var surface = pictures.Draw(width, PillHeight, painting.Scale, painter =>
+        var surface = pictures.Draw(width, PillHeight, painting.Detail, painter =>
         {
             var pill = new RectF(0, 0, width, PillHeight);
             painter.Fill(pill, PillHeight / 2, fill);

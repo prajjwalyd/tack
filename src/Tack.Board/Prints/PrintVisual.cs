@@ -252,9 +252,9 @@ sealed unsafe class PrintVisual : IDisposable
             _kind = print.Kind;
             Resize(_w, _h);
         }
-        var scale = painting.Scale;
+        var scale = painting.Detail;
         var pixels = (W: Math.Max(1, (int)Math.Ceiling(_w * scale)), H: Math.Max(1, (int)Math.Ceiling(_h * scale)));
-        using var face = FaceArt.Draw(print, painting, _w, _h, pixels);
+        using var face = FaceArt.Draw(print, painting, _w, _h, pixels, scale);
         var surface = Upload.Surface(painting.Graphics, painting.Devices, face);
         ReleaseSurface();
         _surface = surface;

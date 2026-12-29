@@ -50,6 +50,6 @@ sealed class BadgeSprite
     public void Show(Painting? painting)
     {
         _disc.Surface = painting is null || painting.Theme.IsHighContrast ? null : painting.Plain("badge");
-        _check.Surface = painting?.Pictures.Check(painting.Theme, painting.Scale);
+        _check.Surface = painting?.Pictures.Check(painting.Theme, painting.Detail);
     }
 }

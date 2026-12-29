@@ -72,7 +72,7 @@ sealed class PaperSlip : IDisposable
     {
         var theme = painting.Theme;
         var contrast = theme.IsHighContrast;
-        var surface = painting.Pictures.Draw(width, height, painting.Scale, painter =>
+        var surface = painting.Pictures.Draw(width, height, painting.Detail, painter =>
         {
             var ink = Sheet(painter, width, height, theme);
             if (_pin is null && !contrast)

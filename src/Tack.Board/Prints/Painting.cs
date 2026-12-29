@@ -1,6 +1,7 @@
 using Tack.Board.Devices;
 using Tack.Board.Drawing;
 using Tack.Board.Theme;
+using Tack.Core.Pinboard.Look;
 using Windows.UI.Composition;
 
 namespace Tack.Board.Prints;
@@ -9,7 +10,7 @@ namespace Tack.Board.Prints;
 /// What drawing a print's face and art takes, once the devices are ready:
 /// the compositor's graphics device, the art, the devices, the thumbnails the
 /// worker decoded (taken as they are drawn), the colours, and the screen's
-/// scale with the art's baked scale for it.
+/// scale with the detail to paint in and the art's baked scale for it.
 /// </summary>
 sealed class Painting(
     CompositionGraphicsDevice graphics, ArtLibrary art, SmallPictures pictures, GraphicsDevices devices, Dictionary<string, Decoded> photos, BoardTheme theme, double scale)
@@ -29,6 +30,9 @@ sealed class Painting(
 
     /// <summary>The screen's physical px per logical px.</summary>
     public double Scale { get; } = scale;
+
+    /// <summary>The pixels per logical px to paint with, finer than the screen's: <see cref="PaintDetail"/>.</summary>
+    public double Detail { get; } = PaintDetail.Of(scale);
 
     /// <summary>The baked art's scale for <see cref="Scale"/>.</summary>
     public double ArtScale { get; } = ArtLibrary.ScaleFor(scale);

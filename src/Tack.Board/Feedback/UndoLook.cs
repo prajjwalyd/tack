@@ -79,7 +79,7 @@ sealed unsafe class UndoLook : IDisposable
         for (var i = 0; i < looks.Length; i++)
         {
             var (fill, colour) = looks[i];
-            _looks[i] = painting.Pictures.Draw(Width, Height, painting.Scale, painter =>
+            _looks[i] = painting.Pictures.Draw(Width, Height, painting.Detail, painter =>
             {
                 if (fill is { } f)
                 {

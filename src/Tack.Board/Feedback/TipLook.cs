@@ -85,7 +85,7 @@ sealed unsafe class TipLook : IDisposable
     /// <summary>The pointer is over the close button, or not: brighter and fully shown.</summary>
     public void Over(bool on)
     {
-        _closeFace.Brush = Picture(Visual.Compositor, _painting.Pictures.Close(on, _painting.Theme, _painting.Scale));
+        _closeFace.Brush = Picture(Visual.Compositor, _painting.Pictures.Close(on, _painting.Theme, _painting.Detail));
         Close.Opacity = on ? 1 : Faint;
     }
 

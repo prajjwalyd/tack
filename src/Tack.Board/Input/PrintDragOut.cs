@@ -94,7 +94,7 @@ sealed class PrintDragOut(BoardSight sight, IBoardActions actions, IUiQueue ui)
         var pixels = (Math.Max(1, (int)Math.Ceiling(item.W * painting.Scale)), Math.Max(1, (int)Math.Ceiling(item.H * painting.Scale)));
         try
         {
-            return FaceArt.Draw(item.Print, painting, item.W, item.H, pixels);
+            return FaceArt.Draw(item.Print, painting, item.W, item.H, pixels, painting.Scale);
         }
         catch (Exception e)
         {

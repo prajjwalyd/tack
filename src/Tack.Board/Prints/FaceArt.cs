@@ -6,15 +6,15 @@ using Tack.Core.Prints;
 
 namespace Tack.Board.Prints;
 
-/// <summary>A print's face drawn on the CPU at the pixels it covers, to be uploaded once: the paper, the fibre, and the photo, note or file on it.</summary>
+/// <summary>A print's face drawn on the CPU, to be uploaded once: the paper, the fibre, and the photo, note or file on it.</summary>
 static unsafe class FaceArt
 {
-    /// <summary>The face of <paramref name="print"/>, <paramref name="w"/> by <paramref name="h"/>, at <paramref name="pixels"/>; the caller owns it.</summary>
-    public static Decoded Draw(Print print, Painting painting, double w, double h, (int W, int H) pixels)
+    /// <summary>The face of <paramref name="print"/>, <paramref name="w"/> by <paramref name="h"/>, in a picture of <paramref name="pixels"/> at <paramref name="scale"/> pixels per logical px; the caller owns it.</summary>
+    public static Decoded Draw(Print print, Painting painting, double w, double h, (int W, int H) pixels, double scale)
     {
         var devices = painting.Devices;
-        var picture = Picture(print, painting);
-        var painter = Painter.OnCpu(devices.Imaging, devices.Factory, pixels.W, pixels.H, painting.Scale);
+        var picture = Picture(print, painting, scale);
+        var painter = Painter.OnCpu(devices.Imaging, devices.Factory, pixels.W, pixels.H, scale);
         try
         {
             var fibre = painting.Art.Picture(ArtLibrary.Fibre);
@@ -33,8 +33,8 @@ static unsafe class FaceArt
         return painter.Result!;
     }
 
-    /// <summary>The print's thumbnail at the pixels it covers: the worker's, or decoded now.</summary>
-    static Decoded? Picture(Print print, Painting painting)
+    /// <summary>The print's thumbnail at the pixels it covers of the face: the worker's, or decoded now.</summary>
+    static Decoded? Picture(Print print, Painting painting, double scale)
     {
         if (print.IsNote || print.Thumb is not { } thumb)
         {
@@ -42,7 +42,7 @@ static unsafe class FaceArt
         }
         var (w, h) = PrintSize.Of(print.Kind, print.Width, print.Height);
         var box = PhotoFit.Box(print.Kind, w, h);
-        var pixels = PhotoFit.Pixels(PhotoFit.Drawn(box, thumb, whole: print.IsFile), painting.Scale);
+        var pixels = PhotoFit.Pixels(PhotoFit.Drawn(box, thumb, whole: print.IsFile), scale);
         var key = PhotoFit.Key(print, pixels);
         if (painting.Photos.Remove(key, out var decoded))
         {

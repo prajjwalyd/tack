@@ -74,7 +74,7 @@ sealed class ButtonSprite
 
     void Paint()
     {
-        _face.Surface = _painting is { } p ? p.Pictures.Button(_unpin, _over, _kept && !_unpin, p.Theme, p.Scale) : null;
+        _face.Surface = _painting is { } p ? p.Pictures.Button(_unpin, _over, _kept && !_unpin, p.Theme, p.Detail) : null;
     }
 
     static CompositionSurfaceBrush Brush(Compositor compositor, out SpriteVisual sprite)
